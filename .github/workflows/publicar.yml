@@ -1,8 +1,9 @@
 # Publicação na Netlify feita pelo GitHub (ADR-011).
 #
 # - Versão oficial: AGENDADA toda sexta-feira às 18h (Brasília), só se houver mudança desde a
-#   última publicação oficial; também pode ser disparada à mão (Actions → Publicar → Run workflow).
-#   Cada publicação oficial gasta créditos da Netlify (ADR-019).
+#   última publicação oficial. À mão (Actions → Publicar → Run workflow) só com o motivo da
+#   correção urgente e a palavra PUBLICAR digitada (trava pedida pela Diretoria em 30/11/2026, #291):
+#   cada publicação oficial gasta cerca de 15 dos 300 créditos mensais da Netlify (ADR-019).
 # - Pull Request:   publica uma prévia (demonstração) e comenta o link no PR; PR só de
 #   documentos (arquivos .md) não tem prévia.
 #
@@ -15,6 +16,13 @@ name: Publicar
 
 on:
   workflow_dispatch:
+    inputs:
+      motivo:
+        description: Motivo da publicação fora da agenda (correção urgente no site oficial)
+        required: true
+      confirmacao:
+        description: Digite PUBLICAR para confirmar (cada publicação gasta cerca de 15 créditos da Netlify)
+        required: true
   pull_request:
     # PR que só mexe em documentos (especificação, ADR, metodologia) não ganha prévia:
     # o site seria igual ao atual (decisão da Diretoria, 08/11/2026).
@@ -49,6 +57,19 @@ jobs:
       ((github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && github.ref == 'refs/heads/main') ||
       (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
     steps:
+      # Trava da publicação fora da agenda (#291): sem motivo e sem "PUBLICAR", para antes de gastar crédito.
+      - name: Conferir a confirmação da publicação à mão
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          MOTIVO: ${{ inputs.motivo }}
+          CONFIRMACAO: ${{ inputs.confirmacao }}
+        run: |
+          if [ "$CONFIRMACAO" != "PUBLICAR" ] || [ -z "$(echo "$MOTIVO" | tr -d '[:space:]')" ]; then
+            echo "::error::Publicação fora da agenda recusada: informe o motivo e digite PUBLICAR. A publicação semanal sai na sexta às 18h."
+            exit 1
+          fi
+          echo "::notice::Publicação fora da agenda confirmada. Motivo: $MOTIVO"
+
       - name: Conferir configuração
         id: config
         env:

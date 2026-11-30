@@ -124,8 +124,11 @@ publicação com "Forbidden" até o próximo ciclo. Por isso:
 
 - O workflow Publicar roda sozinho toda sexta-feira às 18h (Brasília) e só publica se houver
   mudança desde a última publicação oficial.
-- Publicação fora da agenda (`gh workflow run publicar.yml --ref main`) só para correção urgente
-  de algo que quebrou no site oficial, se a Diretoria pedir.
+- Publicação fora da agenda só para correção urgente de algo que quebrou no site oficial, se a
+  Diretoria pedir. O disparo à mão exige o motivo e a palavra `PUBLICAR`
+  (`gh workflow run publicar.yml --ref main -f motivo="…" -f confirmacao=PUBLICAR`); sem isso, a
+  automação para antes de gastar crédito (#291). Quando a Diretoria pedir para publicar, lembre o
+  custo e a próxima sexta antes de disparar.
 - As prévias por Pull Request continuam a cada PR, para a conferência antes da aprovação.
 - Se a publicação falhar com "Forbidden", não tente de novo mais de uma vez: avise a Diretoria
   para conferir "Usage & billing" na Netlify.
