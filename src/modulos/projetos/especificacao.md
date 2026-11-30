@@ -630,3 +630,156 @@ para depois: Gantt, caminho crítico, prestação de contas ao financiador e con
 - **P7:** aba "Ligações" mostra "ligação indisponível" com o app desligado e nunca erro.
 - Em todas: nenhum texto de tela cita nome real de instituição, unidade, marca ou cidade; `npm run verificar` e
   `npm run build` verdes.
+
+## Explicar na tela o que falta para a Porta 1 andar (issue #292)
+
+**Só textos e avisos. Nenhuma regra, permissão, aba ou coluna muda.** A regra 9 (parecer só de quem foi
+designado), a regra 10 (quem propôs não decide a própria porta, salvo a configuração liberar) e as trancas das
+fases 1 e 2 continuam exatamente como estão. Núcleo, capacidades e outros módulos não mudam.
+
+### Objetivo e para quem
+
+Quem propõe e quem gerencia ideias (Coordenação e Diretoria) e quem configura o app (Diretoria) hoje não
+entendem por que a Porta 1 não anda: a tela não diz o que falta nem quem resolve. Cada aviso abaixo responde
+"o que falta" e "quem resolve".
+
+### Telas e usabilidade
+
+**1. Bloco da porta, parecer exigido sem ninguém designado** (`projetos/[id]/page.tsx`, `BlocoPorta`)
+
+- Quem usa: quem acompanha a porta (responsável, Diretoria, proponente que vê a ficha). Caminho mais curto: a
+  pessoa lê o motivo no próprio bloco; quem pode configurar chega à configuração em 1 clique.
+- Condição: o parecer está em `faltando` **e** `config.designados[tipo]` está vazio (nenhum e-mail). Parecer
+  pendente com designado continua só "Pendente", como hoje.
+- Texto, sob a linha do parecer (no lugar de nada; a etiqueta "Pendente" continua):
+  "Ninguém foi designado para este parecer. A Diretoria configura em Projetos › Configurações."
+- Quem tem `projetos.configurar` vê, no fim do mesmo texto, o link **"Abrir configurações"** para
+  `/projetos/configuracoes#t-designados` (a seção de designados ganha esse `id`, se ainda não tiver).
+  Quem não tem a permissão vê só o texto, sem link.
+- Se vários pareceres estão sem designado, cada linha mostra o seu aviso (sem juntar), para o texto casar com
+  a linha. O aviso não revela e-mail de ninguém.
+- Componente: `Aviso tipo="atencao"` pequeno dentro do `<li>`, ou texto de apoio no mesmo estilo de
+  `text-texto-suave` com o link; nada novo em `src/ui/`.
+- Estados: porta com todos os pareceres dados ou sem exigência não mostra nada novo; porta decidida não mostra o
+  aviso (só pareceres pendentes de porta aberta).
+
+**2. Bloco da porta, quem propôs a ideia** (`BlocoPorta`)
+
+- Condição: a pessoa é o proponente do projeto, tem a permissão que decidiria (`projetos.decidir` para a
+  decisão da Diretoria na porta `aberta` sem pareceres faltando; `projetos.decidir_alcada` + designação de
+  alçada na porta `aguardando_alcada`) e `podeDecidirPorta` devolve falso (a configuração não libera).
+  Quem não teria permissão de decidir de qualquer forma não vê o aviso (para não confundir).
+- Texto no lugar do formulário "Decidir" que não aparece:
+  "Você propôs esta ideia e por isso não decide a própria porta. A configuração pode liberar."
+  Quem tem `projetos.configurar` vê também o link "Abrir configurações" para `/projetos/configuracoes#t-conflito`.
+- Se ainda faltam pareceres, o aviso de parecer pendente vem primeiro; o aviso do proponente aparece quando a
+  decisão seria possível, para não prometer o que ainda não está aberto. Decisão sugerida: mostrar já com
+  pareceres faltando também, numa só frase ("...não decide a própria porta"), porque o motivo não muda.
+  (Decisão tomada sozinho; ver abaixo.)
+- Componente: `Aviso tipo="info"`.
+
+**3. Aba Marco lógico antes da Porta 1 aprovada** (`projetos/[id]/marco-logico/page.tsx`)
+
+- Condição ("antes da Porta 1 aprovada"): o projeto ainda não saiu da ideia, isto é, `etapa` é `rascunho`,
+  `aguardando_responsavel` ou `ideia`, ou `em_porta` com a única porta existente sendo a de tipo `ideia`
+  (nenhuma decidida com "seguir"). Depois que a Porta 1 aprova, a aba volta ao comportamento atual.
+- Nesse estado a aba **não mostra** o aviso "Só quem gerencia o projeto altera o marco lógico, e só nas fases 1
+  e 2" **nem** a lista "O que falta para o marco lógico ficar completo" (nem o "está completo"). Mostra um
+  único `Aviso tipo="info"`, título "Ainda não é hora do marco lógico":
+  "O marco lógico é preenchido depois que a Porta 1 aprovar a ideia, na fase 1. Por enquanto, siga os passos
+  na aba Resumo." Com link "Voltar ao resumo" para `/projetos/<id>`.
+- Fora disso (fase 3 em diante, por exemplo), os avisos atuais ficam como estão.
+- A seção Indicadores e as tabelas de itens continuam como hoje (vazias antes da fase 1).
+
+**Estados e formulários:** nenhum formulário novo e nenhuma ação nova; nada de gravar, então não há estado de
+"gravando" nem erro novo. Os textos são lidos por leitor de tela como parte do bloco (os avisos já têm
+`role` adequado no componente `Aviso`). Em celular, os avisos quebram linha dentro do bloco; o link é
+alcançável por teclado na ordem natural (depois da linha do parecer).
+
+**Melhorias de experiência de uso (sugestões, não entram nesta entrega):** (a) mostrar na tela inicial de
+Projetos, para a Diretoria, um aviso "Há pareceres sem ninguém designado" quando houver porta aberta nessa
+situação; (b) mensagem do erro de tentar abrir a Porta 1 também citar a configuração.
+
+### Dados que a tela precisa (sem mudar regra)
+
+- `lerFicha` (`aplicacao/portas.ts`) já devolve `config`, `faltando` e `pode`. Acrescentar ao resultado, só
+  como leitura calculada: por porta, `semDesignado: TipoParecer[]` (itens de `faltando` sem e-mail em
+  `config.designados[tipo]`) e, em `pode`, `configurar` (`projetos.configurar`) e `proponenteBloqueado`
+  (verdadeiro nas condições do item 2). Nada disso é gravado nem auditado (é leitura que já passa pelo
+  `Autorizador`; não vaza e-mail nem texto de parecer).
+- A condição do item 3 vira função pura em `dominio/` (por exemplo `antesDaPorta1Aprovada(etapa, portas)`),
+  usada pela aba. O módulo `fases` não muda de regra.
+
+### Ajuda do Projetos
+
+No assunto `projetos` de `src/app/(elo)/ajuda/assuntos.tsx` (ou em assunto novo `projetos-ideia-e-porta-1`, no
+mesmo estilo de `projetos-planejamento`), com `Passos` na ordem real, só para quem tem `projetos.acessar`:
+
+1. Assumir a ideia (coordenação, em "Ideias à espera de responsável"; quem tem `projetos.gerenciar`).
+2. Configurar os pareceres (Diretoria, em Projetos › Configurações): quais pareceres cada porta exige e quem é
+   designado para cada um. Sem designado, o parecer exigido não anda. Mostrar só para quem configura o link
+   "Configurações".
+3. Abrir a Porta 1 (responsável, botão da ficha).
+4. Pareceres e decisão: cada parecerista dá o seu; depois a Diretoria decide. Quem propôs a ideia não decide a
+   própria porta, a não ser que a configuração libere.
+5. Só então a fase 1: o marco lógico e os demais documentos são preenchidos depois que a Porta 1 aprovar.
+
+Textos sem nome de instituição, unidade, marca ou cidade.
+
+### Regras de negócio (com teste)
+
+Sem regra nova; os testes cobrem os avisos e garantem que as regras 9 e 10 não mudaram.
+
+1. `lerFicha`: parecer faltando com lista de designados vazia entra em `semDesignado`; com ao menos um designado,
+   não entra. Porta decidida não tem `semDesignado`.
+2. `lerFicha`: `pode.configurar` é verdadeiro só com `projetos.configurar`.
+3. `lerFicha`: `proponenteBloqueado` é verdadeiro para o proponente com permissão de decidir quando a
+   configuração não libera; falso quando libera, quando não é o proponente e quando não teria permissão.
+4. `antesDaPorta1Aprovada`: verdadeira em `rascunho`, `aguardando_responsavel`, `ideia` e `em_porta` só com a
+   porta da ideia; falsa em `fase_1` em diante e em `em_porta` de Porta 2 ou 3.
+5. Regressão (já existentes, rodar de novo): parecerista não designado continua sem poder registrar parecer;
+   proponente continua sem decidir; marco lógico continua só gravável nas fases 1 e 2.
+6. Teste de tela (renderização simples, se o padrão do repositório permitir; senão, teste da função que monta o
+   texto): os três textos exatos acima aparecem nas condições certas e o link só com `projetos.configurar`.
+
+### Fica de fora
+
+- Qualquer mudança de regra: liberar o parecer sem designado, deixar o proponente decidir por padrão, abrir o
+  marco lógico antes da Porta 1.
+- E-mail ou aviso no menu sobre pareceres sem designado (sugestão (a) acima, vai para o `docs/roadmap.md` só se a
+  Diretoria quiser).
+
+### Frentes
+
+- **Telas**: os três avisos e a Ajuda.
+- **Regras e dados**: só a leitura calculada em `lerFicha` e a função pura do item 3, com testes.
+- Infraestrutura: nada.
+
+### Entregas
+
+Uma entrega só (pequena, conferível na prévia).
+
+### Decisões tomadas sozinho (com o custo se estiverem erradas)
+
+- **Mostrar o aviso do proponente mesmo com pareceres faltando.** Se a Diretoria preferir só quando a decisão
+  estiver aberta, é trocar uma condição.
+- **Aviso de "sem designado" por parecer, não um aviso geral da porta.** Se preferir um só, é agrupar o texto.
+- **Marco lógico antes da Porta 1: troca os avisos por um só e não mostra a lista do que falta** (como a
+  proposta pede). A aba continua acessível, só sem ação.
+- **Link de configurações só para quem tem `projetos.configurar`.** Os demais leem o texto sem atalho.
+- **Ajuda dentro do assunto `projetos` já existente ou assunto novo, à escolha do Desenvolvedor.**
+  Custo se errado: mover o texto de lugar.
+
+### Critérios de pronto (na prévia, com dados fictícios)
+
+- Com a configuração sem designados, a Porta 1 de uma ideia nova mostra, em cada parecer pendente, "Ninguém foi
+  designado para este parecer. A Diretoria configura em Projetos › Configurações." e, para a Diretoria, o link
+  "Abrir configurações".
+- Entrando como quem propôs a ideia e tem permissão de decidir, o bloco da porta mostra "Você propôs esta ideia e
+  por isso não decide a própria porta. A configuração pode liberar."; ligando a opção em Configurações, o
+  formulário "Decidir" aparece.
+- Numa ideia antes da Porta 1 aprovada, a aba Marco lógico mostra só o aviso "Ainda não é hora do marco lógico",
+  sem a lista do que falta; depois da aprovação, volta ao comportamento atual.
+- A Ajuda traz o passo a passo, na ordem acima.
+- Nenhum texto cita nome real de instituição, unidade, marca ou cidade; `npm run verificar` e `npm run build`
+  verdes.
