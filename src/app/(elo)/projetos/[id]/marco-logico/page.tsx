@@ -1,8 +1,11 @@
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { lerFase } from '@/modulos/projetos/aplicacao/fases';
+import { lerFicha } from '@/modulos/projetos/aplicacao/portas';
 import { lerIndicadores } from '@/modulos/projetos/aplicacao/indicadores';
 import { ehPercentual, FONTES_NUMERO, fraseDoNumero, NOME_FONTE_NUMERO, NOME_ORIGEM, TEXTO_MOTIVO } from '@/modulos/projetos/dominio/indicadores';
+import Link from 'next/link';
+import { antesDaPorta1Aprovada } from '@/modulos/projetos/dominio/projeto';
 import { NIVEIS_MARCO, NIVEL_ACIMA, NOME_NIVEL, pendenciasDoMarco } from '@/modulos/projetos/dominio/fases';
 import { AbasProjeto } from '@/modulos/projetos/telas/abas-projeto';
 import { lerTabela } from '@/nucleo/armazenamento/tabela';
@@ -30,6 +33,7 @@ export default async function PaginaMarcoLogico({ params }: { params: Promise<{ 
   const { planilhas } = await obterAplicacao();
   const f = await lerFase(planilhas, usuario.autorizador, id);
   if (!f) notFound();
+  const cedo = antesDaPorta1Aprovada(f.projeto.etapa, (await lerFicha(planilhas, usuario.autorizador, id))?.portas.map((d) => d.porta) ?? []);
   const editavel = f.podeAlterar && (f.fase === 1 || f.fase === 2);
   const itens = f.marco.map((m) => ({ id: m.id, nivel: m.nivel, descricao: m.descricao, indicador: m.indicador, fonte_verificacao: m.fonte_verificacao, acima: m.acima }));
   const falta = pendenciasDoMarco(itens);
@@ -48,8 +52,14 @@ export default async function PaginaMarcoLogico({ params }: { params: Promise<{ 
         descricao="Do impacto às atividades: cada resultado precisa de atividades, e cada item de um indicador e de uma fonte de verificação."
       />
       <AbasProjeto id={id} atual="marco" />
-      {!editavel && <Aviso tipo="info">Só quem gerencia o projeto altera o marco lógico, e só nas fases 1 e 2. Você vê o conteúdo em leitura.</Aviso>}
-      {falta.length > 0 ? (
+      {cedo && (
+        <Aviso tipo="info" titulo="Ainda não é hora do marco lógico">
+          O marco lógico é preenchido depois que a Porta 1 aprovar a ideia, na fase 1. Por enquanto, siga os passos na aba Resumo.{' '}
+          <Link href={`/projetos/${id}`} className="font-medium underline">Voltar ao resumo</Link>
+        </Aviso>
+      )}
+      {!cedo && !editavel && <Aviso tipo="info">Só quem gerencia o projeto altera o marco lógico, e só nas fases 1 e 2. Você vê o conteúdo em leitura.</Aviso>}
+      {cedo ? null : falta.length > 0 ? (
         <Aviso tipo="atencao" titulo="O que falta para o marco lógico ficar completo">
           <ul className="list-disc pl-5">{falta.map((x) => <li key={x}>{x}</li>)}</ul>
         </Aviso>

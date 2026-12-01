@@ -15,6 +15,8 @@ import {
   NOME_RESULTADO,
   NOME_SITUACAO_PORTA,
   NOME_TIPO,
+  TEXTO_PROPONENTE_NAO_DECIDE,
+  TEXTO_SEM_DESIGNADO,
   RESULTADOS_PARECER,
   DECISOES,
 } from '@/modulos/projetos/dominio/projeto';
@@ -74,6 +76,17 @@ function BlocoPorta({ d, f, pode }: { d: PortaDetalhe; f: NonNullable<Awaited<Re
                     <span className="font-medium">{NOME_PARECER[t]}:</span>
                     {pendente ? <Etiqueta tipo="atencao">Pendente</Etiqueta> : dado ? <Etiqueta tipo="info">{NOME_RESULTADO[dado.resultado]}</Etiqueta> : <Etiqueta tipo="sucesso">Dado</Etiqueta>}
                     {dado?.texto && <span className="text-texto-suave">— {dado.texto}</span>}
+                    {d.semDesignado.includes(t) && (
+                      <span className="basis-full text-texto-suave">
+                        {TEXTO_SEM_DESIGNADO}
+                        {f.pode.configurar && (
+                          <>
+                            {' '}
+                            <Link href="/projetos/configuracoes#t-banca" className="font-medium underline">Abrir configurações</Link>
+                          </>
+                        )}
+                      </span>
+                    )}
                   </li>
                 );
               })}
@@ -113,6 +126,17 @@ function BlocoPorta({ d, f, pode }: { d: PortaDetalhe; f: NonNullable<Awaited<Re
             <BotaoEnviar enviando="Registrando…">Registrar parecer</BotaoEnviar>
           </form>
         ))}
+        {pode && f.pode.proponenteBloqueado && (
+          <Aviso tipo="info">
+            {TEXTO_PROPONENTE_NAO_DECIDE}
+            {f.pode.configurar && (
+              <>
+                {' '}
+                <Link href="/projetos/configuracoes#t-conflito" className="font-medium underline">Abrir configurações</Link>
+              </>
+            )}
+          </Aviso>
+        )}
         {pode && (f.pode.decidir || f.pode.decidirAlcada) && (
           <form action={acaoDecidirPorta} className="space-y-3 rounded-md border border-borda p-4">
             <input type="hidden" name="id" value={f.projeto.id} />
