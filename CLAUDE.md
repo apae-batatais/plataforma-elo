@@ -23,6 +23,7 @@ Navegador → camada de aplicação (Next.js na Netlify) → Google Planilhas, q
 ```
 src/app/                    telas e ações (portal + rotas dos módulos)
 src/nucleo/armazenamento/   contrato de armazenamento, Google Planilhas, memória, tabelas
+src/nucleo/banco/           banco Postgres (ADR-042): contrato, PGlite, Neon, migrações (em transição)
 src/nucleo/estrutura/       tabelas (abas) do Núcleo, dados iniciais e fictícios
 src/nucleo/acesso/          Autorizador: perfis, escopos, quem vê quem
 src/nucleo/auditoria/       registro de leituras e alterações

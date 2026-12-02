@@ -15,7 +15,9 @@ function commitAtual(): string {
 
 const nextConfig: NextConfig = {
   // Bibliotecas que rodam só no servidor (camada de aplicação).
-  serverExternalPackages: ['google-auth-library', 'exceljs'],
+  serverExternalPackages: ['google-auth-library', 'exceljs', '@electric-sql/pglite'],
+  // Migrações do banco (arquivos SQL lidos em tempo de execução).
+  outputFileTracingIncludes: { '/**': ['./src/nucleo/banco/migracoes/*.sql'] },
   experimental: {
     // Importação da planilha da folha (.xlsx) pelo navegador.
     serverActions: { bodySizeLimit: '5mb' },
