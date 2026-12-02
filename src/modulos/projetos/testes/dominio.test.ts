@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CONFIG_PADRAO, destinoDaDecisao, exigeAlcada, lerEmails, parecerExigeTexto, pareceresExigidos, pareceresFaltando, podeDecidirPorta, proximoCodigo } from '../dominio/projeto';
+import { antesDaPorta1Aprovada, pareceresSemDesignado, CONFIG_PADRAO, destinoDaDecisao, exigeAlcada, lerEmails, parecerExigeTexto, pareceresExigidos, pareceresFaltando, podeDecidirPorta, proximoCodigo } from '../dominio/projeto';
 
 describe('domínio de Projetos', () => {
   it('código sequencial nunca reaproveita o maior já usado', () => {
@@ -42,5 +42,18 @@ describe('domínio de Projetos', () => {
   it('lê e-mails separados por vírgula ou linha e recusa o inválido', () => {
     expect(lerEmails('A@x.org, b@x.org;\nA@x.org')).toEqual(['a@x.org', 'b@x.org']);
     expect(() => lerEmails('sem-arroba')).toThrow(/e-mail/);
+  });
+});
+
+describe('antesDaPorta1Aprovada e pareceresSemDesignado (issue #292)', () => {
+  it('antes da Porta 1 aprovada', () => {
+    for (const e of ['rascunho', 'aguardando_responsavel', 'ideia'] as const) expect(antesDaPorta1Aprovada(e, [])).toBe(true);
+    expect(antesDaPorta1Aprovada('em_porta', [{ tipo: 'ideia' }])).toBe(true);
+    expect(antesDaPorta1Aprovada('em_porta', [{ tipo: 'ideia' }, { tipo: 'termo' }])).toBe(false);
+    expect(antesDaPorta1Aprovada('em_porta', [{ tipo: 'termo' }])).toBe(false);
+    for (const e of ['fase_1', 'fase_2', 'fase_3', 'implementacao', 'encerrado'] as const) expect(antesDaPorta1Aprovada(e, [{ tipo: 'ideia' }])).toBe(false);
+  });
+  it('pareceres sem designado', () => {
+    expect(pareceresSemDesignado(['tecnico', 'financeiro'], { ...CONFIG_PADRAO, designados: { ...CONFIG_PADRAO.designados, tecnico: ['a@x.org'] } })).toEqual(['financeiro']);
   });
 });

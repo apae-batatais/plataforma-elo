@@ -9,6 +9,7 @@ import {
 } from './apoio';
 
 const porta = async (p: Awaited<ReturnType<typeof planilhasDeProjetos>>, id: string) => (await lerTabela(p, Portas)).porId(id)!;
+const versaoDePorta = async (p: Awaited<ReturnType<typeof planilhasDeProjetos>>, id: string) => (await porta(p, id)).versao;
 const etapa = async (p: Awaited<ReturnType<typeof planilhasDeProjetos>>, id: string) => (await lerTabela(p, Projetos)).porId(id)!.etapa;
 
 describe('abrir a porta 1', () => {
@@ -213,5 +214,56 @@ describe('pendências', () => {
     expect(await pendenciasDe(p, await como(p, TECNICO))).toEqual([]);
     expect((await pendenciasDe(p, await como(p, DIRETORIA))).map((x) => x.acao)).toEqual(['decisao']);
     void OUTRO_FUNCIONARIO;
+  });
+});
+
+describe('avisos que explicam a porta (issue #292; nenhuma regra muda)', () => {
+  it('parecer faltando sem ninguém designado entra em semDesignado; com designado, não', async () => {
+    const p = await planilhasDeProjetos();
+    await comBanca(p, { designados: { tecnico: [TECNICO], financeiro: [], juridico: [], alcada: [ALCADA] } });
+    const { id } = await comPortaAberta(p);
+    const f = (await lerFicha(p, await como(p, DIRETORIA), id))!;
+    expect(f.portas[0].faltando).toEqual(['tecnico', 'financeiro', 'juridico']);
+    expect(f.portas[0].semDesignado).toEqual(['financeiro', 'juridico']);
+  });
+
+  it('porta decidida não tem semDesignado', async () => {
+    const p = await planilhasDeProjetos();
+    await comBanca(p, { pareceresPorta1: { completo: [], enxuto: [] } });
+    const { id, portaId } = await comPortaAberta(p);
+    await decidirPorta(p, await como(p, DIRETORIA), portaId, await versaoDePorta(p, portaId), 'seguir', 'ok', { agora: AGORA });
+    expect((await lerFicha(p, await como(p, DIRETORIA), id))!.portas[0].semDesignado).toEqual([]);
+  });
+
+  it('configurar só com projetos.configurar', async () => {
+    const p = await planilhasDeProjetos();
+    await comBanca(p);
+    const { id } = await comPortaAberta(p);
+    expect((await lerFicha(p, await como(p, DIRETORIA), id))!.pode.configurar).toBe(true);
+    expect((await lerFicha(p, await como(p, COORDENACAO), id))!.pode.configurar).toBe(false);
+  });
+
+  it('proponenteBloqueado: proponente com permissão de decidir, configuração não libera', async () => {
+    const p = await planilhasDeProjetos();
+    await comBanca(p, { pareceresPorta1: { completo: [], enxuto: [] } });
+    const { id, portaId } = await comPortaAberta(p, {}, DIRETORIA);
+    const f = (await lerFicha(p, await como(p, DIRETORIA), id))!;
+    expect(f.pode.proponenteBloqueado).toBe(true);
+    expect(f.pode.decidir).toBe(false);
+    // outra pessoa que não propôs: não bloqueado
+    expect((await lerFicha(p, await como(p, COORDENACAO), id))!.pode.proponenteBloqueado).toBe(false);
+    // a regra 10 continua valendo ao gravar
+    await expect(decidirPorta(p, await como(p, DIRETORIA), portaId, await versaoDePorta(p, portaId), 'seguir', 'ok')).rejects.toBeInstanceOf(ErroPermissao);
+  });
+
+  it('proponenteBloqueado é falso quando a configuração libera ou quando não teria permissão', async () => {
+    const p = await planilhasDeProjetos();
+    await comBanca(p, { proponenteDecide: true });
+    const { id } = await comPortaAberta(p, {}, DIRETORIA);
+    expect((await lerFicha(p, await como(p, DIRETORIA), id))!.pode.proponenteBloqueado).toBe(false);
+    const q = await planilhasDeProjetos();
+    await comBanca(q);
+    const r = await comPortaAberta(q, {}, FUNCIONARIO);
+    expect((await lerFicha(q, await como(q, FUNCIONARIO), r.id))!.pode.proponenteBloqueado).toBe(false);
   });
 });
