@@ -1,4 +1,5 @@
 # ADR-017 · Manter Netlify e Google Planilhas até cerca de 5 clientes; banco relacional depois
+- Revista pela ADR-042 (02/12/2026): a migração para Postgres foi antecipada.
 
 - Situação: aceita
 - Data: 2026-11-07
