@@ -14,6 +14,7 @@ import {
   pareceresExigidos,
   pareceresFaltando,
   podeDecidirPorta,
+  pareceresSemDesignado,
   RESULTADOS_PARECER,
   DECISOES,
   TIPOS_PARECER,
@@ -224,6 +225,8 @@ export interface PortaDetalhe {
   porta: RegPorta;
   exigidos: TipoParecer[];
   faltando: TipoParecer[];
+  /** Pareceres faltando sem nenhum designado na configuração (só leitura calculada; não revela e-mail). */
+  semDesignado: TipoParecer[];
   /** Texto dos pareceres: só para quem pode ver; os demais veem só o resultado (regra do app). */
   pareceres: { tipo: TipoParecer; resultado: ResultadoParecer; parecerista: string | null; texto: string | null; em: string }[];
   decisoes: RegDecisao[];
@@ -246,6 +249,10 @@ export interface FichaProjeto {
     parecerDos: TipoParecer[];
     decidir: boolean;
     decidirAlcada: boolean;
+    /** Tem `projetos.configurar` (mostra o atalho para as configurações). */
+    configurar: boolean;
+    /** Propôs a ideia, teria permissão de decidir e a configuração não libera (só explica; não decide). */
+    proponenteBloqueado: boolean;
   };
 }
 
@@ -268,10 +275,12 @@ export async function lerFicha(p: Planilhas, quem: Autorizador, id: string): Pro
     .map((porta) => {
       const dados = pareceres.ativos().filter((x) => x.porta_id === porta.id);
       const exigidos = exigidosDe(porta);
+      const faltando = pareceresFaltando(exigidos, dados.map((x) => x.tipo));
       return {
         porta,
         exigidos,
-        faltando: pareceresFaltando(exigidos, dados.map((x) => x.tipo)),
+        faltando,
+        semDesignado: porta.situacao === 'aberta' ? pareceresSemDesignado(faltando, config) : [],
         // Quem não pode ver pareceres vê só as decisões (resultado e justificativa), nunca o parecer.
         pareceres: verTextos
           ? dados.map((x: RegParecer) => ({ tipo: x.tipo, resultado: x.resultado, parecerista: x.parecerista, texto: x.texto, em: x.em }))
@@ -302,6 +311,13 @@ export async function lerFicha(p: Planilhas, quem: Autorizador, id: string): Pro
           : [],
       decidir: !!aberta && aberta.porta.situacao === 'aberta' && aberta.faltando.length === 0 && quem.temPermissao('projetos.decidir') && podeDecidir,
       decidirAlcada: !!aberta && aberta.porta.situacao === 'aguardando_alcada' && quem.temPermissaoAlgumEscopo('projetos.decidir_alcada') && designado(config, quem.email, 'alcada') && podeDecidir,
+      configurar: quem.temPermissaoAlgumEscopo('projetos.configurar'),
+      proponenteBloqueado:
+        !!aberta &&
+        ehProponente &&
+        !podeDecidir &&
+        ((aberta.porta.situacao === 'aberta' && quem.temPermissao('projetos.decidir')) ||
+          (aberta.porta.situacao === 'aguardando_alcada' && quem.temPermissaoAlgumEscopo('projetos.decidir_alcada') && designado(config, quem.email, 'alcada'))),
     },
   };
 }

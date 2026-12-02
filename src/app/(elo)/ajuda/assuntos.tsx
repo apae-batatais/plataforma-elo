@@ -86,6 +86,7 @@ export function calcularPode(v: Verificador, todos = false) {
     verPlanejamento: v.temPermissaoAlgumEscopo('projetos.acessar'),
     planejarProjeto: v.temPermissaoAlgumEscopo('projetos.gerenciar'),
     decidirPlano: v.temPermissao('projetos.decidir'),
+    configurarProjetos: v.temPermissaoAlgumEscopo('projetos.configurar'),
     carteiraProjetos: v.temPermissaoAlgumEscopo('projetos.carteira'),
     ler: v.temPermissaoAlgumEscopo('conhecimento.ler'),
     publicar: v.temPermissao('conhecimento.publicar'),
@@ -755,6 +756,32 @@ export function montarAssuntos(ctx: {
               />
             </>
           )}
+        </>
+      ),
+    });
+  }
+
+  if (pode.projetos) {
+    assuntos.push({
+      id: 'projetos-ideia-e-porta-1',
+      permissoes: ['projetos.acessar'],
+      titulo: 'Projetos: da ideia à Porta 1',
+      resumo: 'O que precisa acontecer, na ordem, para uma ideia ser aprovada na Porta 1 e começar a fase 1.',
+      atalhos: [{ rotulo: 'Projetos', href: '/projetos' }, ...(pode.configurarProjetos ? [{ rotulo: 'Configurações', href: '/projetos/configuracoes' }] : [])],
+      conteudo: (
+        <>
+          <Passos
+            itens={[
+              ...(pode.gerenciarProjeto ? ['Assumir a ideia: em "Ideias à espera de responsável", abra a ideia e clique em assumir. Quem assume passa a ser o responsável.'] : ['Assumir a ideia: quem coordena o serviço assume a ideia e passa a ser o responsável por ela.']),
+              ...(pode.configurarProjetos
+                ? ['Configurar os pareceres: em Projetos › Configurações, marque quais pareceres a Porta 1 exige e informe quem é designado para cada um. Sem ninguém designado, o parecer exigido não anda e a porta fica parada.']
+                : ['Configurar os pareceres: a Diretoria define, em Projetos › Configurações, quais pareceres a Porta 1 exige e quem é designado para cada um. Sem ninguém designado, o parecer exigido não anda.']),
+              'Abrir a Porta 1: o responsável clica em abrir a porta na ficha da ideia.',
+              'Pareceres e decisão: cada pessoa designada dá o seu parecer; depois a Diretoria decide. Quem propôs a ideia não decide a própria porta, a não ser que a configuração libere.',
+              'Só então a fase 1: o marco lógico e os demais documentos são preenchidos depois que a Porta 1 aprovar a ideia. Antes disso, a aba Marco lógico só avisa que ainda não é hora.',
+            ]}
+          />
+          <p className="mt-3">Na ficha da ideia, cada parecer pendente sem designado diz isso e quem resolve.</p>
         </>
       ),
     });

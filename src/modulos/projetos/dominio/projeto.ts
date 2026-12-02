@@ -120,6 +120,21 @@ export function podeDecidirPorta(decisor: string, proponente: string, config: Co
   return config.proponenteDecide || decisor.toLowerCase() !== proponente.toLowerCase();
 }
 
+/** Textos do aviso "sem designado" e do aviso do proponente (só leitura; nenhuma regra muda). */
+export const TEXTO_SEM_DESIGNADO = 'Ninguém foi designado para este parecer. A Diretoria configura em Projetos › Configurações.';
+export const TEXTO_PROPONENTE_NAO_DECIDE = 'Você propôs esta ideia e por isso não decide a própria porta. A configuração pode liberar.';
+
+/** Pareceres faltando para os quais a configuração não tem nenhum e-mail designado. */
+export function pareceresSemDesignado(faltando: readonly TipoParecer[], config: ConfigProjetos): TipoParecer[] {
+  return faltando.filter((t) => config.designados[t].length === 0);
+}
+
+/** O projeto ainda não passou pela Porta 1 (a ideia não foi aprovada): o marco lógico ainda não é hora. */
+export function antesDaPorta1Aprovada(etapa: Etapa, portas: readonly { tipo: TipoPorta }[]): boolean {
+  if (etapa === 'rascunho' || etapa === 'aguardando_responsavel' || etapa === 'ideia') return true;
+  return etapa === 'em_porta' && portas.length > 0 && portas.every((p) => p.tipo === 'ideia');
+}
+
 export interface DestinoDaDecisao {
   situacaoPorta: SituacaoPorta;
   /** Etapa do projeto depois da decisão (null = continua em porta). */

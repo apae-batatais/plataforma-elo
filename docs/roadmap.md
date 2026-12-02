@@ -350,3 +350,17 @@ especificação (0 a 11). Ficou para depois:
 - [ ] Mostrar tamanho do banco e horas de processamento do mês na tela da instituição.
 - [ ] Segurança por linha (RLS) do Postgres como segunda trava, se a Diretoria quiser.
 - [ ] Função da Netlify na região de São Paulo (só no plano pago), para reduzir a latência.
+
+## Talentos (currículos, banco de talentos e fit cultural; especificado em 01/12/2026, issue #296)
+
+Especificação: `src/modulos/talentos/especificacao.md` (ADR-041). Ordem: T1 conta do candidato,
+currículo e banco de talentos → T2 cargos, fit cultural e aderência → T3 vagas, modelos de etapas e
+páginas do candidato → T4 agente de IA.
+
+- [ ] Login do candidato por celular, com confirmação por SMS ou WhatsApp (exige contratar um
+      serviço pago de envio — fica de fora enquanto só e-mail/senha atender).
+- [ ] Aviso automático ao candidato por e-mail a cada mudança de etapa da candidatura.
+- [ ] Entrevista por vídeo, agenda de entrevistas e assinatura de proposta dentro do Elo.
+- [ ] Painel do candidato com dicas do que falta no currículo antes de se candidatar.
+- [ ] Ligar candidato aprovado e contratado a uma `Pessoa` do Cadastro Único automaticamente (hoje é
+      um processo manual, fora do Talentos).
