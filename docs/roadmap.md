@@ -341,3 +341,13 @@ de compreensão → curtir e comentar → aviso por e-mail.
 - [ ] Exportar a lista de ciências; relatório por pessoa entre publicações.
 - [ ] Editar o próprio comentário, respostas a comentários e aviso ao editor de novos comentários.
 - [ ] Embaralhar a ordem das opções do teste a cada tentativa.
+
+## Talentos (especificado em 02/12/2026, issue #296)
+
+Especificação: `src/modulos/talentos/especificacao.md` (ADR-041). Ordem: conta e currículo → cargos e
+aderência → vagas e etapas → agente de IA.
+
+- [ ] Login do candidato por celular (SMS ou WhatsApp); exige contratar serviço pago de envio.
+- [ ] Ligar "Contratado" ao Cadastro de pessoas (admissão).
+- [ ] Aviso por e-mail ao candidato a cada mudança de etapa; agenda de entrevistas.
+- [ ] Pergunta com pontuação invertida, pesos por característica; eliminação total em vez de anonimização (exige ADR).
