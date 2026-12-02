@@ -1,4 +1,5 @@
 # ADR-011 · Camada de aplicação na Netlify e armazenamento em Google Planilhas
+- Armazenamento revisto pela ADR-042 (proposta): Postgres no Neon no lugar das planilhas.
 
 - Situação: aceita
 - Data: 2026-10-27

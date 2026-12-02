@@ -341,3 +341,12 @@ de compreensão → curtir e comentar → aviso por e-mail.
 - [ ] Exportar a lista de ciências; relatório por pessoa entre publicações.
 - [ ] Editar o próprio comentário, respostas a comentários e aviso ao editor de novos comentários.
 - [ ] Embaralhar a ordem das opções do teste a cada tentativa.
+
+## Plataforma: migração para banco Postgres (issue #303, especificação em `docs/especificacao-banco-de-dados.md`, ADR-042)
+
+Planejada em 02/12/2026. Nada construído antes de a Diretoria aprovar o plano. Ordem das entregas na
+especificação (0 a 11). Ficou para depois:
+
+- [ ] Mostrar tamanho do banco e horas de processamento do mês na tela da instituição.
+- [ ] Segurança por linha (RLS) do Postgres como segunda trava, se a Diretoria quiser.
+- [ ] Função da Netlify na região de São Paulo (só no plano pago), para reduzir a latência.
