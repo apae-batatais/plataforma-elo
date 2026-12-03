@@ -10,6 +10,8 @@ import { ArquivosGoogleDrive, ArquivosMemoria, type ArmazenamentoArquivos } from
 import { ArmazenamentoMemoria } from '@/nucleo/armazenamento/memoria';
 import { idsPrevisiveis } from '@/nucleo/armazenamento/ids-previsiveis';
 import { ArmazenamentoGooglePlanilhas } from '@/nucleo/armazenamento/google-planilhas';
+import { ArmazenamentoHibrido, ArmazenamentoNucleoBanco } from '@/nucleo/banco/armazenamento-banco';
+import { criarBancoPglite } from '@/nucleo/banco/pglite';
 import { configDaInstituicao, type Config, type ConfigGeral, type Instituicao } from '@/nucleo/config';
 import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
 import { popularDadosFicticios } from '@/nucleo/estrutura/dados-ficticios';
@@ -63,7 +65,9 @@ async function montar(geral: ConfigGeral, inst: Instituicao, unica: boolean): Pr
     process.env.ELO_CHAVE_CREDENCIAIS ||= 'demonstracao-somente-dados-ficticios-chave-de-credenciais';
     const chaves = ['nucleo', 'auditoria', ...new Set(TABELAS_DOS_MODULOS.map((t) => t.planilha))];
     // ids previsíveis: todas as cópias do servidor montam a demonstração com os mesmos ids.
-    const planilhas: Planilhas = { armazenamento: new ArmazenamentoMemoria(chaves), idDe: (c) => c, novoId: idsPrevisiveis(inst.codigo) };
+    // O Núcleo ("nucleo" e "auditoria") fica no banco (PGlite, ADR-042); os módulos ainda ficam em memória até a entrega deles.
+    const nucleo = new ArmazenamentoNucleoBanco(await criarBancoPglite());
+    const planilhas: Planilhas = { armazenamento: new ArmazenamentoHibrido(nucleo, new ArmazenamentoMemoria(chaves)), idDe: (c) => c, novoId: idsPrevisiveis(inst.codigo) };
     await prepararEstrutura(planilhas, ESTRUTURA_DOS_MODULOS, 'sistema', inst.unidades);
     await popularDadosFicticios(planilhas);
     await popularDemonstracaoDosModulos(planilhas);

@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { Autorizador, ErroPermissao } from '@/nucleo/acesso/autorizador';
 import { atribuirPerfil, cadastrarServico, cadastrarUsuario, editarServico, excluirServico, reativarServico } from '@/nucleo/acesso/gestao';
 import { inserir, lerTabela, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
-import { Atribuicoes, PerfilPermissoes, RegistrosAuditoria, Servicos, Usuarios, VinculosServico } from '@/nucleo/estrutura/tabelas';
+import { Atribuicoes, Pessoas, PerfilPermissoes, RegistrosAuditoria, Servicos, Usuarios, VinculosServico } from '@/nucleo/estrutura/tabelas';
 import { planilhasDeTeste } from '../apoio/planilhas-teste';
 
 let p: Planilhas;
@@ -68,7 +68,8 @@ describe('excluir e reativar serviço', () => {
     await expect(excluirServico(p, adm, s.id, s.versao)).rejects.toThrow(/perfil de acesso/);
 
     await cadastrarServico(p, adm, { codigo: 'horta', nome: 'Horta', unidade: 'filial', area: 'educacao', vagas: null });
-    await inserir(p, VinculosServico, { pessoa_id: 'pessoa-ficticia', servico: 'horta', entrada: '2026-01-01' }, { email: 'teste' });
+    const pessoa = await inserir(p, Pessoas, { nome: 'Pessoa fictícia' }, { email: 'teste' });
+    await inserir(p, VinculosServico, { pessoa_id: pessoa.id, servico: 'horta', entrada: '2026-01-01' }, { email: 'teste' });
     const h = await servico('horta');
     await expect(excluirServico(p, adm, h.id, h.versao)).rejects.toThrow(/vinculada/);
   });

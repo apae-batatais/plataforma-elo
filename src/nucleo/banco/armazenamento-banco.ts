@@ -1,0 +1,244 @@
+/**
+ * Núcleo no banco (ADR-042, entrega 2): uma implementação de `Armazenamento` que guarda as abas do Núcleo
+ * ("nucleo" e "auditoria") em tabelas do Postgres, com os mesmos nomes de coluna das abas de hoje.
+ *
+ * Assim `lerTabela`, `inserir` e `atualizar` (e as cerca de 250 chamadas dos apps) continuam iguais, e cada módulo
+ * troca de armazenamento na sua própria entrega. As regras de negócio, as permissões e a auditoria continuam na
+ * camada de aplicação; aqui só se converte linha de planilha em linha de tabela e de volta.
+ *
+ * Diferença que ajuda: a gravação confere a versão no próprio comando (`WHERE id = ? AND versao = ?`), então duas
+ * gravações simultâneas nunca se sobrepõem (só uma vale; a outra recebe `ErroConflito`).
+ */
+import type { z } from 'zod';
+import { ErroArmazenamento, ErroEstruturaAusente, type Armazenamento, type Celula, type Linha } from '@/nucleo/armazenamento/armazenamento';
+import { cabecalhoDe, ErroConflito, type DefinicaoTabela } from '@/nucleo/armazenamento/tabela';
+import { TABELAS_DO_NUCLEO } from '@/nucleo/estrutura/tabelas';
+import type { Banco, Consultas, Valor } from './banco';
+
+/** Planilhas lógicas que passam a morar no banco. */
+export const PLANILHAS_NO_BANCO = ['nucleo', 'auditoria'] as const;
+
+type Tipo = 'texto' | 'data' | 'booleano' | 'inteiro' | 'instante' | 'json';
+
+const TIPOS: Record<string, Tipo> = {
+  versao: 'inteiro',
+  ativo: 'booleano',
+  criado_em: 'instante',
+  atualizado_em: 'instante',
+  'servicos.vagas': 'inteiro',
+  'servicos.inicio': 'data',
+  'servicos.fim': 'data',
+  'pessoas.data_nascimento': 'data',
+  'papeis.inicio': 'data',
+  'papeis.fim': 'data',
+  'vinculos_familiares.responsavel_legal': 'booleano',
+  'vinculos_familiares.cuidador_principal': 'booleano',
+  'vinculos_familiares.inicio': 'data',
+  'vinculos_familiares.fim': 'data',
+  'vinculos_servico.entrada': 'data',
+  'vinculos_servico.saida': 'data',
+  'atribuicoes.inicio': 'data',
+  'atribuicoes.fim': 'data',
+  'encarregados.inicio': 'data',
+  'encarregados.fim': 'data',
+  'feriados.data': 'data',
+  'eventos.ocorrido_em': 'instante',
+  'eventos.detalhes': 'json',
+};
+
+interface Coluna {
+  nome: string;
+  tipo: Tipo;
+}
+
+interface TabelaBanco {
+  aba: string;
+  tabela: string;
+  colunas: Coluna[];
+  somenteInclusao: boolean;
+  ordem: string;
+}
+
+function emSnake(aba: string): string {
+  return aba.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase();
+}
+
+function descrever(def: DefinicaoTabela<z.ZodObject>): [string, TabelaBanco] {
+  const somenteInclusao = def.modo === 'somente_inclusao';
+  const nome = somenteInclusao ? 'eventos' : emSnake(def.aba);
+  const colunas = cabecalhoDe(def).map((c) => ({ nome: c, tipo: TIPOS[`${nome}.${c}`] ?? TIPOS[c] ?? ('texto' as Tipo) }));
+  return [`${def.planilha}/${def.aba}`, { aba: def.aba, tabela: `${def.planilha}.${nome}`, colunas, somenteInclusao, ordem: somenteInclusao ? 'id' : 'ordem' }];
+}
+
+const CATALOGO = new Map(TABELAS_DO_NUCLEO.map((d) => descrever(d as DefinicaoTabela<z.ZodObject>)));
+
+/** Tabela do banco que guarda uma aba do Núcleo (para testes e conferências). */
+export function tabelaDoBanco(planilha: string, aba: string): string | undefined {
+  return CATALOGO.get(`${planilha}/${aba}`)?.tabela;
+}
+
+function achar(planilha: string, aba: string): TabelaBanco {
+  const t = CATALOGO.get(`${planilha}/${aba}`);
+  if (!t) throw new ErroEstruturaAusente(`A tabela "${aba}" (${planilha}) não existe no banco.`);
+  return t;
+}
+
+// Colunas de texto que aceitam vazio ("") sem virar nulo.
+const MANTEM_VAZIO = new Set(['criado_por', 'atualizado_por']);
+
+function paraBanco(c: Coluna, v: Celula | undefined): Valor {
+  if (v === undefined || v === null || v === '') return MANTEM_VAZIO.has(c.nome) ? '' : null;
+  switch (c.tipo) {
+    case 'booleano':
+      return typeof v === 'boolean' ? v : ['TRUE', 'VERDADEIRO', 'SIM', '1'].includes(String(v).trim().toUpperCase());
+    case 'inteiro':
+      return Number(v);
+    case 'json': {
+      const t = String(v);
+      try {
+        JSON.parse(t);
+        return t;
+      } catch {
+        return JSON.stringify(t);
+      }
+    }
+    default:
+      return String(v);
+  }
+}
+
+const CAST: Record<Tipo, string> = { texto: '', data: '::date', booleano: '', inteiro: '', instante: '::timestamptz', json: '::jsonb' };
+
+function selecao(c: Coluna): string {
+  const q = `"${c.nome}"`;
+  switch (c.tipo) {
+    case 'data':
+      return `to_char(${q}, 'YYYY-MM-DD') AS ${q}`;
+    case 'instante':
+      return `to_char(${q} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS ${q}`;
+    case 'json':
+      return `${q}::text AS ${q}`;
+    default:
+      return q;
+  }
+}
+
+function paraCelula(v: unknown, tipo: Tipo): Celula {
+  if (v === null || v === undefined) return '';
+  // O jsonb devolve com espaços; a camada de aplicação sempre gravou o JSON compacto.
+  if (tipo === 'json' && typeof v === 'string') {
+    try {
+      return JSON.stringify(JSON.parse(v));
+    } catch {
+      return v;
+    }
+  }
+  if (typeof v === 'bigint') return Number(v);
+  return v as Celula;
+}
+
+export class ArmazenamentoNucleoBanco implements Armazenamento {
+  constructor(private readonly banco: Banco) {}
+
+  async listarAbas(planilha: string): Promise<string[]> {
+    return [...CATALOGO.entries()].filter(([k]) => k.startsWith(`${planilha}/`)).map(([, t]) => t.aba);
+  }
+
+  async lerAbas(planilha: string, abas: readonly string[]): Promise<Record<string, Linha[]>> {
+    const resultado: Record<string, Linha[]> = {};
+    const tabelas = abas.map((a) => achar(planilha, a));
+    const lidas = await Promise.all(
+      tabelas.map((t) =>
+        this.banco.consultar<Record<string, unknown>>(`SELECT ${t.colunas.map(selecao).join(', ')} FROM ${t.tabela} ORDER BY ${t.ordem}`),
+      ),
+    );
+    tabelas.forEach((t, i) => {
+      resultado[t.aba] = [t.colunas.map((c) => c.nome), ...lidas[i].map((r) => t.colunas.map((c) => paraCelula(r[c.nome], c.tipo)))];
+    });
+    return resultado;
+  }
+
+  async acrescentar(planilha: string, aba: string, linhas: Linha[]): Promise<void> {
+    if (linhas.length === 0) return;
+    const t = achar(planilha, aba);
+    await this.banco.transacao(async (tx) => {
+      for (const linha of linhas) await this.incluir(tx, t, linha);
+    });
+  }
+
+  private async incluir(tx: Consultas, t: TabelaBanco, linha: Linha): Promise<void> {
+    const valores = t.colunas.map((c, i) => paraBanco(c, linha[i]));
+    await tx.consultar(
+      `INSERT INTO ${t.tabela} (${t.colunas.map((c) => `"${c.nome}"`).join(', ')}) VALUES (${t.colunas.map((c, i) => `$${i + 1}${CAST[c.tipo]}`).join(', ')})`,
+      valores,
+    );
+  }
+
+  /** Regrava o registro só se a versão no banco for a anterior à que está sendo gravada. */
+  private async regravar(tx: Consultas, t: TabelaBanco, valores: Linha): Promise<void> {
+    if (t.somenteInclusao) throw new ErroArmazenamento(`A tabela "${t.aba}" só aceita inclusão.`);
+    const dados = new Map(t.colunas.map((c, i) => [c.nome, paraBanco(c, valores[i])]));
+    const id = String(dados.get('id'));
+    const versaoNova = Number(dados.get('versao'));
+    const alteraveis = t.colunas.filter((c) => c.nome !== 'id');
+    const sets = alteraveis.map((c, i) => `"${c.nome}" = $${i + 1}${CAST[c.tipo]}`);
+    const r = await tx.consultar(
+      `UPDATE ${t.tabela} SET ${sets.join(', ')} WHERE "id" = $${alteraveis.length + 1} AND "versao" = $${alteraveis.length + 2} RETURNING "id"`,
+      [...alteraveis.map((c) => dados.get(c.nome) as Valor), id, versaoNova - 1],
+    );
+    if (r.length === 0) throw new ErroConflito(id);
+  }
+
+  async gravarLinha(planilha: string, aba: string, _numero: number, valores: Linha): Promise<void> {
+    const t = achar(planilha, aba);
+    await this.banco.transacao((tx) => this.regravar(tx, t, valores));
+  }
+
+  async gravarLinhas(planilha: string, aba: string, linhas: readonly { numero: number; valores: Linha }[]): Promise<void> {
+    if (linhas.length === 0) return;
+    const t = achar(planilha, aba);
+    // Tudo ou nada: se um registro mudou, nenhum é gravado.
+    await this.banco.transacao(async (tx) => {
+      for (const l of linhas) await this.regravar(tx, t, l.valores);
+    });
+  }
+
+  /** As tabelas são criadas pelas migrações, não por "Preparar estrutura". */
+  async garantirAbas(): Promise<string[]> {
+    return [];
+  }
+}
+
+/**
+ * Durante a migração (ADR-042), o Núcleo vai para o banco e os módulos ainda ficam nas planilhas:
+ * cada pedido vai para quem guarda aquela planilha.
+ */
+export class ArmazenamentoHibrido implements Armazenamento {
+  constructor(
+    private readonly nucleo: Armazenamento,
+    private readonly demais: Armazenamento,
+  ) {}
+
+  private de(planilha: string): Armazenamento {
+    return (PLANILHAS_NO_BANCO as readonly string[]).includes(planilha) ? this.nucleo : this.demais;
+  }
+
+  lerAbas(planilha: string, abas: readonly string[]) {
+    return this.de(planilha).lerAbas(planilha, abas);
+  }
+  acrescentar(planilha: string, aba: string, linhas: Linha[]) {
+    return this.de(planilha).acrescentar(planilha, aba, linhas);
+  }
+  gravarLinha(planilha: string, aba: string, numero: number, valores: Linha) {
+    return this.de(planilha).gravarLinha(planilha, aba, numero, valores);
+  }
+  gravarLinhas(planilha: string, aba: string, linhas: readonly { numero: number; valores: Linha }[]) {
+    return this.de(planilha).gravarLinhas(planilha, aba, linhas);
+  }
+  garantirAbas(planilha: string, abas: readonly { aba: string; cabecalho: readonly string[] }[]) {
+    return this.de(planilha).garantirAbas(planilha, abas);
+  }
+  listarAbas(planilha: string) {
+    return this.de(planilha).listarAbas(planilha);
+  }
+}

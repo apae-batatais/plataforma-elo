@@ -38,7 +38,10 @@ describe('banco: migrações', () => {
     const t = await banco.consultar<{ t: string }>(
       `SELECT table_schema || '.' || table_name AS t FROM information_schema.tables WHERE table_schema IN ('nucleo','auditoria') ORDER BY 1`,
     );
-    expect(t.map((l) => l.t)).toEqual(['auditoria.eventos', 'nucleo.migracoes_aplicadas']);
+    expect(t.map((l) => l.t)).toEqual([
+      'auditoria.eventos',
+      ...['areas', 'atribuicoes', 'credenciais', 'encarregados', 'feriados', 'migracoes_aplicadas', 'papeis', 'perfil_permissoes', 'perfis', 'pessoas', 'servicos', 'unidades', 'usuarios', 'vinculos_familiares', 'vinculos_servico'].map((n) => `nucleo.${n}`),
+    ]);
   });
 
   it('migração nova entra depois; as pendentes aparecem até serem aplicadas', async () => {
