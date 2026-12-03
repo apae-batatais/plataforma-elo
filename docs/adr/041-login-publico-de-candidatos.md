@@ -23,7 +23,7 @@ tratamento de segurança e de retenção diferente do que já existe.
 2. **Isolamento por instituição herdado, sem exceção nova.** Sessão de candidato sempre carrega
    `instituicao` — não existe, para candidato, a exceção "sessão antiga sem instituição" que o
    `sessaoValeNa()` mantém para colaboradores de antes da Rede (ADR-012). O currículo e as
-   candidaturas de uma pessoa ficam só na planilha da instituição em que ela se cadastrou; candidatar-
+   candidaturas de uma pessoa ficam só nos dados da instituição em que ela se cadastrou; candidatar-
    se numa segunda instituição que também use o Elo exige outra conta, com outro currículo.
 3. **Candidato não é um papel do Cadastro Único nem passa pelo `Autorizador`.** Não tem perfil nem
    escopo: é dono só do próprio registro, identificado pelo `candidato_id` da própria sessão. Os
@@ -39,9 +39,11 @@ tratamento de segurança e de retenção diferente do que já existe.
    e documentos saem; fica só o que vira estatística) e **apaga de verdade** o arquivo de currículo
    enviado no Drive — único caso no Elo em que um arquivo é apagado, por ser dado de quem não é
    funcionário e por um currículo anonimizado não ter mais razão de existir como arquivo.
-6. **Planilha própria do módulo.** Dado de candidato fica na planilha `talentos` da instituição,
-   separada da dos funcionários (regra 5 do `CLAUDE.md`), com as mesmas colunas de controle, sigilo e
-   auditoria de qualquer outra planilha do Elo.
+6. **Dado próprio do módulo, no banco.** Dado de candidato fica no schema `talentos` do banco da
+   instituição, separado do Núcleo e dos funcionários (regra 5 do `CLAUDE.md`), com as mesmas colunas
+   de controle, sigilo e auditoria de qualquer outra tabela do Elo. *(Atualização de 03/12/2026: o
+   texto original dizia "planilha `talentos`"; a Diretoria decidiu em 02/12 que o Talentos nasce no
+   banco Postgres, ADR-042. O desenho das tabelas está na seção "Banco de dados" da especificação, #320.)*
 
 ## Consequências
 
