@@ -4,7 +4,7 @@ import { lerAntecedenciaComVersao, lerAvisosPorEmail } from '@/modulos/comunicac
 import { situacaoDoInstagram } from '@/modulos/comunicacao/aplicacao/instagram';
 import { diaEmBrasilia } from '@/modulos/comunicacao/dominio/prazos';
 import { configGeral } from '@/plataforma/instituicao';
-import { provedorDeInstagram } from '@/plataforma/instagram';
+import { instagramAutomaticoLigado, provedorDeInstagram } from '@/plataforma/instagram';
 import { obterAplicacao } from '@/plataforma/aplicacao';
 import { usuarioLogado } from '@/plataforma/sessao';
 import { Aviso } from '@/ui/aviso';
@@ -26,6 +26,7 @@ export default async function Configuracoes() {
   const { dias, versao } = await lerAntecedenciaComVersao(planilhas);
   const { instituicao, email: enviador } = await obterAplicacao();
   const avisos = await lerAvisosPorEmail(planilhas);
+  const ligado = instagramAutomaticoLigado();
   const instagram = await situacaoDoInstagram(planilhas, usuario.autorizador, instituicao.codigo);
   const configurado = provedorDeInstagram(configGeral()) !== null;
   const conectada = instagram.situacao !== 'nenhuma';
@@ -80,6 +81,7 @@ export default async function Configuracoes() {
           <BotaoEnviar enviando="Salvando…" disabled={!enviador}>Salvar avisos</BotaoEnviar>
         </form>
       </Secao>
+      {ligado && (
       <Secao
         id="t-instagram"
         titulo="Instagram"
@@ -127,6 +129,7 @@ export default async function Configuracoes() {
           </div>
         </div>
       </Secao>
+      )}
     </div>
   );
 }

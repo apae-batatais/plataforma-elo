@@ -24,3 +24,11 @@ export async function retornoDoInstagram(): Promise<string> {
   const protocolo = h.get('x-forwarded-proto') ?? (host.startsWith('localhost') ? 'http' : 'https');
   return `${protocolo}://${host}/comunicacao/instagram/retorno`;
 }
+
+/**
+ * Chave única da publicação automática no Instagram (ADR-043). Só o valor `1` liga; o padrão é desligado.
+ * Telas, ações e rotina perguntam aqui; ninguém mais lê a variável.
+ */
+export function instagramAutomaticoLigado(env: Record<string, string | undefined> = process.env): boolean {
+  return (env.ELO_INSTAGRAM_AUTOMATICO ?? '').trim() === '1';
+}

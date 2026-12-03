@@ -8,7 +8,7 @@ import { concluirConexaoInstagram } from '@/modulos/comunicacao/aplicacao/instag
 import { ErroComunicacao } from '@/modulos/comunicacao/dominio/pedido';
 import { obterAplicacao } from '@/plataforma/aplicacao';
 import { configGeral } from '@/plataforma/instituicao';
-import { provedorDeInstagram, retornoDoInstagram } from '@/plataforma/instagram';
+import { instagramAutomaticoLigado, provedorDeInstagram, retornoDoInstagram } from '@/plataforma/instagram';
 import { usuarioLogado } from '@/plataforma/sessao';
 
 export const dynamic = 'force-dynamic';
@@ -24,6 +24,7 @@ export async function GET(req: Request) {
   };
   const usuario = await usuarioLogado();
   if (!usuario) return NextResponse.redirect(new URL('/entrar', origem));
+  if (!instagramAutomaticoLigado()) return volta('erro', 'A publicação automática no Instagram não está disponível.');
   const provedor = provedorDeInstagram(configGeral());
   if (!provedor) return volta('erro', 'A ligação com o Instagram ainda não foi configurada pela Operadora do Elo.');
   const app = await obterAplicacao();

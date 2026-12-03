@@ -1,6 +1,6 @@
 # ADR-043 · Instagram automático desligado por uma chave de configuração
 
-- Situação: proposta (especificação da issue #309)
+- Situação: aceita (entrega da issue #309)
 - Data: 03/12/2026
 
 ## Contexto

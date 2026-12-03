@@ -12,6 +12,7 @@ import { HORA_DA_BUSCA, horaEmBrasilia } from '@/modulos/comunicacao/dominio/res
 import { PublicadorInstagramMemoria, PublicadorMeta, type PublicadorInstagram } from '@/nucleo/credenciais/instagram-publicacao';
 import type { ConfigGeral } from '@/nucleo/config';
 import { configGeral } from './instituicao';
+import { instagramAutomaticoLigado } from './instagram';
 import type { TarefaDaRotina } from './tarefa-da-rotina';
 
 export function publicadorDeInstagram(geral: ConfigGeral): PublicadorInstagram {
@@ -26,6 +27,7 @@ export function urlPublicaDoElo(env: Record<string, string | undefined> = proces
 export const tarefaDePublicacoes: TarefaDaRotina = {
   id: 'comunicacao.publicacoes',
   async executar(app, agora) {
+    if (!instagramAutomaticoLigado()) return { desligado: 1 };
     const geral = configGeral();
     const urlBase = geral.modo === 'demonstracao' ? 'https://demonstracao.exemplo.local' : urlPublicaDoElo();
     if (!urlBase) return { sem_endereco_publico: 1 };
@@ -40,6 +42,7 @@ export const tarefaDePublicacoes: TarefaDaRotina = {
 export const tarefaDeResultadosDoInstagram: TarefaDaRotina = {
   id: 'comunicacao.metricas_instagram',
   async executar(app, agora) {
+    if (!instagramAutomaticoLigado()) return { desligado: 1 };
     if (horaEmBrasilia(agora) !== HORA_DA_BUSCA) return {};
     return rodarResultados(app.planilhas, { instituicao: app.instituicao.codigo, publicador: publicadorDeInstagram(configGeral()) }, agora);
   },

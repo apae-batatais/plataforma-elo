@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { indicadoresComunicacao } from '@/modulos/comunicacao/aplicacao/indicadores';
 import { resultadoDasPostagens } from '@/modulos/comunicacao/aplicacao/resultados';
+import { instagramAutomaticoLigado } from '@/plataforma/instagram';
 import { NOME_TIPO_PUBLICACAO, tituloDoAlcance } from '@/modulos/comunicacao/dominio/resultado';
 import { periodoDe } from '@/modulos/comunicacao/dominio/indicadores';
 import { NOME_TIPO_PECA, TIPOS_PECA } from '@/modulos/comunicacao/dominio/pedido';
@@ -51,6 +52,7 @@ export default async function Indicadores({ searchParams }: { searchParams: Prom
   const mes = mesValido(sp.mes) ?? hoje.slice(0, 7);
   const periodo = periodoDe(tipo, mes);
   const r = await indicadoresComunicacao(planilhas, usuario.autorizador, periodo);
+  const ligado = instagramAutomaticoLigado();
   const instagram = await resultadoDasPostagens(planilhas, usuario.autorizador, periodo);
   const passo = TIPOS.find((t) => t.valor === tipo)!.meses;
   const rotuloPeriodo = tipo === 'mes' ? new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${mes}-01T00:00:00Z`)) : periodo.rotulo;
@@ -140,9 +142,10 @@ export default async function Indicadores({ searchParams }: { searchParams: Prom
         )}
       </Secao>
 
+      {(ligado || instagram.linhas.length > 0) && (
       <Secao
         titulo="Resultado das postagens do Instagram"
-        descricao="Números buscados sozinhos, uma vez por dia, nas postagens publicadas pelo Elo (até 90 dias depois de publicadas)."
+        descricao={ligado ? 'Números buscados sozinhos, uma vez por dia, nas postagens publicadas pelo Elo (até 90 dias depois de publicadas).' : 'Números já guardados das postagens publicadas pelo Elo.'}
         id="t-instagram"
       >
         {instagram.linhas.length === 0 ? (
@@ -179,6 +182,7 @@ export default async function Indicadores({ searchParams }: { searchParams: Prom
           </div>
         )}
       </Secao>
+      )}
 
       {r.volume.total > 0 && (
         <div className="grid gap-6 lg:grid-cols-2">

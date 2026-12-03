@@ -92,6 +92,27 @@ async function agendadoPeloElo() {
   return id;
 }
 
+describe('chave desligada (ADR-043)', () => {
+  it('recusa "Publicar pelo Elo" mesmo com envio forjado, sem gravar nada', async () => {
+    await conectar();
+    const id = await aprovado();
+    const antes = await pedidoDe(id);
+    await expect(
+      agendarPedido(p, await como(p, COMUNICACAO), id, antes.versao, { agendadoPara: HORA, grupos: [], contatos: [], publicarPeloElo: true }, { agora: AGORA, instituicao: 'exemplo', instagramAutomatico: false }),
+    ).rejects.toThrow('A publicação automática no Instagram não está disponível. Publique à mão.');
+    expect((await pedidoDe(id)).situacao).toBe(antes.situacao);
+    expect(await pubsDe(id)).toHaveLength(0);
+  });
+
+  it('agenda à mão normalmente', async () => {
+    const id = await aprovado();
+    await agendarPedido(p, await como(p, COMUNICACAO), id, (await pedidoDe(id)).versao, { agendadoPara: HORA, grupos: [], contatos: [] }, { agora: AGORA, instituicao: 'exemplo', instagramAutomatico: false });
+    const r = await pedidoDe(id);
+    expect(r.situacao).toBe('agendado');
+    expect(r.publicacao_automatica).toBe(false);
+  });
+});
+
 describe('agendar com "Publicar pelo Elo"', () => {
   it('cria uma publicação pendente e marca o pedido; reagendar não cria segunda', async () => {
     const id = await agendadoPeloElo();
