@@ -1,7 +1,11 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { ENDERECO_DO_ARQUIVO } from '@/nucleo/armazenamento/pastas';
+import type { SituacaoDoBanco } from '@/nucleo/banco/provisionar';
+import { situacaoDoBancoDaInstituicao } from '@/nucleo/rede/banco-da-instituicao';
 import { conferirInstituicao, painelDaRede, type ConferenciaInstituicao } from '@/nucleo/rede/rede';
+import { configGeral } from '@/plataforma/instituicao';
+import { fabricaDeBancos } from '@/plataforma/bancos';
 import { ESTRUTURA_DOS_MODULOS } from '@/plataforma/registro-modulos';
 import { administradorDaRedeLogado } from '@/plataforma/sessao-rede';
 import { Aviso } from '@/ui/aviso';
@@ -12,7 +16,7 @@ import { IconeEditar, IconeMais } from '@/ui/icones';
 import { JanelaFormulario } from '@/ui/janela';
 import { CabecalhoPagina, Etiqueta } from '@/ui/pagina';
 import { TabelaDados } from '@/ui/tabela-dados';
-import { acaoEmailDeTeste, acaoMudarSituacao, acaoPrepararEstrutura, acaoPrepararEstruturaDeTodas, acaoSalvarInstituicao } from './acoes';
+import { acaoAtualizarBanco, acaoCriarBanco, acaoEmailDeTeste, acaoMudarSituacao, acaoPrepararEstrutura, acaoPrepararEstruturaDeTodas, acaoSalvarInstituicao } from './acoes';
 import { avisoDeEstrutura } from './estrutura-das-instituicoes';
 import { FormularioInstituicao } from './formulario-instituicao';
 import { PLANILHAS_DA_INSTITUICAO } from './planilhas';
@@ -27,6 +31,12 @@ const SITUACAO = {
   suspensa: 'Suspensa',
 } as const;
 const COR = { preparacao: 'info', ativa: 'sucesso', suspensa: 'erro' } as const;
+const BANCO = {
+  sem_banco: { tipo: 'atencao', titulo: 'Banco ainda não criado', texto: 'Esta instituição ainda guarda os dados nas planilhas do Drive. Criar o banco leva alguns minutos e não apaga nada.' },
+  em_dia: { tipo: 'sucesso', titulo: 'Banco em dia', texto: 'O banco da instituição existe e tem todas as atualizações desta versão do Elo.' },
+  migracao_pendente: { tipo: 'atencao', titulo: 'Banco desatualizado', texto: 'O Elo trouxe atualizações do banco que ainda não foram aplicadas. Enquanto isso, a instituição vê "O Elo está sendo atualizado".' },
+  erro: { tipo: 'erro', titulo: 'Não foi possível conferir o banco', texto: 'O banco não respondeu. Tente de novo em alguns minutos; se continuar, avise o DevOps.' },
+} as const;
 const ESTRUTURA = {
   em_dia: { tipo: 'sucesso', titulo: 'Tudo certo' },
   desatualizada: { tipo: 'atencao', titulo: 'Falta rodar Preparar estrutura' },
@@ -46,6 +56,9 @@ export default async function Instituicoes({ searchParams }: { searchParams: Pro
     const { armazenamento, inst } = await planilhasDaInstituicao(adm, aConferir);
     conferencia = await conferirInstituicao(adm.autorizador, armazenamento, inst, ESTRUTURA_DOS_MODULOS, adm.app.pastas);
   }
+  const banco: SituacaoDoBanco | null = aConferir
+    ? await situacaoDoBancoDaInstituicao(adm.app.planilhas, adm.autorizador, fabricaDeBancos(configGeral()), aConferir.id).catch(() => ({ situacao: 'erro' as const }))
+    : null;
   const podePreparar =
     (conferencia?.planilhas.filter((x) => x.chave === 'nucleo' || x.chave === 'auditoria').every((x) => x.ok) ?? false) && (conferencia?.pasta?.ok ?? true);
   // Aviso "Estrutura desatualizada" na lista (suspensas ficam de fora).
@@ -136,6 +149,19 @@ export default async function Instituicoes({ searchParams }: { searchParams: Pro
           <Aviso tipo={ESTRUTURA[conferencia.estrutura].tipo} titulo={ESTRUTURA[conferencia.estrutura].titulo}>
             {conferencia.mensagemEstrutura}
           </Aviso>
+          {banco && (
+            <Aviso tipo={BANCO[banco.situacao].tipo} titulo={BANCO[banco.situacao].titulo}>
+              {BANCO[banco.situacao].texto}
+              {(banco.situacao === 'sem_banco' || banco.situacao === 'migracao_pendente') && (
+                <form action={banco.situacao === 'sem_banco' ? acaoCriarBanco : acaoAtualizarBanco} className="mt-3">
+                  <input type="hidden" name="id" value={aConferir.id} />
+                  <BotaoEnviar variante="primario" className={pequeno} enviando={banco.situacao === 'sem_banco' ? 'Criando o banco… pode levar alguns minutos' : 'Atualizando…'}>
+                    {banco.situacao === 'sem_banco' ? (aConferir.bancoProjeto ? 'Tentar de novo' : 'Criar banco') : 'Atualizar banco'}
+                  </BotaoEnviar>
+                </form>
+              )}
+            </Aviso>
+          )}
           {podePreparar && (
             <form action={acaoPrepararEstrutura} className="flex flex-wrap items-center gap-3">
               <input type="hidden" name="id" value={aConferir.id} />
@@ -206,6 +232,9 @@ export default async function Instituicoes({ searchParams }: { searchParams: Pro
                   <>
                     <span className="font-semibold">{i.nome}</span>
                     <span className="block text-xs text-texto-suave">{i.codigo}</span>
+                    <span className="mt-1 block">
+                      <Etiqueta tipo={i.bancoConexao ? 'sucesso' : 'info'}>{i.bancoConexao ? 'Com banco' : 'Sem banco'}</Etiqueta>
+                    </span>
                     {avisos.get(i.id)?.desatualizada && (
                       <span className="mt-1 block">
                         <Etiqueta tipo="atencao">Estrutura desatualizada</Etiqueta>

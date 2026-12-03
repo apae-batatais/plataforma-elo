@@ -26,3 +26,10 @@ export interface Banco extends Consultas, Transacionavel {
 
 /** Erro do banco com mensagem em português; nunca cita o endereço de conexão. */
 export class ErroBanco extends Error {}
+
+/** O banco da instituição está atrás do código (faltam migrações): o site pede para tentar de novo (regra 7). */
+export class ErroBancoDesatualizado extends ErroBanco {
+  constructor() {
+    super('O Elo está sendo atualizado. Tente de novo em alguns minutos.');
+  }
+}

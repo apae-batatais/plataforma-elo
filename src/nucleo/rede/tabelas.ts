@@ -29,7 +29,12 @@ export const Instituicoes = definirTabela({
     remetente_email: textoOpcional(),
     /** Unidades iniciais, "codigo=Nome" separadas por ponto e vírgula. */
     unidades: textoOpcional(),
+    /** Projeto do banco da instituição no Neon (ADR-042); vazio enquanto o banco não foi criado. */
+    banco_projeto: textoOpcional(),
+    /** Endereço de conexão do banco da instituição, cifrado (nunca vai para tela, log nem auditoria). */
+    banco_conexao: textoOpcional(),
   }),
+  sigilo: { banco_conexao: 'sensivel' },
 });
 
 export const AdministradoresRede = definirTabela({

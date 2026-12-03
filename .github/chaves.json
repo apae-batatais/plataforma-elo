@@ -33,5 +33,10 @@
     "nome": "NEON_API_KEY",
     "vence": null,
     "renovar": "No painel do Neon (console.neon.tech), gere uma chave de API nova e troque a variável de ambiente NEON_API_KEY no site da Netlify (depois, publique de novo). Sem vencimento informado pela Diretoria ainda."
+  },
+  {
+    "nome": "BANCO_REDE_URL",
+    "vence": null,
+    "renovar": "No projeto da rede no Neon, gere uma nova senha para o papel elo_app e troque o endereço de conexão na variável de ambiente BANCO_REDE_URL no site da Netlify (depois, publique de novo)."
   }
 ]

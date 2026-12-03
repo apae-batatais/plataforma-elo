@@ -77,7 +77,7 @@ export async function autorizadorDaRede(p: Planilhas, email: string, iniciais: r
   });
 }
 
-const exigir = (quem: Autorizador) => {
+export const exigir = (quem: Autorizador) => {
   if (!quem.temPermissao(PERMISSAO_REDE)) throw new ErroPermissao('Só a Administração da rede pode fazer isso.');
 };
 
@@ -127,6 +127,8 @@ export function instituicaoDoRegistro(r: RegInstituicao): Instituicao {
     administradoresIniciais: lista(r.administradores_iniciais),
     remetenteEmail: r.remetente_email?.trim().toLowerCase() || undefined,
     unidades: unidades.length ? unidades : UNIDADES_PADRAO,
+    bancoProjeto: r.banco_projeto ?? undefined,
+    bancoConexao: r.banco_conexao ?? undefined,
   };
 }
 

@@ -4,6 +4,7 @@ import { situacaoDaEstrutura } from '@/plataforma/estrutura';
 import { configGeral, ErroInstituicao, instituicaoAtual } from '@/plataforma/instituicao';
 import { Suspense } from 'react';
 import { ErroArmazenamento } from '@/nucleo/armazenamento/armazenamento';
+import { ErroBancoDesatualizado } from '@/nucleo/banco/banco';
 import { ErroConfiguracao } from '@/nucleo/config';
 import { obterAplicacao } from '@/plataforma/aplicacao';
 import { navegacaoDoUsuario } from '@/plataforma/navegacao';
@@ -69,6 +70,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         { desconhecida: 'Endereço não cadastrado', preparacao: 'Instituição em preparação', suspensa: 'Acesso suspenso' }[erro.motivo],
       );
     }
+    if (erro instanceof ErroBancoDesatualizado) return problema(erro.message, 'O Elo está sendo atualizado');
     if (erro instanceof ErroArmazenamento) return problema(erro.message, 'A plataforma não conseguiu acessar as planilhas');
     throw erro;
   }
