@@ -348,3 +348,27 @@ planilhas do Núcleo até a entrega 3, que cria e liga o banco de cada institui�
 3. `credenciais.vence_em` e `conectado_em` continuam texto (formato livre de hoje); `servicos.vagas` é inteiro.
 4. `codigo` é **único** em unidades, áreas, serviços e perfis (inclusive os desativados); a camada de aplicação
    já recusava repetição.
+
+## Entrega 3 · Rede e banco de cada instituição (3 de 12)
+
+**O que entra (sem a cópia diária e o "Restaurar cópia", retirados pela Diretoria em 02/12/2026):**
+
+- **Cadastro da rede no banco da Operadora** (`src/nucleo/banco/migracoes-rede/0001_rede.sql`): `rede.instituicoes`
+  (as mesmas colunas da aba de hoje, mais `banco_projeto` e `banco_conexao`), `rede.administradores` e a auditoria da rede
+  (`auditoria.eventos`, só inclusão). Liga-se com `BANCO_REDE_URL` (e `BANCO_REDE_MIGRACAO_URL` para aplicar migrações);
+  sem `BANCO_REDE_URL`, a rede segue na planilha da rede, como antes.
+- **Criar banco** (área da rede, "Conferir" na instituição): cria o projeto no Neon (`elo-<código>`, região `NEON_REGIAO`,
+  padrão `aws-sa-east-1`), aplica as migrações, cria o papel `elo_app` (sem DELETE) e guarda o endereço de conexão **cifrado**
+  (AES-256-GCM, amarrado ao código da instituição) em `banco_conexao`. O identificador do projeto é guardado assim que existe:
+  falha no meio não deixa nada pela metade e criar de novo reaproveita o projeto, sem repetir migração nem trocar a senha.
+- **Atualizar banco**: aplica as migrações pendentes. **Site atrás do banco** (regra 7): instituição com banco criado e
+  migração pendente mostra "O Elo está sendo atualizado. Tente de novo em alguns minutos."
+- **Instituição com banco criado** passa a ter o Núcleo no Postgres (módulos ainda nas planilhas, `ArmazenamentoHibrido`);
+  sem banco criado, tudo segue nas planilhas, como hoje.
+- **Rotina** (regra 12): a cada 15 minutos de segunda a sexta, das 7h às 19h (Brasília), e de hora em hora nos outros horários.
+  **Pendente para o DevOps**: o agente não tem permissão para alterar arquivos em `.github/workflows/`; em `rotina.yml`, trocar o
+  agendamento por `'*/15 10-21 * * 1-5'`, `'0 0-9,22-23 * * 1-5'` e `'0 * * * 0,6'` (horário UTC).
+
+**Fica para depois:** "só acordar o banco que tem tarefa" (consulta de "próxima tarefa prevista" no cadastro da rede) e a
+medição de horas de processamento; entram quando houver uso real. Na demonstração, "Criar banco" faz o caminho inteiro em
+PGlite (sem conta no Neon), mas as telas da demonstração continuam com o próprio banco de demonstração.

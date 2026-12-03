@@ -16,8 +16,11 @@ import { ArmazenamentoMemoria } from '@/nucleo/armazenamento/memoria';
 import { idsPrevisiveis } from '@/nucleo/armazenamento/ids-previsiveis';
 import { PastasGoogleDrive, PastasMemoria, type ArmazenamentoPastas } from '@/nucleo/armazenamento/pastas';
 import { inserir, type Planilhas } from '@/nucleo/armazenamento/tabela';
-import { INSTITUICOES_DEMONSTRACAO, type ConfigGeral, type Instituicao, type Rede } from '@/nucleo/config';
-import { instituicoesCadastradas, instituicoesEmVigor, prepararRede } from '@/nucleo/rede/rede';
+import { ArmazenamentoNucleoBanco } from '@/nucleo/banco/armazenamento-banco';
+import { aplicarMigracoes, migracoesDaRede, migracoesPendentes } from '@/nucleo/banco/migracoes';
+import { criarBancoNeon } from '@/nucleo/banco/neon';
+import { ErroConfiguracao, INSTITUICOES_DEMONSTRACAO, type ConfigGeral, type Instituicao, type Rede } from '@/nucleo/config';
+import { instituicoesCadastradas, instituicoesEmVigor, prepararRede, TABELAS_DA_REDE } from '@/nucleo/rede/rede';
 import { Instituicoes } from '@/nucleo/rede/tabelas';
 
 export interface AplicacaoDaRede {
@@ -94,6 +97,16 @@ async function montarRede(geral: ConfigGeral): Promise<AplicacaoDaRede | null> {
   };
   const armazenamento = new ArmazenamentoGooglePlanilhas(token);
   const rede = geral.rede;
+  // Com `BANCO_REDE_URL`, o cadastro da rede mora no banco da Operadora (ADR-042); sem ela, segue na planilha da rede.
+  const urlDoBanco = (process.env.BANCO_REDE_URL ?? '').trim();
+  if (urlDoBanco) {
+    const banco = criarBancoNeon({ aplicacao: urlDoBanco, migracao: (process.env.BANCO_REDE_MIGRACAO_URL ?? '').trim() || undefined });
+    // Aplicar migração exige a conexão de migração (BANCO_REDE_MIGRACAO_URL); sem ela, o erro diz o que falta.
+    if ((await migracoesPendentes(banco, migracoesDaRede())).length) await aplicarMigracoes(banco, migracoesDaRede());
+    const noBanco: Planilhas = { armazenamento: new ArmazenamentoNucleoBanco(banco, TABELAS_DA_REDE), idDe: (c) => c };
+    return { rede, planilhas: noBanco, armazenamentoDasInstituicoes: armazenamento, pastas: new PastasGoogleDrive(token) };
+  }
+  if (!rede.planilha) throw new ErroConfiguracao('A variável REDE precisa de "planilha" ou a hospedagem precisa da variável BANCO_REDE_URL.');
   // A auditoria da rede fica na própria planilha da rede.
   const planilhas: Planilhas = { armazenamento, idDe: () => rede.planilha };
   await prepararRede(planilhas);

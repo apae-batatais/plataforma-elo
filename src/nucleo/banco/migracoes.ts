@@ -37,6 +37,11 @@ export function migracoesDoNucleo(): Migracao[] {
   return lerMigracoes(path.join(process.cwd(), 'src/nucleo/banco/migracoes'));
 }
 
+/** Migrações do banco da rede (cadastro das instituições, da Operadora). */
+export function migracoesDaRede(): Migracao[] {
+  return lerMigracoes(path.join(process.cwd(), 'src/nucleo/banco/migracoes-rede'));
+}
+
 async function jaAplicadas(c: Consultas): Promise<Set<number>> {
   const existe = await c.consultar<{ ok: boolean }>(`SELECT to_regclass('nucleo.migracoes_aplicadas') IS NOT NULL AS ok`);
   if (!existe[0]?.ok) return new Set();

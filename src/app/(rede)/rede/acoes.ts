@@ -15,6 +15,8 @@ import {
   salvarInstituicao,
 } from '@/nucleo/rede/rede';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
+import { atualizarBancoDaInstituicaoNaRede, criarBancoDaInstituicaoNaRede } from '@/nucleo/rede/banco-da-instituicao';
+import { fabricaDeBancos } from '@/plataforma/bancos';
 import { configGeral } from '@/plataforma/instituicao';
 import { enviadorDaInstituicao } from '@/plataforma/email';
 import { esquecerInstituicoes } from '@/plataforma/rede';
@@ -227,4 +229,32 @@ export async function acaoPrepararEstruturaDeTodas() {
   if (falhas.length) params.set('erro', falhas.join(' '));
   if (!certas.length && !falhas.length) params.set('ok', 'Nenhuma instituição ativa ou em preparação.');
   redirect(`/rede?${params}`);
+}
+
+/** Cria o banco da instituição (um projeto no Neon, com as migrações aplicadas). */
+export async function acaoCriarBanco(f: FormData) {
+  let mensagem = '';
+  await executar(
+    '/rede',
+    '',
+    async (a) => {
+      const r = await criarBancoDaInstituicaoNaRede(a.app.planilhas, a.autorizador, fabricaDeBancos(configGeral()), texto(f, 'id'));
+      mensagem = r.migracoesAplicadas.length ? 'Banco criado e pronto para uso.' : 'O banco já estava criado e em dia.';
+    },
+    () => mensagem,
+  );
+}
+
+/** Aplica no banco da instituição as migrações que o Elo trouxe e ainda não foram aplicadas. */
+export async function acaoAtualizarBanco(f: FormData) {
+  let mensagem = '';
+  await executar(
+    '/rede',
+    '',
+    async (a) => {
+      const r = await atualizarBancoDaInstituicaoNaRede(a.app.planilhas, a.autorizador, fabricaDeBancos(configGeral()), texto(f, 'id'));
+      mensagem = r.migracoesAplicadas.length ? 'Banco atualizado.' : 'O banco já estava em dia.';
+    },
+    () => mensagem,
+  );
 }

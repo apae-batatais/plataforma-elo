@@ -56,6 +56,10 @@ export interface Instituicao {
   remetenteEmail?: string;
   /** Unidades gravadas por "Preparar estrutura" quando a aba está vazia. */
   unidades: readonly { codigo: string; nome: string }[];
+  /** Projeto do banco da instituição no Neon (ADR-042); ausente enquanto o banco não foi criado. */
+  bancoProjeto?: string;
+  /** Endereço de conexão do banco, **cifrado**. Nunca vai para tela, log nem navegador. */
+  bancoConexao?: string;
 }
 
 const esquemaGeral = z.object({
@@ -86,7 +90,8 @@ export interface Rede {
 }
 
 const esquemaRede = z.object({
-  planilha: z.string().min(10),
+  /** Planilha da rede (até a rede passar para o banco, ADR-042); com `BANCO_REDE_URL` configurada não é usada. */
+  planilha: z.string().min(10).optional(),
   dominio: z.string().min(3),
   enderecos: z.array(z.string().min(3)).default([]),
   administradores: z.array(z.email()).min(1, 'informe pelo menos um administrador da rede'),
@@ -106,7 +111,7 @@ function lerRede(env: Record<string, string | undefined>): Rede | null {
   const r = esquemaRede.safeParse(v);
   if (!r.success) throw new ErroConfiguracao(`A variável REDE está incompleta ou inválida: ${faltas(r)}.`);
   const limpar = (e: string) => e.toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
-  return { planilha: r.data.planilha, dominio: r.data.dominio.toLowerCase(), enderecos: r.data.enderecos.map(limpar), administradores: r.data.administradores.map((e) => e.toLowerCase()) };
+  return { planilha: r.data.planilha ?? '', dominio: r.data.dominio.toLowerCase(), enderecos: r.data.enderecos.map(limpar), administradores: r.data.administradores.map((e) => e.toLowerCase()) };
 }
 
 /** Configuração vista por uma instituição (o formato usado pelas telas). */

@@ -70,15 +70,22 @@ function descrever(def: DefinicaoTabela<z.ZodObject>): [string, TabelaBanco] {
   return [`${def.planilha}/${def.aba}`, { aba: def.aba, tabela: `${def.planilha}.${nome}`, colunas, somenteInclusao, ordem: somenteInclusao ? 'id' : 'ordem' }];
 }
 
-const CATALOGO = new Map(TABELAS_DO_NUCLEO.map((d) => descrever(d as DefinicaoTabela<z.ZodObject>)));
+type Catalogo = Map<string, TabelaBanco>;
+
+/** Quais tabelas (abas declaradas) este armazenamento guarda no banco. */
+function montarCatalogo(definicoes: readonly unknown[]): Catalogo {
+  return new Map(definicoes.map((d) => descrever(d as DefinicaoTabela<z.ZodObject>)));
+}
+
+const CATALOGO = montarCatalogo(TABELAS_DO_NUCLEO);
 
 /** Tabela do banco que guarda uma aba do Núcleo (para testes e conferências). */
 export function tabelaDoBanco(planilha: string, aba: string): string | undefined {
   return CATALOGO.get(`${planilha}/${aba}`)?.tabela;
 }
 
-function achar(planilha: string, aba: string): TabelaBanco {
-  const t = CATALOGO.get(`${planilha}/${aba}`);
+function achar(catalogo: Catalogo, planilha: string, aba: string): TabelaBanco {
+  const t = catalogo.get(`${planilha}/${aba}`);
   if (!t) throw new ErroEstruturaAusente(`A tabela "${aba}" (${planilha}) não existe no banco.`);
   return t;
 }
@@ -138,15 +145,23 @@ function paraCelula(v: unknown, tipo: Tipo): Celula {
 }
 
 export class ArmazenamentoNucleoBanco implements Armazenamento {
-  constructor(private readonly banco: Banco) {}
+  private readonly catalogo: Catalogo;
+
+  /** `definicoes`: as tabelas que este banco guarda (por padrão, as do Núcleo; o banco da rede passa as da rede). */
+  constructor(
+    private readonly banco: Banco,
+    definicoes: readonly unknown[] = TABELAS_DO_NUCLEO,
+  ) {
+    this.catalogo = definicoes === TABELAS_DO_NUCLEO ? CATALOGO : montarCatalogo(definicoes);
+  }
 
   async listarAbas(planilha: string): Promise<string[]> {
-    return [...CATALOGO.entries()].filter(([k]) => k.startsWith(`${planilha}/`)).map(([, t]) => t.aba);
+    return [...this.catalogo.entries()].filter(([k]) => k.startsWith(`${planilha}/`)).map(([, t]) => t.aba);
   }
 
   async lerAbas(planilha: string, abas: readonly string[]): Promise<Record<string, Linha[]>> {
     const resultado: Record<string, Linha[]> = {};
-    const tabelas = abas.map((a) => achar(planilha, a));
+    const tabelas = abas.map((a) => achar(this.catalogo, planilha, a));
     const lidas = await Promise.all(
       tabelas.map((t) =>
         this.banco.consultar<Record<string, unknown>>(`SELECT ${t.colunas.map(selecao).join(', ')} FROM ${t.tabela} ORDER BY ${t.ordem}`),
@@ -160,7 +175,7 @@ export class ArmazenamentoNucleoBanco implements Armazenamento {
 
   async acrescentar(planilha: string, aba: string, linhas: Linha[]): Promise<void> {
     if (linhas.length === 0) return;
-    const t = achar(planilha, aba);
+    const t = achar(this.catalogo, planilha, aba);
     await this.banco.transacao(async (tx) => {
       for (const linha of linhas) await this.incluir(tx, t, linha);
     });
@@ -190,13 +205,13 @@ export class ArmazenamentoNucleoBanco implements Armazenamento {
   }
 
   async gravarLinha(planilha: string, aba: string, _numero: number, valores: Linha): Promise<void> {
-    const t = achar(planilha, aba);
+    const t = achar(this.catalogo, planilha, aba);
     await this.banco.transacao((tx) => this.regravar(tx, t, valores));
   }
 
   async gravarLinhas(planilha: string, aba: string, linhas: readonly { numero: number; valores: Linha }[]): Promise<void> {
     if (linhas.length === 0) return;
-    const t = achar(planilha, aba);
+    const t = achar(this.catalogo, planilha, aba);
     // Tudo ou nada: se um registro mudou, nenhum é gravado.
     await this.banco.transacao(async (tx) => {
       for (const l of linhas) await this.regravar(tx, t, l.valores);

@@ -4,13 +4,18 @@
  * compartilhado entre elas (ADR-012). Somente servidor.
  */
 import 'server-only';
+import type { Armazenamento } from '@/nucleo/armazenamento/armazenamento';
 import type { Planilhas } from '@/nucleo/armazenamento/tabela';
 import { ErroArmazenamento } from '@/nucleo/armazenamento/armazenamento';
 import { ArquivosGoogleDrive, ArquivosMemoria, type ArmazenamentoArquivos } from '@/nucleo/armazenamento/arquivos';
 import { ArmazenamentoMemoria } from '@/nucleo/armazenamento/memoria';
 import { idsPrevisiveis } from '@/nucleo/armazenamento/ids-previsiveis';
 import { ArmazenamentoGooglePlanilhas } from '@/nucleo/armazenamento/google-planilhas';
-import { ArmazenamentoHibrido, ArmazenamentoNucleoBanco } from '@/nucleo/banco/armazenamento-banco';
+import { ArmazenamentoHibrido, ArmazenamentoNucleoBanco, PLANILHAS_NO_BANCO } from '@/nucleo/banco/armazenamento-banco';
+import { ErroBancoDesatualizado } from '@/nucleo/banco/banco';
+import { decifrarConexao } from '@/nucleo/banco/conexao';
+import { migracoesPendentes } from '@/nucleo/banco/migracoes';
+import { criarBancoNeon } from '@/nucleo/banco/neon';
 import { criarBancoPglite } from '@/nucleo/banco/pglite';
 import { configDaInstituicao, type Config, type ConfigGeral, type Instituicao } from '@/nucleo/config';
 import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
@@ -44,7 +49,7 @@ export async function obterAplicacao(): Promise<Aplicacao> {
 
 export function aplicacaoDa(geral: ConfigGeral, inst: Instituicao, unica = geral.instituicoes.length === 1): Promise<Aplicacao> {
   // Mudou a configuração da instituição (ex.: planilhas no cadastro da rede)? Monta de novo.
-  const chave = `${geral.modo}:${inst.codigo}:${JSON.stringify(inst.planilhas)}:${inst.remetenteEmail ?? ''}:${unica}`;
+  const chave = `${geral.modo}:${inst.codigo}:${JSON.stringify(inst.planilhas)}:${inst.remetenteEmail ?? ''}:${unica}:${inst.bancoProjeto ?? ''}:${inst.bancoConexao ?? ''}`;
   let p = porInstituicao.get(chave);
   if (!p) {
     p = montar(geral, inst, unica).catch((erro) => {
@@ -86,8 +91,22 @@ async function montar(geral: ConfigGeral, inst: Instituicao, unica: boolean): Pr
     if (!token) throw new Error('Não foi possível obter acesso às planilhas com a conta de serviço.');
     return token;
   };
-  const armazenamento = new ArmazenamentoGooglePlanilhas(token);
+  const google = new ArmazenamentoGooglePlanilhas(token);
   const ids = config.planilhas;
+
+  // Instituição com banco criado (ADR-042): o Núcleo vive no Postgres; os módulos seguem nas planilhas até a entrega deles.
+  // Banco atrás do código (migração pendente): o site pede para tentar de novo, em vez de errar no meio da tela (regra 7).
+  let nucleoNoBanco = false;
+  let armazenamento: Armazenamento = google;
+  if (inst.bancoConexao) {
+    const banco = criarBancoNeon(decifrarConexao(inst.codigo, inst.bancoConexao));
+    if ((await migracoesPendentes(banco)).length > 0) {
+      await banco.fechar().catch(() => undefined);
+      throw new ErroBancoDesatualizado();
+    }
+    armazenamento = new ArmazenamentoHibrido(new ArmazenamentoNucleoBanco(banco), google);
+    nucleoNoBanco = true;
+  }
   return {
     ...base,
     // A pasta de anexos fica no mesmo cadastro das planilhas, com a chave "anexos".
@@ -95,6 +114,7 @@ async function montar(geral: ConfigGeral, inst: Instituicao, unica: boolean): Pr
     planilhas: {
       armazenamento,
       idDe: (chave) => {
+        if (nucleoNoBanco && (PLANILHAS_NO_BANCO as readonly string[]).includes(chave)) return chave;
         const id = ids[chave];
         if (!id) {
           throw new ErroArmazenamento(
