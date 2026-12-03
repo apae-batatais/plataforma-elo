@@ -1,6 +1,6 @@
 # ADR-042 · Banco Postgres (Neon) por instituição no lugar do Google Planilhas
 
-- Situação: proposta (aguardando aprovação da Diretoria); revê a ADR-017 e substitui a ADR-011 só no armazenamento
+- Situação: aceita (especificação aprovada); decisão 5 (cópia diária) retirada pela Diretoria em 02/12/2026 (opção 2.2); região de São Paulo confirmada; revê a ADR-017 e substitui a ADR-011 só no armazenamento
 - Data: 02/12/2026 · Proposta: #303
 - Especificação: `docs/especificacao-banco-de-dados.md`
 

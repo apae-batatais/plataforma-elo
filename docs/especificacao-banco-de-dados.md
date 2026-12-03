@@ -27,6 +27,16 @@ ficaram sem resposta direta. Valeu o que o comentário do Arquiteto anunciou: **
 banco por instituição), 2.1 (cópia diária no Drive, 30 dias)**; a pergunta 3 perdeu o sentido com a
 decisão acima (ver "Decisões tomadas sozinho").
 
+## Decisões da Diretoria na issue (02/12/2026, depois da aprovação)
+
+- **Entrega 0 feita**: conta no Neon criada, **região de São Paulo existe no plano gratuito** e foi a escolhida;
+  `NEON_API_KEY` cadastrada na Netlify.
+- **Sem cópia de segurança extra (opção 2.2)**: só o histórico de 6 horas do Neon. **Ficam retiradas** as regras 9
+  (cópia diária no Drive) e 10 (Restaurar cópia), a tela "Restaurar cópia" e o aviso "cópia de segurança em dia";
+  a entrega 3 encolhe. "Nenhum dado real antes da entrega 3" passa a ser **"nenhum dado real sem outra proteção"**.
+  A Diretoria está ciente: erro descoberto depois de 6 horas não tem volta.
+- Pergunta 1: opção 1.1 (um projeto por instituição), como já estava aqui.
+
 ## Conferências de 02/12/2026 (refazer na criação da conta)
 
 | Item | Resultado |
@@ -38,7 +48,7 @@ decisão acima (ver "Decisões tomadas sozinho").
 | Cartão | não pede; sem cobrança de excedente |
 | Banco parado | "dorme" após 5 minutos; a primeira consulta depois é mais lenta |
 | Cópia de segurança | histórico de 6 horas (até 1 GB) e 1 cópia manual por projeto |
-| Região de São Paulo no plano gratuito | **Não confirmado.** Verificar na criação da conta (entrega 0) |
+| Região de São Paulo no plano gratuito | **Existe** (confirmado pela Diretoria na entrega 0, 02/12/2026) |
 
 Frente ao uso do Elo: hoje há cerca de 130 tabelas declaradas, mas poucas linhas por instituição
 (anexos e fotos ficam no Drive, não no banco). 1 GB por instituição deve sobrar por muito tempo; a
