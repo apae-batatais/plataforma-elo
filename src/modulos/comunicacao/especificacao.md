@@ -598,3 +598,106 @@ Entrega única: cabe numa prévia só (colunas, tarefa da rotina e as duas telas
 - **Leitura para o projeto** (`pedidosDoProjeto`): devolve número, título, tipo da peça, situação e se está pendente, dos pedidos com aquele projeto. Exige `comunicacao.acessar`; nunca traz o nome de quem pediu. Abrir o pedido segue a regra da Comunicação.
 - Fora desta entrega: trocar o projeto na tela de revisão da Comunicação (a revisão mantém o projeto do pedido).
 
+
+## Instagram automático desligado por configuração (proposta #309, ADR-043)
+
+- Situação: **especificado** (03/12/2026). Não muda regra de negócio nem dados: só desliga e esconde.
+
+**Objetivo.** A publicação automática no Instagram (Fase 3, ADR-028) não funciona enquanto a Meta não verificar a
+empresa e revisar o app (pendência #166, que a Diretoria decidiu **não seguir agora**, 03/12/2026). Até lá, nenhuma
+tela oferece o caminho automático; sobra o caminho manual ("Eu publico à mão" + "Marcar como publicado"). O código
+**fica no repositório**, desligado por uma configuração única, para religar sem reconstruir.
+
+**Para quem.** Equipe e Coordenação da Comunicação; quem administra a plataforma.
+
+### A chave
+
+- Variável de ambiente `ELO_INSTAGRAM_AUTOMATICO`. **Só o valor `1` liga**; ausente ou qualquer outro valor = desligado.
+  Padrão desligado, inclusive na demonstração e nos testes (o teste que precisa do automático liga a chave).
+- Uma função única, `instagramAutomaticoLigado(env)`, em `src/plataforma/instagram.ts`, é a única que lê a variável.
+  Telas, ações e rotina perguntam a ela; nenhuma lê `process.env` por conta própria.
+- Vale para toda a plataforma (todas as instituições), porque a pendência da Meta é da operadora, não de cada OSC.
+
+### Regras de negócio (com teste)
+
+1. Desligado, `tarefaDePublicacoes` não chama a Meta nem o publicador fictício: devolve `{ desligado: 1 }` e **não altera
+   nenhuma publicação** (as pendentes ficam como estão).
+2. Desligado, `tarefaDeCredenciais` não tenta renovar token: devolve `{ desligado: 1 }`.
+3. Desligado, `tarefaDeResultadosDoInstagram` não busca números novos: devolve `{ desligado: 1 }`.
+4. Desligado, a ação de agendar **recusa** `como = elo` para post e reel (mesmo que alguém forje o envio do
+   formulário) com a mensagem "A publicação automática no Instagram não está disponível. Publique à mão." e agenda
+   como à mão quando o campo `como` vem ausente.
+5. Desligado, as ações de conectar e desconectar o Instagram e a rota `/comunicacao/instagram/retorno` respondem como
+   "indisponível" (a rota redireciona para as configurações com a mensagem de erro; nada é gravado).
+6. Desligado, `sincronizarPublicacao` trata todo agendamento como à mão: encerra as publicações vivas do pedido, como
+   já faz hoje no caminho à mão. Pedido já agendado como automático e ainda pendente passa a valer como à mão ao ser
+   reagendado; sem reagendar, fica agendado à espera de "Marcar como publicado" (a rotina não o toca).
+7. **Ligado, tudo se comporta exatamente como antes** (os testes atuais da Fase 3 e da Fase 4 continuam passando, com a
+   chave ligada).
+8. Não se apaga nada: abas `Credenciais` e `Publicacoes`, colunas `publicacao_automatica` e o histórico ficam como estão.
+
+### Telas (o que some com a chave desligada)
+
+Caminho mais curto do caminho manual: Agendar (data e hora, 1 formulário) → Marcar como publicado com o link (1 formulário).
+Não muda.
+
+1. **Agendar (e reagendar)** de post e reel: some o bloco "Como publicar" inteiro. Não há mais escolha, então o
+   formulário só pede data, hora e, na publicação, o link. Aparece, no lugar, uma linha de apoio: "Você publica à mão
+   e depois clica em Marcar como publicado." O envio automático de e-mail (release e artigo) **não muda**.
+2. **Detalhe do pedido**: some a faixa "Instagram" de publicação automática (situação, "Tentar de novo", "Publica pelo
+   Elo em…"). O link do post publicado à mão continua aparecendo onde já aparece.
+3. **Configurações da Comunicação**: some a seção "Instagram" inteira (conectar, reconectar, desconectar, selos de
+   validade). A seção "Antecedência mínima" e os avisos por e-mail ficam.
+4. **Pedidos**: some o aviso "Publicações no Instagram precisam de atenção" (falhas, atrasos e reconectar).
+5. **Início da Comunicação e avisos**: some o aviso "N publicações falharam" e "A conta do Instagram precisa ser
+   reconectada".
+6. **Permissão `comunicacao.configurar`**: o texto no manifesto passa a "Definir a antecedência mínima dos pedidos"
+   (sem "conectar o Instagram"). A permissão em si não muda.
+7. **Ajuda** (`src/app/(elo)/ajuda/assuntos.tsx`): sai a menção a "Publicar pelo Elo na hora marcada" e a "conectar o
+   Instagram"; sai o passo "Em Instagram, clique em Conectar Instagram"; o título "Configurações e Instagram" vira
+   "Configurações". O assunto "Resultado das postagens do Instagram" (ver abaixo) perde a frase sobre reconectar.
+   O texto manual passa a dizer só: "Em Como publicar (post e reel) você publica à mão e clica em Marcar como publicado".
+8. Estados (vazio, erro, sem permissão) não mudam: as telas que sobram já os têm.
+9. Celular e teclado: nada novo; o formulário de agendar fica mais curto.
+
+### Resultado das postagens (Fase 4)
+
+O pedido da Diretoria diz que "o resultado das postagens continua funcionando". Interpretação: o que já foi
+gravado em `Resultados` continua aparecendo em Indicadores e no detalhe do pedido; **a busca diária para de rodar**
+(regra 3), porque depende da conexão. Com a chave desligada e sem nenhuma linha gravada, a seção "Resultado das
+postagens do Instagram" em Indicadores **não aparece** (em vez de mostrar uma tela vazia que promete números que não
+virão). A descrição da seção deixa de dizer "buscados sozinhos". Quando o resultado manual for desejado, é outra proposta.
+
+### Fica de fora
+
+- Apagar ou mover o código, as abas ou as ADRs 028 e a Fase 3/4 da especificação (continuam valendo para quando religar).
+- Digitar à mão alcance e curtidas (sugestão abaixo).
+- Fechar a #166 e registrar a decisão no roadmap: o roadmap entra neste PR; fechar a issue é da Diretoria.
+
+### Frentes
+
+`telas` (agendamento, detalhe, configurações, pedidos, indicadores, ajuda), `regras e dados` (chave, rotina, ação de
+agendar, testes com a chave ligada e desligada). Sem `infraestrutura` além de documentar a variável (a Operadora
+não precisa criá-la: o padrão é desligado).
+
+### Decisões tomadas sozinho (custo se estiverem erradas)
+
+- **Chave por variável de ambiente, e não por tela ou por aba.** Custo se errada: religar exige mudar a variável na
+  Netlify e publicar de novo (um crédito); ligar por tela exigiria nova aba e permissão.
+- **Padrão desligado.** Custo: a Operadora precisa criar a variável para religar; em troca, nunca liga sem querer.
+- **Indicadores esconde a seção sem dados** (acima). Custo se errada: se a Diretoria queria a seção sempre visível,
+  é só tirar a condição.
+- **Publicações pendentes ficam paradas** (regra 1), sem cancelar. Custo: pedido agendado como automático antes do
+  desligamento exige "Marcar como publicado" à mão. Hoje, sem a Meta funcionando, não há nenhuma publicada de verdade.
+- **Texto da permissão** muda (item 6), a permissão não. Custo: nenhum para os perfis.
+
+### Sugestão de experiência de uso (para a Diretoria decidir; não está na proposta)
+
+- Permitir **digitar alcance e curtidas à mão** no pedido publicado, para a Comunicação não perder o resultado das
+  postagens enquanto a Meta não libera. Vira proposta própria se a Diretoria quiser.
+
+### Entrega
+
+Uma entrega só, pequena. Critérios de pronto (na demonstração): (1) Agendar um post: não há "Como publicar"; (2)
+Configurações: sem seção Instagram; (3) Pedidos e início: sem aviso do Instagram; (4) Ajuda: nenhuma citação da
+publicação automática; (5) Marcar como publicado com o link continua funcionando; (6) Indicadores abre sem erro.
