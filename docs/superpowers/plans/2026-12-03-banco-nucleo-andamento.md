@@ -4,4 +4,4 @@
 - [x] `ArmazenamentoNucleoBanco` e `ArmazenamentoHibrido`
 - [x] Demonstração sobre o banco (PGlite)
 - [x] Testes novos e suíte inteira com o Núcleo no banco (1750 testes verdes)
-- [ ] `npm run verificar` e `npm run build`; PR aberto
+- [x] `npm run verificar` e `npm run build`; PR aberto

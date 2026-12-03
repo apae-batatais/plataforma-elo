@@ -11,9 +11,10 @@ describe('Núcleo no banco: mesmo resultado que a planilha', () => {
   it('preparar estrutura e dados fictícios dão as mesmas linhas nos dois armazenamentos', async () => {
     const mem = await planilhasDeTeste({ comDadosFicticios: true });
     const db = await planilhasDeTeste({ comDadosFicticios: true, noBanco: true });
-    for (const def of [Unidades, Servicos, Pessoas]) {
-      const a = (await lerTabela(mem, def)).todos().map((r) => ({ ...r, id: '', criado_em: '', atualizado_em: '' }));
-      const b = (await lerTabela(db, def)).todos().map((r) => ({ ...r, id: '', criado_em: '', atualizado_em: '' }));
+    const zerar = <T extends { id: string; criado_em: string; atualizado_em: string }>(l: T[]) => l.map((r) => ({ ...r, id: '', criado_em: '', atualizado_em: '' }));
+    for (const def of [Unidades, Servicos, Pessoas] as const) {
+      const a = zerar((await lerTabela(mem, def as typeof Unidades)).todos());
+      const b = zerar((await lerTabela(db, def as typeof Unidades)).todos());
       expect(b).toEqual(a);
     }
   });
