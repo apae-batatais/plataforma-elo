@@ -302,3 +302,49 @@ Só a área da Administração da rede muda; as demais telas não mudam.
    gera um PR enorme e difícil de conferir.
 8. **Cada módulo especifica o seu desenho de tabelas** na sua própria especificação, antes da
    entrega (e não aqui), para a Diretoria aprovar o redesenho de cada app com o que ele guarda.
+
+## Banco de dados do Núcleo (entrega 2 · escrita junto do código, pela exceção de 03/12/2026)
+
+**Exceção registrada:** a Diretoria dispensou, só para o Núcleo, a aprovação do desenho antes da construção
+(decisão de 03/12/2026, #303). Este desenho é conferido no PR da entrega 2.
+
+**Princípio:** uma tabela por aba de hoje, com as **mesmas colunas e nomes** (em minúsculas, com "_"), no
+schema `nucleo` (e `auditoria.eventos`). Muda só o tipo: `date`, `boolean`, `integer`, `timestamptz`. Toda tabela
+de registros tem `id` (texto, chave primária), `versao`, `ativo`, `criado_em/por`, `atualizado_em/por` e `ordem`
+(posição de inclusão, para listar na ordem em que foi gravado). A aplicação lê, inclui e altera; **não apaga**.
+Os arquivos estão em `src/nucleo/banco/migracoes/0002_nucleo.sql`.
+
+| Tabela (aba de hoje) | Guarda | Chaves e restrições | Sigilo |
+| --- | --- | --- | --- |
+| `nucleo.unidades` (Unidades) | Unidades da instituição | `codigo` único | — |
+| `nucleo.areas` (Areas) | Áreas de atuação | `codigo` único | — |
+| `nucleo.servicos` (Servicos) | Serviços, com unidade, área, vagas, início e fim | `codigo` único; `eixo` só aceita os três eixos (campo antigo, vazio) | — |
+| `nucleo.pessoas` (Pessoas) | Cadastro Único | — | `data_nascimento`, `cpf`, `nis`, `telefone`, `bairro`: pessoal |
+| `nucleo.papeis` (Papeis) | Papéis da pessoa (atendido, familiar…) | `pessoa_id` → `pessoas.id`; `papel` só aceita os seis papéis | — |
+| `nucleo.vinculos_familiares` | Parentesco entre duas pessoas | `pessoa_id` e `relacionado_id` → `pessoas.id` | — |
+| `nucleo.vinculos_servico` | Entrada e saída da pessoa num serviço | `pessoa_id` → `pessoas.id`; `servico` guarda o código | — |
+| `nucleo.usuarios` (Usuarios) | E-mails que entram no Elo | — | — |
+| `nucleo.perfis` (Perfis) | Perfis de acesso | `codigo` único | — |
+| `nucleo.perfil_permissoes` | Permissões de cada perfil | — | — |
+| `nucleo.atribuicoes` (Atribuicoes) | Quem tem qual perfil e em que escopo | `escopo_tipo` só aceita global, unidade, área, serviço | — |
+| `nucleo.encarregados` | Encarregado de dados (LGPD) | `tipo` só aceita física ou jurídica | `documento`: pessoal |
+| `nucleo.credenciais` | Conexões a serviços externos (cifradas) | `servico` e `situacao` com valores fixos | `valor_cifrado`: sensível; `conectado_por`: pessoal |
+| `nucleo.feriados` (Feriados) | Dias que não contam como úteis | `data` é `date` | — |
+| `auditoria.eventos` (Registros) | Auditoria: quem, quando, o quê (só colunas, nunca valores) | Só inclusão e leitura; `detalhes` em `jsonb` | — |
+
+**Como a aplicação usa:** `ArmazenamentoNucleoBanco` (`src/nucleo/banco/armazenamento-banco.ts`) é uma
+implementação do contrato `Armazenamento`: `lerTabela`, `inserir`, `atualizar` e o `Autorizador` não mudam. A
+gravação confere a versão no próprio comando do banco, então duas gravações com a mesma versão nunca se
+sobrepõem. Os módulos continuam nas planilhas até a entrega deles (`ArmazenamentoHibrido`).
+
+**Onde já vale (entrega 2):** demonstração e prévias de Pull Request (PGlite) e testes. **Produção** continua com as
+planilhas do Núcleo até a entrega 3, que cria e liga o banco de cada instituição. Não há dado real no banco.
+
+**Decisões do desenho** (tomadas sozinho; custo se estiverem erradas):
+1. `id` continua **texto** (não `uuid`), porque a demonstração usa ids previsíveis. Trocar depois exige migração.
+2. Referência a unidade, área, serviço e perfil continua pelo **código** (como na planilha) e **sem chave
+   estrangeira**: os dados atuais do Elo permitem escopo livre e perfis desativados. Só `pessoa_id` tem chave
+   estrangeira. Se a Diretoria quiser conferência total, é uma migração nova.
+3. `credenciais.vence_em` e `conectado_em` continuam texto (formato livre de hoje); `servicos.vagas` é inteiro.
+4. `codigo` é **único** em unidades, áreas, serviços e perfis (inclusive os desativados); a camada de aplicação
+   já recusava repetição.
