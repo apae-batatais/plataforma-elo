@@ -149,6 +149,13 @@ O desenho tabela a tabela fica para a especificação de cada módulo: cada mód
 "Banco de dados" na sua `especificacao.md`, escrita **antes** da sua entrega e aprovada pela Diretoria
 no PR de especificação daquela entrega. O Desenvolvedor não redesenha dados sem essa seção.
 
+**Exceção do Núcleo (decisão da Diretoria de 03/12/2026, #303):** para a entrega 2 (Núcleo), a seção
+"Banco de dados" **não precisa ser aprovada antes**. O Desenvolvedor desenha as tabelas do Núcleo o mais
+perto possível das abas de hoje (mesmas colunas e nomes, com tipos próprios do banco, chaves e `sigilo`),
+escreve a seção "Banco de dados" do Núcleo na especificação **no próprio PR da entrega 2** e traz no texto
+do PR um resumo em português simples, tabela por tabela, para a Diretoria conferir antes de aprovar.
+Para os demais módulos (entregas 4 a 10), a regra acima continua valendo.
+
 ## Ordem da migração
 
 Núcleo primeiro (todos dependem dele); depois os módulos do menor para o maior risco:
