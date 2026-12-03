@@ -9,8 +9,10 @@ description: Hospedagem, publicação, automações do GitHub e integrações co
 
 - Next.js na Netlify (ADR-011, ADR-017). Plano gratuito: cerca de 15 de 300 créditos por
   publicação oficial; por isso a publicação oficial é semanal e agendada (ADR-019).
-- Dados no Google Planilhas e anexos no Google Drive, por conta de serviço (ADR-011, ADR-014,
-  ADR-018). Migração para Postgres só depois de cerca de 5 clientes (ADR-017).
+- Dados em migração do Google Planilhas para Postgres no Neon, um banco por instituição (ADR-042,
+  antecipa a ADR-017); anexos e fotos continuam no Google Drive por conta de serviço (ADR-011,
+  ADR-014, ADR-018). Enquanto a migração não termina módulo a módulo, parte dos dados ainda está
+  nas planilhas.
 - Demonstração e prévias: dados na memória de cada cópia do servidor (a Netlify roda várias). Os
   dados fictícios usam ids previsíveis (`src/nucleo/armazenamento/ids-previsiveis.ts`), iguais em
   todas as cópias; o que se cadastra na demonstração pode sumir no clique seguinte.
@@ -76,6 +78,7 @@ Cuidados:
 | `ROTINA_TOKEN` | Secret | Chave da rotina agendada (ADR-027; a mesma também vale como variável de ambiente na Netlify) |
 | `META_APP_SECRET` | Secret | Segredo do app da Meta, para o Instagram automático (ADR-028; variável de ambiente na Netlify) |
 | `ELO_CHAVE_CREDENCIAIS` | Secret | Cifra as credenciais do Instagram por instituição (ADR-028; variável de ambiente na Netlify; trocar invalida as credenciais já guardadas) |
+| `NEON_API_KEY` | Variável de ambiente na Netlify | Cria o projeto de banco (Postgres) de cada instituição nova no Neon (ADR-042); cadastrada pela Diretoria em 02/12/2026 |
 | `QUADRO_NUMERO` | Variable | Número do quadro "Elo" (não vence) |
 
 - Credenciais do Google: só na Netlify.

@@ -28,5 +28,10 @@
     "nome": "ELO_CHAVE_CREDENCIAIS",
     "vence": null,
     "renovar": "Trocar esta chave torna ilegíveis as credenciais já guardadas: depois de trocar a variável ELO_CHAVE_CREDENCIAIS no site da Netlify (mínimo 32 caracteres aleatórios; publique de novo), cada instituição precisa reconectar o Instagram em Comunicação › Configurações."
+  },
+  {
+    "nome": "NEON_API_KEY",
+    "vence": null,
+    "renovar": "No painel do Neon (console.neon.tech), gere uma chave de API nova e troque a variável de ambiente NEON_API_KEY no site da Netlify (depois, publique de novo). Sem vencimento informado pela Diretoria ainda."
   }
 ]

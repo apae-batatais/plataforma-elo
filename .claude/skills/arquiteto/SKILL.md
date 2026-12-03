@@ -80,6 +80,13 @@ app que outra proposta também toca) são o lugar onde as especificações se en
   POST -F sub_issue_id=<id numérico da entrega, não o número #>` (o `id` numérico vem de
   `gh api repos/apae-batatais/plataforma-elo/issues/<nº da entrega> --jq .id`). A ordem das
   sub-issues é a ordem de construção das entregas dentro da proposta.
+- **Um PR de especificação que já cobre as sub-issues**: se você escrever, no mesmo PR, a
+  especificação da proposta e das sub-issues que ela abriu, cite **todas** no corpo do PR, uma por
+  linha: `Especifica #<proposta>`, `Especifica #<sub-issue 1>`, `Especifica #<sub-issue 2>` etc.
+  O Fluxo só move para "Pronta para construir" a issue que for citada; citar só a proposta deixa
+  as sub-issues presas em "Especificação em aprovação" sem nenhum PR aberto para a Diretoria
+  aprovar (aconteceu com #297-#300 em 02/12/2026; etiqueta de etapa só a automação corrige, então o
+  DevOps precisou da autorização da Diretoria em vez de ajustar direto).
 - **Critérios de pronto**: como a Diretoria confere na prévia.
 
 ## Telas e usabilidade
