@@ -106,20 +106,28 @@ jobs:
             3. Se já existir um PR aberto com "Entrega #${{ env.ISSUE }}", continue nele (é uma retomada).
                Se existir um plano em docs/superpowers/plans/ para esta entrega, continue da primeira
                tarefa não concluída.
-            4. Se faltar uma decisão que só a Diretoria pode tomar, comente na issue as perguntas
-               numeradas, com opções, ponha a etiqueta "pergunta aberta"
-               (`gh issue edit ${{ env.ISSUE }} --add-label "pergunta aberta"`) e pare.
-            5. Senão: crie o ramo `feat/<modulo>-<assunto>` a partir da main, escreva o plano e o
+            4. **Antes de perguntar, confira se a pergunta já foi respondida.** Se o comentário mais
+               recente é da Diretoria (`diretoria823`) e esta execução foi disparada por ele, leia-o com
+               atenção: ele quase sempre é a resposta a uma pergunta sua de uma rodada anterior, mesmo
+               quando abre uma exceção a uma regra do processo (ela pode autorizar isso). Nesse caso,
+               siga a decisão dela e vá para o passo 5 — nunca repita a mesma pergunta (ou uma reformulada)
+               que ela acabou de responder; isso já aconteceu nesta proposta e custou o tempo dela
+               respondendo de novo à toa.
+            5. Só se faltar de fato uma decisão nova que só a Diretoria pode tomar (e o último comentário
+               dela, se houver, não a resolve), comente na issue as perguntas numeradas, com opções, ponha
+               a etiqueta "pergunta aberta" (`gh issue edit ${{ env.ISSUE }} --add-label "pergunta aberta"`)
+               e pare.
+            6. Senão: crie o ramo `feat/<modulo>-<assunto>` a partir da main, escreva o plano e o
                andamento em docs/superpowers/plans/, construa com testes e faça commit e push ao fim
                de cada tarefa. Antes de começar, veja os PRs de entrega abertos e os arquivos que eles
                mexem (`gh api "repos/{owner}/{repo}/pulls?state=open&per_page=50"` e `.../pulls/<n>/files`).
-            6. Atualize o ramo com a main (`git fetch origin main` e `git merge origin/main`) antes de
+            7. Atualize o ramo com a main (`git fetch origin main` e `git merge origin/main`) antes de
                verificar e de novo antes de abrir o PR, seguindo "Atualizar o ramo com a main" do CLAUDE.md.
                Rode `npm run verificar` e `npm run build` até tudo passar. Se houver tela, faça também a
                "Revisão de usabilidade" da habilidade telas na demonstração e leve o resultado ao PR.
                Se a entrega cria ou muda tela, atualize no mesmo PR a Ajuda (`src/app/(elo)/ajuda/`),
                com o passo a passo filtrado pelo perfil; é a fonte única do manual.
-            7. Abra o PR com `gh pr create --base main --label "PR: entrega"`: corpo em português começando com a linha
+            8. Abra o PR com `gh pr create --base main --label "PR: entrega"`: corpo em português começando com a linha
                "Entrega #${{ env.ISSUE }}", o que mudou, roteiro de conferência na prévia e as decisões
                tomadas sozinho (com o custo se estiverem erradas). A prévia é publicada sozinha.
                Se a especificação divide a proposta em entregas, construa uma por vez e ponha no título
