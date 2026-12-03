@@ -35,7 +35,7 @@ import { obterAplicacao } from '@/plataforma/aplicacao';
 import { projetosParaPedido } from '@/plataforma/ligacoes';
 import { esquecerAlertas } from '@/plataforma/alertas';
 import { configGeral } from '@/plataforma/instituicao';
-import { provedorDeInstagram, retornoDoInstagram } from '@/plataforma/instagram';
+import { instagramAutomaticoLigado, provedorDeInstagram, retornoDoInstagram } from '@/plataforma/instagram';
 import { usuarioLogado } from '@/plataforma/sessao';
 
 async function contexto() {
@@ -146,8 +146,11 @@ export async function acaoSalvarAvisosPorEmail(f: FormData) {
   );
 }
 
+const MENSAGEM_INSTAGRAM_INDISPONIVEL = 'A publicação automática no Instagram não está disponível.';
+
 /** Leva a pessoa à Meta para autorizar (na demonstração, volta direto com uma conta fictícia). */
 export async function acaoConectarInstagram() {
+  if (!instagramAutomaticoLigado()) redirect(comMensagem('/comunicacao/configuracoes', 'erro', MENSAGEM_INSTAGRAM_INDISPONIVEL));
   const { usuario, app } = await contexto();
   const pagina = '/comunicacao/configuracoes';
   const provedor = provedorDeInstagram(configGeral());
@@ -163,6 +166,7 @@ export async function acaoConectarInstagram() {
 }
 
 export async function acaoDesconectarInstagram() {
+  if (!instagramAutomaticoLigado()) redirect(comMensagem('/comunicacao/configuracoes', 'erro', MENSAGEM_INSTAGRAM_INDISPONIVEL));
   await executar(
     () => '/comunicacao/configuracoes',
     '/comunicacao/configuracoes',
@@ -464,7 +468,7 @@ export async function acaoAgendarPedido(f: FormData) {
           envioAutomatico: texto(f, 'como_enviar') === 'elo',
           publicarPeloElo: texto(f, 'como') === 'elo',
         },
-        { emailDisponivel: app.email !== null, instituicao: app.instituicao.codigo },
+        { emailDisponivel: app.email !== null, instituicao: app.instituicao.codigo, instagramAutomatico: instagramAutomaticoLigado() },
       ),
   );
 }

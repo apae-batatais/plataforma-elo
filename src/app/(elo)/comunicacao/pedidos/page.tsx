@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { filtrarPedidos, listarPedidos, opcoesDoPedido, type FiltrosPedidos, type Visao } from '@/modulos/comunicacao/aplicacao/pedidos';
 import { NOME_SITUACAO, NOME_TIPO_PECA, SITUACOES, TIPOS_PECA } from '@/modulos/comunicacao/dominio/pedido';
+import { instagramAutomaticoLigado } from '@/plataforma/instagram';
 import { problemasDePublicacao } from '@/modulos/comunicacao/aplicacao/publicacoes';
 import { ControleFilas, FILAS, PilulasDeFiltro } from '@/modulos/comunicacao/telas/filtros-pedidos';
 import { ListaPedidos } from '@/modulos/comunicacao/telas/lista-pedidos';
@@ -32,7 +33,8 @@ export default async function Pedidos({ searchParams }: { searchParams: Promise<
   const fila = filas.find((f) => f.fila === um(q.fila))?.fila ?? filas[0].fila;
   const filtros: FiltrosPedidos = { situacao: um(q.situacao), tipo: um(q.tipo), area: um(q.area), tema: um(q.tema) };
   const { planilhas, instituicao } = await obterAplicacao();
-  const problemas = await problemasDePublicacao(planilhas, usuario.autorizador, instituicao.codigo);
+  const ligado = instagramAutomaticoLigado();
+  const problemas = ligado ? await problemasDePublicacao(planilhas, usuario.autorizador, instituicao.codigo) : { falharam: 0, atrasadas: 0, reconectar: false };
   const todas = await listarPedidos(planilhas, usuario.autorizador, fila as Visao);
   const linhas = filtrarPedidos(todas, filtros);
   const { areas } = await opcoesDoPedido(planilhas, usuario.autorizador);

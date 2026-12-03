@@ -14,6 +14,7 @@ Leia antes `especificacao.md` desta pasta e o `CLAUDE.md` da raiz.
   recebe inclusões; calendário e contatos são encerrados com `ativo = FALSE`.
 - Datas do dia sempre no horário de Brasília (`diaEmBrasilia`), nunca `toISOString().slice(0, 10)` direto.
 - Permissões: `comunicacao.<recurso>.<acao>`, declaradas no manifesto.
+- Instagram automático (ADR-043): desligado por padrão pela variável `ELO_INSTAGRAM_AUTOMATICO` (só `1` liga), lida só por `instagramAutomaticoLigado` em `src/plataforma/instagram.ts`. Desligado, telas, ações e as três tarefas da rotina o ignoram; o código e as abas ficam.
 - Instagram (ADR-028): `aplicacao/instagram.ts` usa a peça `src/nucleo/credenciais/`. O token nunca sai da camada de
   aplicação (tela, rota, log, erro e auditoria não o mostram); só `comunicacao.configurar` conecta e desconecta.
 - Publicação automática (ADR-028, entregas 2 e 3): `aplicacao/publicacoes.ts` (agendar, rotina, mídia temporária) e a aba
