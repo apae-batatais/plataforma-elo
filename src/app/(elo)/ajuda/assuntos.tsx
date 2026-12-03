@@ -74,6 +74,7 @@ export function calcularPode(v: Verificador, todos = false) {
     tiposRequisicao: v.temPermissao('requisicoes.tipos.gerenciar'),
     veiculos: v.temPermissao('requisicoes.veiculos.cadastrar'),
     dpo: v.temPermissao('core.dpo.gerenciar'),
+    banco: v.temPermissao('core.banco.conferir'),
     projetos: v.temPermissaoAlgumEscopo('projetos.acessar'),
     decidirProjeto: v.temPermissao('projetos.decidir') || v.temPermissaoAlgumEscopo('projetos.decidir_alcada'),
     gerenciarProjeto: v.temPermissaoAlgumEscopo('projetos.gerenciar'),
@@ -1371,18 +1372,19 @@ export function montarAssuntos(ctx: {
     });
   }
 
-  if (pode.organizacao || pode.acessos || pode.feriados || pode.dpo) {
+  if (pode.organizacao || pode.acessos || pode.feriados || pode.dpo || pode.banco) {
     assuntos.push({
       id: 'administracao',
-      permissoes: ['core.organizacao.gerenciar', 'core.acessos.gerenciar', 'core.feriados.gerenciar', 'core.dpo.gerenciar'],
+      permissoes: ['core.organizacao.gerenciar', 'core.acessos.gerenciar', 'core.feriados.gerenciar', 'core.dpo.gerenciar', 'core.banco.conferir'],
       titulo: 'Administração',
-      resumo: 'Serviços, áreas, acessos, feriados, encarregado de dados e estrutura das planilhas.',
+      resumo: 'Serviços, áreas, acessos, feriados, encarregado de dados e estrutura das planilhas e conexão com o banco.',
       atalhos: [
         ...(pode.acessos ? [{ rotulo: 'Acessos', href: '/admin/acessos' }] : []),
         ...(pode.organizacao ? [{ rotulo: 'Áreas', href: '/admin/areas' }, { rotulo: 'Serviços', href: '/admin/servicos' }] : []),
         ...(pode.feriados ? [{ rotulo: 'Feriados', href: '/admin/feriados' }] : []),
         ...(pode.dpo ? [{ rotulo: 'Encarregado de dados', href: '/admin/encarregado' }] : []),
         ...(pode.organizacao ? [{ rotulo: 'Estrutura das planilhas', href: '/admin/estrutura' }] : []),
+        ...(pode.banco ? [{ rotulo: 'Conexão com o banco', href: '/admin/banco' }] : []),
       ],
       conteudo: (
         <Itens
@@ -1400,6 +1402,8 @@ export function montarAssuntos(ctx: {
               'Encarregado de dados: quem a instituição indicou para a LGPD. Use "Cadastrar encarregado" (pessoa física ou jurídica, com documento e e-mail para onde os titulares escrevem), "Corrigir dados" para um erro de digitação e "Trocar encarregado" quando for outra pessoa: informe a data da troca e o anterior fica no histórico.',
             pode.organizacao &&
               'Estrutura das planilhas: a Administração da rede cria as planilhas na pasta da instituição e roda "Preparar estrutura" (abas, colunas, perfis e permissões) depois de cada atualização do Elo; por isso, com a rede, a tela Estrutura das planilhas não aparece no menu (em instituição sem rede, ela fica em Administração, com o botão Preparar estrutura). Se o Elo avisar que há atualização esperando, peça a ela; depois, quem estiver usando deve sair e entrar de novo. Nada é apagado.',
+            pode.banco &&
+              'Conexão com o banco: em Administração › Conexão com o banco, clique em "Conferir conexão". Aparece "Funcionando" (com a região do banco e a hora da conferência) ou o motivo do problema em palavras simples, com o que fazer: chave inválida ou sem permissão, banco não encontrado, região diferente da combinada ou sem resposta. Se a instituição ainda não tem banco criado, só a chave é testada. A conferência não lê nem grava dados e fica registrada na auditoria.',
             pode.organizacao &&
               'Fotos e vídeos das requisições: ficam numa pasta de uma unidade compartilhada do Drive da instituição, com a conta de serviço do Elo como Gerente de conteúdo. O Elo cria essa pasta sozinho dentro da pasta da instituição, quando a Administração da rede prepara a estrutura.',
           ]}

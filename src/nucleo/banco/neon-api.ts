@@ -6,12 +6,26 @@ import { ErroBanco } from './banco';
 
 const BASE = 'https://console.neon.tech/api/v2';
 
+/** Erro do Neon com o motivo, para a conferência explicar em português simples (nunca carrega chave nem endereço). */
+export class ErroNeon extends ErroBanco {
+  constructor(
+    mensagem: string,
+    readonly motivo: 'chave' | 'nao_encontrado' | 'sem_resposta' | 'outro',
+  ) {
+    super(mensagem);
+  }
+}
+
 /** O que o Elo precisa do Neon. Em testes e na demonstração há implementações sem rede. */
 export interface ProjetosDeBanco {
   /** Cria o projeto (ou reaproveita o do mesmo nome, se já existe) e devolve o identificador. */
   criarProjeto(nome: string): Promise<{ projetoId: string }>;
   /** Endereço de conexão do dono do banco (o papel que cria tabelas). */
   conexaoDoDono(projetoId: string): Promise<string>;
+  /** Confere só a chave da API (sem criar nada). Falha com `ErroNeon` e o motivo. */
+  conferirChave(): Promise<void>;
+  /** Região em que o projeto foi criado. `ErroNeon` com motivo `nao_encontrado` se o projeto não existe mais. */
+  regiaoDoProjeto(projetoId: string): Promise<string>;
 }
 
 type Busca = typeof fetch;
@@ -26,13 +40,23 @@ export function projetosNeon(chave: string, regiao: string, buscar: Busca = fetc
         body: corpo === undefined ? undefined : JSON.stringify(corpo),
       });
     } catch {
-      throw new ErroBanco('Não foi possível falar com o Neon. Tente de novo.');
+      throw new ErroNeon('Não foi possível falar com o Neon. Tente de novo.', 'sem_resposta');
     }
-    if (!r.ok) throw new ErroBanco(`O Neon recusou o pedido (${r.status}). Confira a chave da API e o plano; nada foi alterado no Elo.`);
+    if (!r.ok) {
+      const motivo = r.status === 401 || r.status === 403 ? 'chave' : r.status === 404 ? 'nao_encontrado' : 'outro';
+      throw new ErroNeon(`O Neon recusou o pedido (${r.status}). Confira a chave da API e o plano; nada foi alterado no Elo.`, motivo);
+    }
     return (await r.json()) as T;
   }
 
   return {
+    async conferirChave() {
+      await chamar('GET', '/projects?limit=1');
+    },
+    async regiaoDoProjeto(projetoId) {
+      const ficha = await chamar<{ project?: { region_id?: string } }>('GET', `/projects/${encodeURIComponent(projetoId)}`);
+      return ficha.project?.region_id ?? '';
+    },
     async criarProjeto(nome) {
       // Criar de novo reaproveita o projeto já criado com o mesmo nome.
       const achados = await chamar<{ projects?: { id: string; name: string }[] }>('GET', `/projects?search=${encodeURIComponent(nome)}&limit=10`);
