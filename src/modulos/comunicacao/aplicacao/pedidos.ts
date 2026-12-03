@@ -484,10 +484,15 @@ export async function agendarPedido(
   opcoes: Opcoes & {
     /** A instituição tem e-mail de envio? Sem ele, o envio automático é recusado. */
     emailDisponivel?: boolean;
+    /** Chave da publicação automática (ADR-043). `false` recusa "Publicar pelo Elo"; ausente = ligado. */
+    instagramAutomatico?: boolean;
   } = {},
 ): Promise<void> {
   exigirPermissao(quem, PERM.revisar);
   const agora = opcoes.agora ?? new Date();
+  if (a.publicarPeloElo === true && opcoes.instagramAutomatico === false) {
+    throw new ErroComunicacao('A publicação automática no Instagram não está disponível. Publique à mão.');
+  }
   const r = await acharComVersao(p, id, versao);
   const acao: Acao = r.situacao === 'agendado' ? 'reagendar' : 'agendar';
   const { para } = conferirAcao(quem, r, acao, null);

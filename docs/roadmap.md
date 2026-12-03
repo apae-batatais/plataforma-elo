@@ -139,6 +139,10 @@ verificação da empresa para outras OSCs usarem (pendência da Diretoria). Entr
 (story), comentários e mensagens, publicar no Facebook, escolher "primeiro comentário" e conta
 pessoal (a Meta só aceita conta profissional).
 
+> **Pausada em 03/12/2026 (#309, ADR-043):** a Diretoria decidiu não seguir a verificação da empresa na Meta (#166).
+> O código fica, desligado pela chave `ELO_INSTAGRAM_AUTOMATICO`, e as telas só oferecem o caminho à mão.
+> **Instagram: retomar a publicação automática quando houver verificação da empresa na Meta (#166).**
+
 ### Fase 4 · resultado das postagens
 
 - [x] Alcance e curtidas das postagens do Instagram nos indicadores: especificado em

@@ -514,7 +514,7 @@ export function montarAssuntos(ctx: {
                   'Abra o pedido e clique em Começar revisão. Você pode ajustar título, descrição, tipo de peça, tema e data. Para devolver, recusar ou juntar com outro pedido, escreva o motivo.',
                   'Terminada a revisão, clique em Enviar para aprovação.',
                   'Com o pedido Aprovado, clique em Agendar e informe dia e hora. Para release e artigo, escolha também os grupos ou contatos de destino.',
-                  'Em "Como enviar" (release e artigo) escolha "Enviar pelo Elo na hora marcada" ou "Abrir e-mail pronto no meu Gmail". Em "Como publicar" (post e reel) escolha "Publicar pelo Elo na hora marcada" ou "Eu publico à mão". As opções automáticas só aparecem quando a instituição já ligou o envio e conectou o Instagram.',
+                  'Em "Como enviar" (release e artigo) escolha "Enviar pelo Elo na hora marcada" ou "Abrir e-mail pronto no meu Gmail". Em post e reel, você publica à mão e depois clica em Marcar como publicado. A opção automática de envio (release e artigo) só aparece quando a instituição já ligou o envio por e-mail.',
                   'Depois da publicação à mão, clique em Marcar como publicado e cole o link (post e reel). Entrevista termina em Marcar como realizada.',
                 ]}
               />
@@ -544,11 +544,10 @@ export function montarAssuntos(ctx: {
           )}
           {pode.configurarComunicacao && (
             <>
-              <Sub>Configurações e Instagram</Sub>
+              <Sub>Configurações</Sub>
               <Passos
                 itens={[
                   'Abra Comunicação › Configurações. Em Antecedência mínima, informe de 0 a 30 dias úteis e salve.',
-                  'Em Instagram, clique em Conectar Instagram e autorize com a conta profissional da instituição; o Elo não pede nem guarda a senha. Para trocar de conta, use Reconectar ou Desconectar.',
                   'Os avisos por e-mail estão no assunto "Comunicação: avisos por e-mail".',
                 ]}
               />
@@ -564,18 +563,17 @@ export function montarAssuntos(ctx: {
       id: 'resultado-instagram',
       permissoes: ['comunicacao.revisar', 'comunicacao.indicadores'],
       titulo: 'Resultado das postagens do Instagram',
-      resumo: 'Alcance, curtidas, comentários e salvamentos das postagens publicadas pelo Elo.',
+      resumo: 'Alcance, curtidas, comentários e salvamentos já guardados das postagens.',
       atalhos: [
         ...(pode.resultadoInstagram ? [{ rotulo: 'Abrir Pedidos', href: '/comunicacao/pedidos' }] : []),
         ...(pode.indicadoresComunicacao ? [{ rotulo: 'Abrir Indicadores', href: '/comunicacao/indicadores' }] : []),
       ],
       conteudo: (
         <>
-          <p className="mb-2">O Elo busca sozinho os números, uma vez por dia, de madrugada, nas postagens publicadas por ele (até 90 dias depois de publicadas). Depois disso, ficam os últimos números.</p>
+          <p className="mb-2">Mostra os números já guardados das postagens (alcance, curtidas, comentários e salvamentos). Se não há nenhum guardado, a seção não aparece.</p>
           <Itens
             itens={[
               pode.resultadoInstagram && 'No pedido: abra um pedido já publicado. Na faixa Instagram aparecem alcance, curtidas, comentários e salvamentos, com a data da última atualização. Se ainda não há número, aparece "Resultado ainda não disponível".',
-              pode.resultadoInstagram && 'Se aparecer que não é possível buscar o resultado da conta, a coordenação precisa reconectar o Instagram em Configurações para liberar a leitura dos números.',
               pode.indicadoresComunicacao && 'Nos Indicadores: escolha mês, trimestre ou ano. O gráfico mostra o alcance médio por tipo de peça e a tabela traz uma linha por postagem do período.',
             ]}
           />

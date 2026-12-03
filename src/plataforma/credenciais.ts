@@ -5,12 +5,13 @@
 import 'server-only';
 import { renovarCredencial } from '@/nucleo/credenciais/credenciais';
 import type { TarefaDaRotina } from './tarefa-da-rotina';
-import { provedorDeInstagram } from './instagram';
+import { instagramAutomaticoLigado, provedorDeInstagram } from './instagram';
 import { configGeral } from './instituicao';
 
 export const tarefaDeCredenciais: TarefaDaRotina = {
   id: 'credenciais.instagram',
-  async executar(app) {
+  async executar(app): Promise<Record<string, number>> {
+    if (!instagramAutomaticoLigado()) return { desligado: 1 };
     const provedor = provedorDeInstagram(configGeral());
     if (!provedor) return { sem_ligacao: 1 };
     const r = await renovarCredencial(app.planilhas, app.instituicao.codigo, 'instagram', async (token) => {

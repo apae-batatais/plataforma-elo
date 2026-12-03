@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { opcoesDeDestinatarios } from '@/modulos/comunicacao/aplicacao/contatos';
+import { instagramAutomaticoLigado } from '@/plataforma/instagram';
 import { publicacaoAutomaticaDisponivel, publicacaoDoPedido } from '@/modulos/comunicacao/aplicacao/publicacoes';
 import { envioDoPedido } from '@/modulos/comunicacao/aplicacao/envios';
 import { destinatariosDoPedido, detalharPedido, emailProntoDoPedido, listarPedidos, opcoesDoPedido } from '@/modulos/comunicacao/aplicacao/pedidos';
@@ -86,7 +87,8 @@ export default async function FichaPedido({ params }: { params: Promise<{ id: st
   const email = r.situacao === 'agendado' && sai && d.acoes.includes('publicar') && semEnvioAutomatico ? await emailProntoDoPedido(planilhas, usuario.autorizador, r.id) : null;
   const podeRevisar = usuario.autorizador.temPermissao('comunicacao.revisar');
   const emInstagram = (r.tipo_peca === 'post_instagram' || r.tipo_peca === 'reel_instagram') && podeRevisar;
-  const instagram = emInstagram && doAgendamento
+  const ligado = instagramAutomaticoLigado();
+  const instagram = ligado && emInstagram && doAgendamento
     ? { ...(await publicacaoAutomaticaDisponivel(planilhas, usuario.autorizador, r, instituicao.codigo).then((x) => ({ disponivel: x.disponivel, motivo: x.disponivel ? null : x.motivo }))), podeConfigurar: usuario.autorizador.temPermissao('comunicacao.configurar'), automatica: r.publicacao_automatica === true }
     : null;
   const publicacao = emInstagram && (r.publicacao_automatica || r.situacao === 'publicado') ? await publicacaoDoPedido(planilhas, usuario.autorizador, r.id) : null;
@@ -146,9 +148,10 @@ export default async function FichaPedido({ params }: { params: Promise<{ id: st
         </Secao>
       )}
 
-      {publicacao && publicacao.situacao !== 'cancelada' && (
+      {publicacao && publicacao.situacao !== 'cancelada' && (ligado || publicacao.resultado?.numeros) && (
         <Secao titulo="Instagram" id="t-instagram">
           <div className="space-y-3">
+            {ligado && (
             <p className="flex flex-wrap items-center gap-2">
               <Etiqueta tipo={publicacao.situacao === 'publicada' ? 'sucesso' : publicacao.situacao === 'falhou' || publicacao.atrasada ? 'erro' : 'info'}>
                 {publicacao.situacao === 'publicada'
@@ -160,20 +163,21 @@ export default async function FichaPedido({ params }: { params: Promise<{ id: st
                       : `Publica pelo Elo em ${dataHoraBR(publicacao.previstaPara)}`}
               </Etiqueta>
             </p>
-            {publicacao.situacao === 'pendente' && publicacao.erro && (
+            )}
+            {ligado && publicacao.situacao === 'pendente' && publicacao.erro && (
               <p className="text-sm text-texto-suave">A última tentativa não deu certo ({publicacao.erro}). O Elo tenta de novo sozinho; já foram {publicacao.tentativas} de 3.</p>
             )}
-            {publicacao.atrasada && publicacao.situacao !== 'falhou' && (
+            {ligado && publicacao.atrasada && publicacao.situacao !== 'falhou' && (
               <Aviso tipo="atencao" titulo="A publicação está atrasada">
                 Passou mais de 1 hora da hora marcada. Confira se a conta do Instagram continua conectada; se precisar, publique à mão.
               </Aviso>
             )}
-            {publicacao.situacao === 'falhou' && (
+            {ligado && publicacao.situacao === 'falhou' && (
               <Aviso tipo="erro" titulo="O Elo não conseguiu publicar">
                 {publicacao.erro ?? 'O Instagram não respondeu como esperado.'} Você pode tentar de novo ou publicar à mão (use “Marcar como publicado” acima, com o link do post).
               </Aviso>
             )}
-            {publicacao.link && (
+            {ligado && publicacao.link && (
               <p className="text-sm">
                 <a href={publicacao.link} className="text-destaque underline" target="_blank" rel="noreferrer">
                   Abrir {publicacao.tipo === 'reel' ? 'o Reel' : publicacao.tipo === 'carrossel' ? 'o carrossel' : 'o post'} no Instagram
@@ -201,7 +205,7 @@ export default async function FichaPedido({ params }: { params: Promise<{ id: st
                 )}
               </p>
             )}
-            {publicacao.situacao === 'falhou' && r.situacao === 'agendado' && (
+            {ligado && publicacao.situacao === 'falhou' && r.situacao === 'agendado' && (
               <FormularioConfirmado
                 acao={acaoTentarDeNovoPublicacao}
                 campos={{ id: r.id }}

@@ -10,6 +10,7 @@ import { contadoresComunicacao } from '@/modulos/comunicacao/aplicacao/pedidos';
 import { contadoresRequisicoes } from '@/modulos/requisicoes/aplicacao/requisicoes';
 import type { Autorizador } from '@/nucleo/acesso/autorizador';
 import { obterAplicacao } from './aplicacao';
+import { instagramAutomaticoLigado } from './instagram';
 
 const guardados = new Map<string, { em: number; valor: Promise<Record<string, string>> }>();
 
@@ -32,7 +33,7 @@ export async function alertasDoMenu(autorizador: Autorizador): Promise<Record<st
     if (autorizador.temPermissaoAlgumEscopo('comunicacao.acessar')) {
       try {
         const c = await contadoresComunicacao(app.planilhas, autorizador);
-        const pr = await problemasDePublicacao(app.planilhas, autorizador, app.instituicao.codigo);
+        const pr = instagramAutomaticoLigado() ? await problemasDePublicacao(app.planilhas, autorizador, app.instituicao.codigo) : { falharam: 0, atrasadas: 0, reconectar: false };
         const n = c.devolvidos + c.revisar + c.aprovar + c.enviosFalharam + pr.falharam + pr.atrasadas + (pr.reconectar ? 1 : 0);
         if (n > 0) r['/comunicacao'] = String(n);
       } catch {
