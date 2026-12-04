@@ -153,7 +153,8 @@ jobs:
                Diretoria, explique, proponha alternativas numeradas e ponha a etiqueta "pergunta
                aberta" (`gh pr edit ${{ github.event.pull_request.number }} --add-label "pergunta aberta"`).
             Para textos longos em comentários e PRs, grave o texto num arquivo e use `--body-file`
-            (evita barras invertidas antes das aspas).
+            (evita barras invertidas antes das aspas). Nunca passe o caminho do arquivo em
+            `--body`: isso grava o caminho como texto do comentário, não o conteúdo (issue #313).
 
       # Só em falha: busca as funções da esteira na main e marca a issue ou o PR para o DevOps.
       - if: failure()
