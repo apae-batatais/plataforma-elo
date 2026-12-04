@@ -34,6 +34,8 @@ export const PERMISSOES_INICIAIS: { perfil: string; permissao: string }[] = [
   { perfil: 'administrador_plataforma', permissao: 'core.acessos.gerenciar' },
   { perfil: 'administrador_plataforma', permissao: 'core.auditoria.ver' },
   { perfil: 'administrador_plataforma', permissao: 'core.feriados.gerenciar' },
+  // Conferir a conexão com o banco da instituição (ADR-042): só a Administração da plataforma.
+  { perfil: 'administrador_plataforma', permissao: 'core.banco.conferir' },
   { perfil: 'diretoria', permissao: 'core.pessoas.ver' },
   { perfil: 'diretoria', permissao: 'core.pessoas.editar' },
   { perfil: 'diretoria', permissao: 'core.vinculos.editar' },

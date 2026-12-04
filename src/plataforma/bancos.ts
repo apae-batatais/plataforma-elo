@@ -13,9 +13,12 @@ import { ErroRede } from '@/nucleo/rede/rede';
 
 let demonstracao: FabricaDeBancos | undefined;
 
+/** Região combinada para os bancos (`NEON_REGIAO`; padrão: São Paulo). */
+export const regiaoDosBancos = (): string => (process.env.NEON_REGIAO ?? '').trim() || 'aws-sa-east-1';
+
 export function fabricaDeBancos(geral: ConfigGeral): FabricaDeBancos {
   if (geral.modo === 'demonstracao') return (demonstracao ??= fabricaDeDemonstracao());
   const chave = (process.env.NEON_API_KEY ?? '').trim();
   if (!chave) throw new ErroRede('A chave do Neon (NEON_API_KEY) não está configurada na hospedagem. Peça ao DevOps para cadastrá-la.');
-  return { projetos: projetosNeon(chave, (process.env.NEON_REGIAO ?? '').trim() || 'aws-sa-east-1'), abrir: (c) => criarBancoNeon(c) };
+  return { projetos: projetosNeon(chave, regiaoDosBancos()), abrir: (c) => criarBancoNeon(c) };
 }
