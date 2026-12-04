@@ -7,6 +7,9 @@ import type { Conexao } from './conexao';
 import type { FabricaDeBancos } from './provisionar';
 import { criarBancoPglite } from './pglite';
 
+/** Região exibida na demonstração (não há conta no Neon). */
+export const REGIAO_DA_DEMONSTRACAO = 'aws-sa-east-1';
+
 export function fabricaDeDemonstracao(): FabricaDeBancos & { projetosCriados: string[] } {
   const bancos = new Map<string, Promise<Banco>>();
   const projetosCriados: string[] = [];
@@ -18,6 +21,10 @@ export function fabricaDeDemonstracao(): FabricaDeBancos & { projetosCriados: st
         const projetoId = `demo-${nome}`;
         if (!projetosCriados.includes(projetoId)) projetosCriados.push(projetoId);
         return { projetoId };
+      },
+      async conferirChave() {},
+      async regiaoDoProjeto() {
+        return REGIAO_DA_DEMONSTRACAO;
       },
       async conexaoDoDono(projetoId) {
         return `demo://dono:segredo@${projetoId}/banco`;
