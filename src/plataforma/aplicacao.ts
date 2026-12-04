@@ -11,7 +11,7 @@ import { ArquivosGoogleDrive, ArquivosMemoria, type ArmazenamentoArquivos } from
 import { ArmazenamentoMemoria } from '@/nucleo/armazenamento/memoria';
 import { idsPrevisiveis } from '@/nucleo/armazenamento/ids-previsiveis';
 import { ArmazenamentoGooglePlanilhas } from '@/nucleo/armazenamento/google-planilhas';
-import { ArmazenamentoHibrido, ArmazenamentoNucleoBanco, PLANILHAS_NO_BANCO } from '@/nucleo/banco/armazenamento-banco';
+import { ArmazenamentoHibrido, ArmazenamentoNucleoBanco } from '@/nucleo/banco/armazenamento-banco';
 import { ErroBancoDesatualizado } from '@/nucleo/banco/banco';
 import { decifrarConexao } from '@/nucleo/banco/conexao';
 import { migracoesPendentes } from '@/nucleo/banco/migracoes';
@@ -20,7 +20,7 @@ import { criarBancoPglite } from '@/nucleo/banco/pglite';
 import { configDaInstituicao, type Config, type ConfigGeral, type Instituicao } from '@/nucleo/config';
 import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
 import { popularDadosFicticios } from '@/nucleo/estrutura/dados-ficticios';
-import { ESTRUTURA_DOS_MODULOS, popularDemonstracaoDosModulos, TABELAS_DOS_MODULOS } from '@/plataforma/registro-modulos';
+import { ESTRUTURA_DOS_MODULOS, PLANILHAS_NO_BANCO_DA_PLATAFORMA, popularDemonstracaoDosModulos, TABELAS_DOS_MODULOS, TABELAS_NO_BANCO } from '@/plataforma/registro-modulos';
 import type { EnviadorDeEmail } from '@/nucleo/email/email';
 import { enviadorDaInstituicao } from './email';
 import { configGeral, instituicaoAtual } from './instituicao';
@@ -70,9 +70,9 @@ async function montar(geral: ConfigGeral, inst: Instituicao, unica: boolean): Pr
     process.env.ELO_CHAVE_CREDENCIAIS ||= 'demonstracao-somente-dados-ficticios-chave-de-credenciais';
     const chaves = ['nucleo', 'auditoria', ...new Set(TABELAS_DOS_MODULOS.map((t) => t.planilha))];
     // ids previsíveis: todas as cópias do servidor montam a demonstração com os mesmos ids.
-    // O Núcleo ("nucleo" e "auditoria") fica no banco (PGlite, ADR-042); os módulos ainda ficam em memória até a entrega deles.
-    const nucleo = new ArmazenamentoNucleoBanco(await criarBancoPglite());
-    const planilhas: Planilhas = { armazenamento: new ArmazenamentoHibrido(nucleo, new ArmazenamentoMemoria(chaves)), idDe: (c) => c, novoId: idsPrevisiveis(inst.codigo) };
+    // O Núcleo ("nucleo" e "auditoria") fica no banco (PGlite, ADR-042); os módulos que já trocaram (Conhecimento) também; os outros ficam em memória até a entrega deles.
+    const nucleo = new ArmazenamentoNucleoBanco(await criarBancoPglite(), TABELAS_NO_BANCO);
+    const planilhas: Planilhas = { armazenamento: new ArmazenamentoHibrido(nucleo, new ArmazenamentoMemoria(chaves), PLANILHAS_NO_BANCO_DA_PLATAFORMA), idDe: (c) => c, novoId: idsPrevisiveis(inst.codigo) };
     await prepararEstrutura(planilhas, ESTRUTURA_DOS_MODULOS, 'sistema', inst.unidades);
     await popularDadosFicticios(planilhas);
     await popularDemonstracaoDosModulos(planilhas);
@@ -104,7 +104,7 @@ async function montar(geral: ConfigGeral, inst: Instituicao, unica: boolean): Pr
       await banco.fechar().catch(() => undefined);
       throw new ErroBancoDesatualizado();
     }
-    armazenamento = new ArmazenamentoHibrido(new ArmazenamentoNucleoBanco(banco), google);
+    armazenamento = new ArmazenamentoHibrido(new ArmazenamentoNucleoBanco(banco, TABELAS_NO_BANCO), google, PLANILHAS_NO_BANCO_DA_PLATAFORMA);
     nucleoNoBanco = true;
   }
   return {
@@ -114,7 +114,7 @@ async function montar(geral: ConfigGeral, inst: Instituicao, unica: boolean): Pr
     planilhas: {
       armazenamento,
       idDe: (chave) => {
-        if (nucleoNoBanco && (PLANILHAS_NO_BANCO as readonly string[]).includes(chave)) return chave;
+        if (nucleoNoBanco && PLANILHAS_NO_BANCO_DA_PLATAFORMA.includes(chave)) return chave;
         const id = ids[chave];
         if (!id) {
           throw new ErroArmazenamento(

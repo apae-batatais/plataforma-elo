@@ -44,6 +44,29 @@ const TIPOS: Record<string, Tipo> = {
   'feriados.data': 'data',
   'eventos.ocorrido_em': 'instante',
   'eventos.detalhes': 'json',
+  // Base de Conhecimento (entrega 4)
+  'publicacoes.anexo_tamanho': 'inteiro',
+  'publicacoes.exige_ciencia': 'booleano',
+  'publicacoes.tem_teste': 'booleano',
+  'publicacoes.edicao': 'inteiro',
+  'publicacoes.edicao_em': 'instante',
+  'publicacoes.publicada_em': 'instante',
+  'ciencias.edicao': 'inteiro',
+  'ciencias.registrada_em': 'instante',
+  'perguntas.edicao': 'inteiro',
+  'perguntas.ordem': 'inteiro',
+  'perguntas.opcoes': 'json',
+  'perguntas.correta': 'inteiro',
+  'tentativas_teste.edicao': 'inteiro',
+  'tentativas_teste.feita_em': 'instante',
+  'tentativas_teste.acertos': 'inteiro',
+  'tentativas_teste.total': 'inteiro',
+  'tentativas_teste.aprovada': 'booleano',
+  'comentarios.escondido_em': 'instante',
+  'envios.edicao': 'inteiro',
+  'envios.proxima_tentativa': 'instante',
+  'envios.tentativas': 'inteiro',
+  'envios.enviado_em': 'instante',
 };
 
 interface Coluna {
@@ -67,7 +90,7 @@ function descrever(def: DefinicaoTabela<z.ZodObject>): [string, TabelaBanco] {
   const somenteInclusao = def.modo === 'somente_inclusao';
   const nome = somenteInclusao ? 'eventos' : emSnake(def.aba);
   const colunas = cabecalhoDe(def).map((c) => ({ nome: c, tipo: TIPOS[`${nome}.${c}`] ?? TIPOS[c] ?? ('texto' as Tipo) }));
-  return [`${def.planilha}/${def.aba}`, { aba: def.aba, tabela: `${def.planilha}.${nome}`, colunas, somenteInclusao, ordem: somenteInclusao ? 'id' : 'ordem' }];
+  return [`${def.planilha}/${def.aba}`, { aba: def.aba, tabela: `${def.planilha}.${nome}`, colunas, somenteInclusao, ordem: somenteInclusao ? 'id' : colunas.some((c) => c.nome === 'ordem') ? 'ordem_inclusao' : 'ordem' }];
 }
 
 type Catalogo = Map<string, TabelaBanco>;
@@ -232,10 +255,12 @@ export class ArmazenamentoHibrido implements Armazenamento {
   constructor(
     private readonly nucleo: Armazenamento,
     private readonly demais: Armazenamento,
+    /** Planilhas que já moram no banco (o Núcleo e os módulos que já trocaram). */
+    private readonly noBanco: readonly string[] = PLANILHAS_NO_BANCO,
   ) {}
 
   private de(planilha: string): Armazenamento {
-    return (PLANILHAS_NO_BANCO as readonly string[]).includes(planilha) ? this.nucleo : this.demais;
+    return this.noBanco.includes(planilha) ? this.nucleo : this.demais;
   }
 
   lerAbas(planilha: string, abas: readonly string[]) {

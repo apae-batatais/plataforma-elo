@@ -1,5 +1,8 @@
 /** Apoio dos testes da Base de Conhecimento: planilhas em memória, demonstração fictícia e quem está logado. */
 import { Autorizador } from '@/nucleo/acesso/autorizador';
+import { ArmazenamentoHibrido, ArmazenamentoNucleoBanco } from '@/nucleo/banco/armazenamento-banco';
+import { criarBancoPglite } from '@/nucleo/banco/pglite';
+import { TABELAS_DO_NUCLEO } from '@/nucleo/estrutura/tabelas';
 import { ArmazenamentoMemoria } from '@/nucleo/armazenamento/memoria';
 import { lerTabela, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
 import { popularDadosFicticios } from '@/nucleo/estrutura/dados-ficticios';
@@ -21,7 +24,13 @@ export const LEITURA = 'leitura@exemplo.local';
 export const AGORA = new Date('2026-11-21T15:00:00Z');
 
 export async function planilhasDeConhecimento(): Promise<Planilhas> {
-  const p: Planilhas = { armazenamento: new ArmazenamentoMemoria(['nucleo', 'auditoria', 'conhecimento']), idDe: (c) => c };
+  // Núcleo e Conhecimento no banco (PGlite, como em produção); o resto não é usado aqui.
+  const armazenamento = new ArmazenamentoHibrido(
+    new ArmazenamentoNucleoBanco(await criarBancoPglite(), [...TABELAS_DO_NUCLEO, ...TABELAS_CONHECIMENTO]),
+    new ArmazenamentoMemoria([]),
+    ['nucleo', 'auditoria', 'conhecimento'],
+  );
+  const p: Planilhas = { armazenamento, idDe: (c) => c };
   const permissoes = Object.entries(manifesto.permissoesPorPerfil).flatMap(([perfil, l]) => l.map((permissao) => ({ perfil, permissao })));
   await prepararEstrutura(p, { tabelas: [...TABELAS_CONHECIMENTO] as never, perfis: manifesto.perfis, permissoes });
   await popularDadosFicticios(p);
