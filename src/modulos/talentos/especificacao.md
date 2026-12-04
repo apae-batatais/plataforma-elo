@@ -1,6 +1,6 @@
 # Especificação — Módulo Talentos
 
-- Situação: rascunho (em aprovação)
+- Situação: rascunho (em aprovação); seção "Banco de dados" em aprovação (#320)
 - Dono do produto: Diretoria
 - Proposta: #296
 
@@ -63,7 +63,7 @@ que trata a segurança e a LGPD do dado de quem não é funcionário. Resumo do 
 - Sessão de candidato **sempre** carrega a instituição (`instituicao`) em que ele se cadastrou —
   sem a exceção "sessão antiga sem instituição" que existe para colaboradores (não há candidato
   antigo). O isolamento entre instituições (ADR-012) vale igual para candidatos: o currículo e as
-  candidaturas de alguém ficam só na planilha da instituição em que ele se cadastrou. Candidatando-se
+  candidaturas de alguém ficam só no banco da instituição em que ele se cadastrou. Candidatando-se
   numa segunda instituição que também use o Elo, a pessoa cria outra conta lá, com outro currículo —
   consequência direta de "nenhuma tela ou caso de uso recebe planilhas de outra instituição"
   (ADR-012), que o Talentos herda sem criar exceção nova.
@@ -87,12 +87,12 @@ que trata a segurança e a LGPD do dado de quem não é funcionário. Resumo do 
 `PERMISSOES_INICIAIS` ganha as linhas acima para os perfis `rh` (ou o perfil de RH/DP já existente,
 a confirmar o código exato no Cadastro Único) e `coordenacao_servico`/`coordenacao_area`.
 
-## Entidades (schema `talentos`, planilha própria)
+## Entidades (resumo por entrega)
 
-Planilha nova, **`talentos`**, separada da dos funcionários (regra 5 do `CLAUDE.md`: dado sensível de
-atendido ou, aqui, de candidato fica em planilha própria do módulo). Entra em
-`Instituicao.planilhas.talentos` e em `TABELAS_DA_REDE`/cadastro da instituição, igual às demais
-chaves.
+O Talentos **nasce direto no banco Postgres** (decisão da Diretoria de 02/12/2026, ADR-042), sem passar
+por planilha. As tabelas abaixo são o resumo do que cada entrega guarda; os nomes definitivos das
+tabelas, os tipos, as chaves e o sigilo estão na seção **"Banco de dados"** (mais adiante), que vale
+quando houver diferença. Os nomes em `PascalCase` desta seção são só os nomes de conversa.
 
 ### T1 — Candidato, currículo e banco de talentos
 
@@ -209,7 +209,7 @@ para a Diretoria aprovar antes da construção desta entrega.
 
 | Peça | O que faz | Sigilo |
 | --- | --- | --- |
-| `AgentePreenchimento` (contrato) | Recebe texto/áudio do candidato (ou o texto extraído de um arquivo) e devolve campos do currículo já organizados | — (contrato; não há aba nova) |
+| `AgentePreenchimento` (contrato) | Recebe texto/áudio do candidato (ou o texto extraído de um arquivo) e devolve campos do currículo já organizados | — (contrato; não há tabela nova) |
 
 Regras de negócio:
 22. O agente **só organiza** o que o candidato fala ou digita nos campos do formulário de currículo
@@ -227,6 +227,179 @@ Regras de negócio:
 26. Nenhum dado de candidato é enviado ao serviço de IA além do necessário para esta organização de
     texto (sem CPF, sem endereço completo) — a confirmar a lista exata de campos na ADR de
     infraestrutura desta entrega, junto da escolha do serviço.
+
+## Banco de dados (ADR-042; #320)
+
+Exigência de `docs/especificacao-banco-de-dados.md`: cada app descreve o seu desenho de tabelas e a
+Diretoria aprova **antes** da construção. Vale para as quatro entregas (T1 a T4).
+
+### Onde mora e como fica separado
+
+- **Schema `talentos`** no banco Postgres da instituição (um projeto no Neon por instituição, ADR-042).
+  Migrações do módulo em `src/modulos/talentos/banco/` (`0001_candidatos.sql`, `0002_cargos.sql`,
+  `0003_vagas.sql`: uma por entrega, T1 a T3; a T4 não cria tabela).
+- **Separação do dado de candidato** (regra 5 do `CLAUDE.md`):
+  1. schema próprio, **sem chave estrangeira para o Núcleo** (candidato não é `Pessoa`; nada liga
+     `talentos.*` a `nucleo.pessoas`);
+  2. o que serve para **entrar** (e-mail, senha, tokens) fica em tabelas separadas do que é
+     **currículo**; telas e casos de uso de RH e coordenador **nunca leem** `senha_hash` nem
+     `tokens_candidato` (teste: a leitura de RH devolve só colunas listadas, nunca `SELECT *`);
+  3. o papel do banco da aplicação (`elo_app`) recebe `SELECT`, `INSERT` e `UPDATE` no schema, **nunca
+     `DELETE`** (a migração faz `GRANT USAGE` e `ALTER DEFAULT PRIVILEGES`, como a `0001_base.sql`).
+     O arquivo de currículo apagado na anonimização está no **Drive**, não no banco; o banco só recebe
+     `UPDATE`. Assim "nada é apagado" é garantido pelo banco também para o Talentos.
+- **Isolamento entre instituições**: cada instituição tem o próprio banco e o candidato entra pelo
+  endereço da instituição (ADR-012), então o e-mail único vale "dentro da instituição" por desenho.
+  Não existe coluna `instituicao` nas tabelas.
+- Todas as tabelas têm as colunas de controle do Elo: `id` (texto, chave primária), `versao`,
+  `ativo`, `criado_em/por`, `atualizado_em/por`, `ordem` (igual ao Núcleo, `0002_nucleo.sql`). Nas
+  tabelas abaixo só aparecem as colunas próprias. Em `criado_por`/`atualizado_por` e na auditoria,
+  o candidato aparece como `candidato:<id>` (RH e coordenador, pelo e-mail, como sempre).
+- **Tipos**: `text`, `integer`, `boolean`, `date`, `timestamptz`; nenhum `jsonb` nesta especificação.
+  `sigilo` de cada coluna pessoal ou sensível vai no comentário da coluna (`COMMENT ON COLUMN … 'sigilo: pessoal'`)
+  **e** no metadado do código, como no Núcleo.
+- Restrições (`NOT NULL`, `UNIQUE`, `CHECK`, chave estrangeira) só protegem integridade; **nenhuma
+  regra mora no banco** (sem gatilho, sem função armazenada, sem RLS): permissão, aderência, retenção
+  e fluxo de etapas ficam na camada de aplicação, com teste.
+
+### T1 — tabelas de `0001_candidatos.sql`
+
+| Tabela (nome de conversa) | Colunas próprias | Chaves e restrições | Sigilo |
+| --- | --- | --- | --- |
+| `talentos.candidatos` (Candidatos) | `nome text`; `email text`; `senha_hash text`; `confirmado boolean`; `ultima_atividade_em timestamptz`; `anonimizado_em timestamptz` | `email` único (sem diferenciar maiúscula e minúscula, só onde não for vazio); `email` e `senha_hash` podem ficar vazios **só** na anonimização | `email`, `senha_hash`: sensível; `nome`: pessoal |
+| `talentos.tokens_candidato` (TokensCandidato) | `candidato_id`; `tipo`; `token_hash`; `expira_em timestamptz`; `usado_em timestamptz` | `candidato_id` → `candidatos.id`; `tipo` só `confirmacao_email` ou `redefinir_senha`; `token_hash` único | `token_hash`: sensível |
+| `talentos.curriculos` (Curriculos) | `candidato_id`; `resumo`; `telefone`; `cidade` | `candidato_id` → `candidatos.id`, **único** (um currículo por candidato) | `telefone`, `cidade`: pessoal; `resumo`: pessoal |
+| `talentos.formacoes` (FormacoesAcademicas) | `candidato_id`; `curso`; `instituicao_ensino`; `nivel`; `situacao`; `inicio date`; `fim date` | `candidato_id` → `candidatos.id`; `nivel` só fundamental, médio, técnico, graduação, pós-graduação; `situacao` só concluído, cursando, interrompido; `curso` e `instituicao_ensino` podem ficar vazios **só** na anonimização | `curso`, `instituicao_ensino`: pessoal; demais: interno |
+| `talentos.experiencias` (ExperienciasProfissionais) | `candidato_id`; `empresa`; `cargo`; `atividades`; `inicio date`; `fim date` | `candidato_id` → `candidatos.id`; `empresa`, `cargo` e `atividades` podem ficar vazios **só** na anonimização | `empresa`, `cargo`, `atividades`: pessoal; datas: interno |
+| `talentos.arquivos_curriculo` (ArquivosCurriculo) | `candidato_id`; `drive_id`; `nome_original`; `tipo`; `tamanho_bytes integer`; `enviado_em timestamptz`; `apagado_em timestamptz` | `candidato_id` → `candidatos.id`; `tipo` só `pdf`, `doc`, `docx`; `tamanho_bytes` até 5 MB; `drive_id` e `nome_original` ficam vazios depois de `apagado_em` | `drive_id`, `nome_original`: pessoal |
+
+Mudanças em relação ao texto das regras de T1, para o banco funcionar:
+
+- **`ultima_atividade_em`** (nova coluna): a regra 8 de retenção fala em "24 meses desde a última
+  atividade (candidatura, resposta ou acesso)"; sem esta coluna a rotina teria de somar três tabelas.
+  É atualizada no acesso e em cada gravação do próprio candidato.
+- **Currículo só do candidato, pela sessão**: todo caso de uso do candidato filtra por
+  `candidato_id = sessão.candidato_id` **dentro do mesmo comando** de leitura e de gravação (regra 5
+  e o teste de "candidato nunca lê nem grava o de outro").
+- **Anonimização (regra 8)**, em uma transação só: `candidatos` → `nome = 'Candidato anônimo'`,
+  `email` e `senha_hash` vazios, `confirmado = false`, `anonimizado_em` preenchido; `tokens_candidato`
+  → todos marcados usados; `curriculos` → `resumo`, `telefone` e `cidade` vazios;
+  `formacoes` → `curso` e `instituicao_ensino` vazios (ficam `nivel`, `situacao` e datas);
+  `experiencias` → `empresa`, `cargo` e `atividades` vazios (ficam as datas, para tempo de
+  experiência); `arquivos_curriculo` → o arquivo é apagado do Drive **antes**, depois a linha recebe
+  `apagado_em` e perde `drive_id` e `nome_original`. Se o Drive falhar, nada do banco muda e a rotina
+  tenta de novo (nunca fica "anonimizado no banco e arquivo no Drive"). Cada candidato é uma
+  transação; um que falha não impede os outros. Conta anonimizada nunca mais entra (sem e-mail nem hash).
+
+### T2 — tabelas de `0002_cargos.sql`
+
+| Tabela | Colunas próprias | Chaves e restrições | Sigilo |
+| --- | --- | --- | --- |
+| `talentos.cargos` (Cargos) | `nome`; `descricao` | `nome` único | — |
+| `talentos.caracteristicas` (Caracteristicas) | `nome` | `nome` único | — |
+| `talentos.caracteristicas_cargo` (CaracteristicasCargo) | `cargo_id`; `caracteristica_id`; `nivel_esperado integer` | chaves estrangeiras para `cargos` e `caracteristicas`; `nivel_esperado` entre 1 e 5; único por (cargo, característica) | — |
+| `talentos.perguntas_fit` (PerguntasFit) | `caracteristica_id`; `texto`; `escala_max integer` | `caracteristica_id` → `caracteristicas.id`; `escala_max` fixo em 5 (concordância de 1 a 5) | — |
+
+**Ordem das migrações: `respostas_fit` não está nesta tabela.** Ela depende de
+`candidaturas` (T3), e T2 vem antes. Para não haver tabela sem dono: **`respostas_fit` e
+`candidaturas_aderencia` (abaixo) são criadas na migração da T3** (`0003_vagas.sql`), não na da T2. A
+T2 entrega cargo, característica, nível e pergunta, e o **cálculo de aderência** como função pura da
+camada de aplicação, testada com respostas em memória; o que grava a resposta chega com a T3.
+(Sub-issue #298 lista `RespostasFit` na T2: passa a ser entregue na T3. O texto da seção "Entregas"
+foi ajustado.)
+
+Regra 14 (característica e pergunta desativadas) = `ativo = false` das colunas de controle; o
+questionário novo lê só as ativas. A aderência de candidatura antiga **não é recalculada**: fica
+guardada em `candidaturas_aderencia` (T3).
+
+### T3 — tabelas de `0003_vagas.sql`
+
+| Tabela | Colunas próprias | Chaves e restrições | Sigilo |
+| --- | --- | --- | --- |
+| `talentos.modelos_etapas` (ModelosEtapas) | `nome` | `nome` único | — |
+| `talentos.etapas_do_modelo` (EtapasDoModelo) | `modelo_id`; `posicao integer`; `nome` | `modelo_id` → `modelos_etapas.id`; `posicao` entre 1 e 6; único por (modelo, posição) | — |
+| `talentos.vagas` (Vagas) | `titulo`; `cargo_id`; `area`; `servico`; `tipo`; `modelo_etapas_id`; `situacao`; `descricao`; `publicada_em timestamptz`; `encerrada_em timestamptz` | `cargo_id` → `cargos.id`; `modelo_etapas_id` → `modelos_etapas.id`; `area` e `servico` guardam o **código** do Núcleo, **sem chave estrangeira** (mesma decisão do Núcleo, para não ligar schemas); `tipo` só `vaga` ou `banco_talentos`; `situacao` só `aberta` ou `encerrada`; `banco_talentos` ⇒ `modelo_etapas_id` vazio, e `vaga` ⇒ preenchido | — |
+| `talentos.candidaturas` (Candidaturas) | `candidato_id`; `vaga_id`; `etapa_ordem integer`; `etapa_nome`; `situacao` | `candidato_id` → `candidatos.id`; `vaga_id` → `vagas.id`; **único** por (candidato, vaga); `situacao` só `em_andamento`, `aprovado`, `reprovado`, `desistiu`; `etapa_ordem` 0 = "Questionário" | `situacao`, `etapa_nome`: pessoal |
+| `talentos.historico_etapa_candidatura` (HistoricoEtapaCandidatura) | `candidatura_id`; `etapa_ordem`; `etapa_nome`; `entrou_em timestamptz`; `saiu_em timestamptz`; `movido_por`; `motivo` | `candidatura_id` → `candidaturas.id`; só inclusão de linha nova, com `UPDATE` apenas de `saiu_em` da etapa aberta | `motivo`: pessoal |
+| `talentos.respostas_fit` (RespostasFit) | `candidatura_id`; `pergunta_id`; `resposta integer`; `respondido_em timestamptz` | `pergunta_id` → `perguntas_fit.id`; `candidatura_id` → `candidaturas.id`; `resposta` entre 1 e 5; único por (candidatura, pergunta) | `resposta`: pessoal |
+| `talentos.candidaturas_aderencia` | `candidatura_id`; `caracteristica_id`; `faixa`; `calculada_em timestamptz` | `candidatura_id` → `candidaturas.id`; `caracteristica_id` → `caracteristicas.id`; `faixa` só `alta`, `media`, `baixa`; único por (candidatura, característica) | `faixa`: pessoal |
+
+Pontos de desenho:
+
+- **Aderência guardada por característica, na hora**: quando a última resposta do questionário é
+  gravada, a camada de aplicação calcula (regra 13) e grava uma linha por característica em
+  `candidaturas_aderencia`. É isso que garante "candidaturas antigas mantêm a aderência da época"
+  (regra 14) mesmo se o RH mudar o nível esperado do cargo depois. Faixa nunca vira número em nenhuma
+  coluna (decisão 3 da Diretoria): o banco **não tem coluna numérica de aderência**. A média usada no
+  cálculo não é gravada.
+- **A etapa é guardada como nome e posição, não só como chave**: a candidatura (e o histórico) guarda
+  `etapa_ordem` e `etapa_nome` como estavam na época. Assim o histórico não muda se o RH renomear ou
+  reordenar etapas de um modelo depois. Para não deixar candidatura em andamento sem sentido, **modelo
+  de etapas usado por vaga aberta não tem suas etapas alteradas** (a tela oferece "Copiar para um
+  modelo novo").
+- **"Questionário" (etapa 0) fixa** não existe em `etapas_do_modelo`; é uma constante da aplicação
+  (regra 17). `posicao` do modelo começa em 1, logo `etapa_ordem` = `posicao`.
+- Encerrar vaga (regra 21) = `UPDATE` de `vagas.situacao`/`encerrada_em` e das candidaturas
+  `em_andamento` para `desistiu` (motivo "Vaga encerrada" no histórico), tudo na mesma transação.
+- Candidatura única por candidato e vaga é garantida pela restrição do banco **e** pela mensagem
+  amigável da aplicação; corrida de dois cliques vira o erro de conflito de sempre.
+
+### T4
+
+Sem tabela nova. O `AgentePreenchimento` não grava nada: devolve campos que o candidato revisa e que só
+então gravam em `curriculos`, `formacoes` e `experiencias` pelos casos de uso da T1.
+
+### Quem lê e quem grava (por tabela)
+
+| Tabela | Candidato (pela sessão) | RH/DP (`talentos.*`, global) | Coordenador da vaga (escopo área/serviço) | Rotina de retenção | Auditoria |
+| --- | --- | --- | --- | --- | --- |
+| `candidatos` | lê e grava só a própria linha (nunca `senha_hash` na leitura) | lê `nome` e `email` do candidato de candidaturas que vê; **não grava** | lê `nome` das candidaturas da própria vaga; não grava | `UPDATE` (anonimiza) | Gravação: colunas alteradas. Leitura por RH/coordenador: `acao: 'leitura'` |
+| `tokens_candidato` | só pelo fluxo de confirmar/redefinir (sem ler o `token_hash` na tela) | nunca | nunca | `UPDATE` | Gravação, sem valores |
+| `curriculos`, `formacoes`, `experiencias`, `arquivos_curriculo` | lê e grava só os próprios | lê os de candidatos que vê (`talentos.candidaturas.ver_todas`) | lê os de candidatos **da própria vaga** | `UPDATE` (anonimiza) | Leitura por RH/coordenador: `acao: 'leitura'` |
+| `cargos`, `caracteristicas`, `caracteristicas_cargo`, `perguntas_fit` | lê as perguntas das vagas abertas (só `texto` e a ordem; **nunca** `nivel_esperado`) | lê e grava (`talentos.cargos.gerenciar`) | lê cargo da vaga e níveis esperados; não grava | — | Gravação |
+| `modelos_etapas`, `etapas_do_modelo` | — | lê e grava (`talentos.modelos_etapas.gerenciar`) | lê o modelo da própria vaga | — | Gravação |
+| `vagas` | lê vagas `aberta` (e `banco_talentos`) | lê e grava (`talentos.vagas.gerenciar`) | lê as da própria área; não grava | — | Gravação |
+| `candidaturas`, `historico_etapa_candidatura` | lê e cria as próprias; **não** move etapa | lê todas; avança e volta (`talentos.candidaturas.avancar`) | lê e avança só as da própria vaga | — | Gravação; leitura por RH/coordenador: `leitura` |
+| `respostas_fit` | grava as próprias, uma vez; **não relê** depois de enviar | lê (auditado) | lê as da própria vaga (auditado) | — | Idem |
+| `candidaturas_aderencia` | **não lê** (decisão: candidato não vê a própria aderência) | lê (auditado) | lê as da própria vaga (auditado) | — | Idem |
+
+Candidato **não passa pelo `Autorizador`** (ADR-041). Os casos de uso do candidato ficam em arquivos
+separados dos de RH/coordenador (por exemplo `aplicacao/candidato.ts` e `aplicacao/gestao.ts`), e cada
+função confere o `tipo` da sessão (`candidato` ou `colaborador`) logo na primeira linha.
+
+### Dados fictícios e testes
+
+- A demonstração (PGlite, com as mesmas migrações) traz dados **fictícios e sem nome real**: candidatos
+  "Candidato 1", "Candidato 2"…, e-mails `candidato1@exemplo.invalid`, cargos como "Cargo de exemplo".
+- Testes, cada um por regra: aplicar as três migrações num banco vazio e conferir o esquema; o
+  papel `elo_app` tentando `DELETE` nas tabelas do Talentos **falha**; duas gravações do mesmo
+  currículo com a mesma versão (só uma vale); e-mail repetido na mesma instituição recusado e igual em
+  outra instituição aceito (bancos de teste diferentes); candidato A nunca lê nem grava dado de B;
+  RH sem permissão recebe `ErroPermissao`; coordenador de outra área não vê a candidatura; **RH nunca
+  recebe `senha_hash` nem token**; faixa nunca sai como número; anonimização deixa só o que a regra 8
+  lista e é repetível; falha do Drive na anonimização não altera o banco; sessão `colaborador` não
+  entra em caso de uso de candidato e vice-versa; todo comentário de coluna `sigilo` bate com o
+  metadado do código.
+
+### Quando a construção pode começar
+
+Hoje o código só aplica migrações do Núcleo e da rede (`src/nucleo/banco/migracoes.ts`); **não existe**
+o caminho de migração por módulo. Para não haver dois jeitos de criar tabela de app:
+
+1. **A T1 só começa depois que a entrega 4 da migração (Conhecimento, #303) entrar na `main`**, porque é
+   ela que traz as migrações por módulo (`src/modulos/<id>/banco/`), o `GRANT` do schema e o registro
+   das migrações do módulo. O Talentos usa esse caminho como ele ficou, sem criar o próprio.
+2. Se a entrega 4 mudar a forma de migrar (pasta, nome de arquivo, registro), **este desenho de
+   tabelas continua valendo**; só o lugar dos arquivos `.sql` acompanha o que a entrega 4 fizer.
+3. T2, T3 e T4 seguem a ordem já definida (T1 → T2 → T3 → T4). A T4 ainda depende da decisão do
+   serviço de IA.
+4. **Quem não tem banco criado ainda** (instituição ainda nas planilhas, até a entrega 3 ser usada de
+   verdade): o Talentos **só aparece para instituição com banco criado**. Sem banco, o app não
+   entra no menu e a página pública mostra "Esta página ainda não está disponível." Não há versão do
+   Talentos em planilha.
+5. Remoção do que não vale mais: **nada de `Instituicao.planilhas.talentos`, nem `definirTabela`, nem
+   "Preparar estrutura"** para o Talentos. O Drive continua só para o arquivo do currículo
+   (`ArmazenamentoPastas`).
 
 ## Telas
 
@@ -293,20 +466,21 @@ Regras de negócio:
 
 `arquiteto` (esta especificação e a ADR-041), `regras-e-dados` (casos de uso, Autorizador para
 RH/coordenador, rotina de retenção), `telas` (todas as telas, incluindo as públicas — mesma
-identidade visual e acessibilidade, sem a casca institucional), `infraestrutura` (planilha nova
-`talentos`, pasta de arquivos no Drive, e — só na T4 — o serviço externo de IA e seus Secrets).
+identidade visual e acessibilidade, sem a casca institucional), `infraestrutura` (schema novo
+`talentos` no banco da instituição, migrações do módulo, pasta de arquivos no Drive, e — só na T4 — o serviço externo de IA e seus Secrets).
 
 ## Entregas
 
 Sub-issues de #296, nesta ordem:
 
-1. **T1 · Conta do candidato, currículo e banco de talentos** — abas `Candidatos`, `TokensCandidato`,
+1. **T1 · Conta do candidato, currículo e banco de talentos** — tabelas `Candidatos`, `TokensCandidato`,
    `Curriculos`, `FormacoesAcademicas`, `ExperienciasProfissionais`, `ArquivosCurriculo`; login
    público, confirmação de e-mail, rotina de retenção/anonimização; telas 1–3 (sem agente de IA).
-2. **T2 · Cargos, fit cultural e aderência** — abas `Cargos`, `Caracteristicas`,
-   `CaracteristicasCargo`, `PerguntasFit`, `RespostasFit`; tela 7 e o cálculo de aderência (sem vaga
+2. **T2 · Cargos, fit cultural e aderência** — tabelas `Cargos`, `Caracteristicas`,
+   `CaracteristicasCargo`, `PerguntasFit` (`RespostasFit` e a gravação da aderência passam para a T3,
+   seção "Banco de dados"); tela 7 e o cálculo de aderência (sem vaga
    ainda — fica pronto para a T3 usar).
-3. **T3 · Vagas, modelos de etapas e páginas do candidato** — abas `ModelosEtapas`, `EtapasDoModelo`,
+3. **T3 · Vagas, modelos de etapas e páginas do candidato** — tabelas `ModelosEtapas`, `EtapasDoModelo`,
    `Vagas`, `Candidaturas`, `HistoricoEtapaCandidatura`; telas 4–6, 8–9; permissões do coordenador
    por área/serviço.
 4. **T4 · Agente de IA** — contrato `AgentePreenchimento`, preenchimento por voz/texto, leitura do
@@ -317,6 +491,7 @@ Cada entrega se confere sozinha na prévia, com dados fictícios.
 
 ## Critérios de pronto (gerais; cada entrega tem os próprios na sua sub-issue)
 
+- [ ] Tabelas e migrações do Talentos exatamente como a seção "Banco de dados"; só começa depois da entrega 4 da #303.
 - [ ] Regras de negócio com testes, incluindo quem vê e quem altera cada tabela.
 - [ ] Teste automático de que o candidato nunca lê nem grava currículo ou candidatura de outro
       candidato.
@@ -348,3 +523,19 @@ Cada entrega se confere sozinha na prévia, com dados fictícios.
 - **Páginas do candidato fora da casca do Elo** (sem o menu institucional), mas com a mesma
   identidade visual. Custo se estiver errado: envolver com a casca de colaborador exigiria adaptar o
   menu para quem não tem perfil nenhum.
+- **Seção "Banco de dados" (#320)**: schema `talentos` no banco da instituição, sem chave estrangeira
+  para o Núcleo e com `area`/`servico` da vaga guardando o código (mesma escolha do Núcleo). Custo se
+  estiver errado: ligar ao Núcleo exige migração nova e atenção ao isolamento.
+- **Candidato não vê a própria aderência nem relê as respostas do questionário** depois de enviar.
+  Custo se estiver errado: uma tela a mais e uma permissão de leitura do candidato, sem mudar tabela.
+- **`ultima_atividade_em` em `candidatos`** e **aderência gravada por característica no momento da
+  resposta** (`candidaturas_aderencia`), em vez de recalcular. Custo: se a Diretoria quiser recalcular
+  quando o RH mudar o nível esperado do cargo, é uma regra nova e uma migração.
+- **`RespostasFit` passa da T2 para a T3** (depende de `candidaturas`). Custo: a T2 entrega só o
+  cadastro de cargo e o cálculo, sem gravar resposta; a sub-issue #298 foi ajustada no texto.
+- **Modelo de etapas de vaga aberta não muda** (só copiar para um modelo novo). Custo: o RH que
+  errar uma etapa precisa criar outro modelo, mas o histórico das candidaturas nunca muda sozinho.
+- **Talentos só para instituição com banco criado** (não há versão em planilha). Custo: a primeira
+  instituição só usa o Talentos depois da entrega 3 da #303 estar em uso.
+- **T1 só depois da entrega 4 da #303.** Custo: o Talentos espera; a alternativa seria criar um
+  segundo jeito de migrar, que depois teria de ser desfeito.

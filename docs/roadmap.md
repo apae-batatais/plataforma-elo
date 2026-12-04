@@ -368,3 +368,12 @@ páginas do candidato → T4 agente de IA.
 - [ ] Painel do candidato com dicas do que falta no currículo antes de se candidatar.
 - [ ] Ligar candidato aprovado e contratado a uma `Pessoa` do Cadastro Único automaticamente (hoje é
       um processo manual, fora do Talentos).
+
+## Talentos: banco de dados (#320, especificado em 03/12/2026)
+
+Seção "Banco de dados" em `src/modulos/talentos/especificacao.md`. A T1 só começa depois da entrega 4 da
+migração (#303), que traz as migrações por módulo.
+
+- [ ] Recalcular a aderência de candidaturas antigas quando o RH mudar o nível esperado do cargo
+      (hoje a aderência fica guardada como era na época).
+- [ ] Mostrar ao candidato a própria aderência ou as respostas enviadas (hoje ele não vê).
