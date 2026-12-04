@@ -304,3 +304,36 @@ Diretoria ou pelo Desenvolvedor ao começar cada uma):
 - [ ] Curtir/descurtir e comentar; editor esconde e reativa comentário.
 - [ ] Tema claro e escuro, celular e teclado; Ajuda atualizada; sem nomes próprios.
 - [ ] Testes de quem vê e quem altera para cada aba; `npm run verificar` e `npm run build` verdes.
+
+## Banco de dados (ADR-042, entrega 4 da proposta #303)
+
+**Exceção registrada:** a Diretoria estendeu a todos os módulos (entregas 4 a 10) a exceção do Núcleo (decisão de
+03/12/2026, repassada pelo DevOps na issue #303): o desenho vem no próprio PR da entrega, o mais perto possível das abas de
+hoje, com resumo em português simples para conferir.
+
+**Princípio:** uma tabela por aba de hoje, mesmas colunas e nomes, no schema `conhecimento`. Muda só o tipo (`boolean`,
+`integer`, `timestamptz`, `jsonb`) e entram chaves e valores aceitos. Toda tabela tem `id`, `versao`, `ativo`, `criado_em/por`,
+`atualizado_em/por` e a posição de inclusão. O Elo lê, inclui e altera; **não apaga**. Arquivo: `0003_conhecimento.sql`.
+
+| Tabela (aba de hoje) | Guarda | Chaves e restrições | Sigilo |
+| --- | --- | --- | --- |
+| `categorias` | Assuntos das publicações | `codigo` único | — |
+| `publicacoes` | Comunicado, norma ou material | `publico_tipo` só aceita todos, perfil, área; `situacao` só rascunho, publicada, arquivada | `autor`, `autor_nome`: pessoal; `anexo_id`: sensível |
+| `ciencias` | "Li e estou de acordo", por pessoa e edição | `publicacao_id` → `publicacoes.id` | `usuario`: pessoal |
+| `perguntas` | Perguntas do teste, por edição | `publicacao_id` → `publicacoes.id`; `opcoes` em `jsonb`; posição de inclusão em `ordem_inclusao` (porque `ordem` é a posição da pergunta) | `correta`: sensível |
+| `tentativas_teste` | Cada tentativa do teste | `publicacao_id` → `publicacoes.id` | `usuario`: pessoal |
+| `curtidas` | Uma linha por pessoa e publicação | `publicacao_id` → `publicacoes.id` | `usuario`: pessoal |
+| `comentarios` | Comentários (esconder = `ativo = FALSE`) | `publicacao_id` → `publicacoes.id` | `usuario`, `usuario_nome`, `escondido_por`: pessoal |
+| `envios` | Fila do aviso por e-mail | `publicacao_id` → `publicacoes.id`; `situacao` só pendente, enviado, falhou, cancelado | `destinatarios`: pessoal |
+
+Datas e horas (`edicao_em`, `publicada_em`, `registrada_em`, `feita_em`, `escondido_em`, `proxima_tentativa`, `enviado_em`)
+passam a `timestamptz`; `anexo_tamanho`, `edicao`, `acertos`, `total`, `tentativas`, `correta` e `ordem`, a `integer`; os sim/não, a `boolean`.
+As regras (quem publica, quem vê, ciência, teste, avisos) **não mudaram** e continuam na camada de aplicação, com os mesmos testes.
+
+**Decisões tomadas sozinho** (custo se estiverem erradas):
+1. Número da migração em sequência única na pasta do Núcleo (`0003`), e não em `src/modulos/conhecimento/banco/`, porque o banco
+   guarda uma lista só de migrações numeradas. Se a Diretoria preferir pasta por módulo, é só mover o arquivo e mudar o leitor.
+2. `id` e referências por código (`categoria`, `publico_valor`) continuam texto e **sem** chave estrangeira (a categoria pode ser desativada;
+   perfil e área usam o código do Núcleo, e módulo não liga a tabela do Núcleo por chave). Só `publicacao_id` tem chave estrangeira.
+3. `opcoes` em `jsonb` (dado sem consulta); a aplicação continua lendo e gravando o mesmo JSON compacto.
+4. Produção: instituição com banco criado usa o Conhecimento no Postgres; sem banco criado, segue na planilha, como hoje.
