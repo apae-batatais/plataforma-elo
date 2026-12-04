@@ -38,6 +38,11 @@ export interface ArmazenamentoArquivos {
   ler(id: string, trecho: { inicio: number; fim: number }): Promise<TrechoLido>;
   /** Confere se a pasta existe e se a conta de serviço pode gravar nela (para a conferência). */
   conferirPasta(): Promise<{ ok: true; nome: string } | { ok: false; motivo: string }>;
+  /**
+   * Apaga de verdade o arquivo (só a retenção do Talentos, ADR-041). Repetível: arquivo que já não existe não é erro.
+   * Opcional: quem não implementa não permite a anonimização do candidato.
+   */
+  apagar?(id: string): Promise<void>;
 }
 
 export class ErroArquivo extends Error {}
@@ -125,6 +130,13 @@ export class ArquivosGoogleDrive implements ArmazenamentoArquivos {
     return { dados, total, inicio, fim: inicio + dados.length - 1, tipo: r.headers.get('content-type') ?? 'application/octet-stream' };
   }
 
+  async apagar(id: string): Promise<void> {
+    if (!/^[\w-]{10,}$/.test(id)) return;
+    const r = await this.buscar(`${DRIVE}/${id}?supportsAllDrives=true`, { method: 'DELETE', headers: await this.cabecalhos() });
+    if (r.status === 404 || r.ok) return;
+    throw new ErroArquivo(`Não foi possível apagar o arquivo. ${await motivoDoDrive(r)}`);
+  }
+
   async conferirPasta() {
     const r = await this.buscar(`${DRIVE}/${this.pasta}?supportsAllDrives=true&fields=id,name,mimeType,driveId,capabilities(canAddChildren)`, {
       headers: await this.cabecalhos(),
@@ -186,6 +198,10 @@ export class ArquivosMemoria implements ArmazenamentoArquivos {
     if (!f) throw new ErroArquivo('Arquivo não encontrado.');
     const fim = Math.min(trecho.fim, f.dados.length - 1);
     return { dados: f.dados.slice(trecho.inicio, fim + 1), total: f.dados.length, inicio: trecho.inicio, fim, tipo: f.tipo };
+  }
+
+  async apagar(id: string): Promise<void> {
+    this.arquivos.delete(id);
   }
 
   async conferirPasta() {

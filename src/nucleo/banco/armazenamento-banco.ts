@@ -67,6 +67,19 @@ const TIPOS: Record<string, Tipo> = {
   'envios.proxima_tentativa': 'instante',
   'envios.tentativas': 'inteiro',
   'envios.enviado_em': 'instante',
+  // Talentos, T1 (conta do candidato e currículo)
+  'candidatos.confirmado': 'booleano',
+  'candidatos.ultima_atividade_em': 'instante',
+  'candidatos.anonimizado_em': 'instante',
+  'tokens_candidato.expira_em': 'instante',
+  'tokens_candidato.usado_em': 'instante',
+  'formacoes.inicio': 'data',
+  'formacoes.fim': 'data',
+  'experiencias.inicio': 'data',
+  'experiencias.fim': 'data',
+  'arquivos_curriculo.tamanho_bytes': 'inteiro',
+  'arquivos_curriculo.enviado_em': 'instante',
+  'arquivos_curriculo.apagado_em': 'instante',
 };
 
 interface Coluna {
