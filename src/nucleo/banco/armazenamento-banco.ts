@@ -18,7 +18,7 @@ import type { Banco, Consultas, Valor } from './banco';
 /** Planilhas lógicas que passam a morar no banco. */
 export const PLANILHAS_NO_BANCO = ['nucleo', 'auditoria'] as const;
 
-type Tipo = 'texto' | 'data' | 'booleano' | 'inteiro' | 'instante' | 'json';
+type Tipo = 'texto' | 'data' | 'booleano' | 'inteiro' | 'numero' | 'instante' | 'json';
 
 const TIPOS: Record<string, Tipo> = {
   versao: 'inteiro',
@@ -67,6 +67,29 @@ const TIPOS: Record<string, Tipo> = {
   'envios.proxima_tentativa': 'instante',
   'envios.tentativas': 'inteiro',
   'envios.enviado_em': 'instante',
+  // Parcerias (entrega 5)
+  'termos.inicio': 'data',
+  'termos.fim': 'data',
+  'termos.recursos_proprios': 'numero',
+  'termos.limite_ocupacao': 'numero',
+  'termo_servicos.inicio': 'data',
+  'termo_servicos.fim': 'data',
+  'termo_servicos.vagas_oferecidas': 'numero',
+  'termo_servicos.vagas_custeadas': 'numero',
+  'termo_fontes.valor_inicial': 'numero',
+  'termo_fontes.per_capita': 'numero',
+  'termo_fontes.recursos_proprios': 'numero',
+  'termo_fontes.permite_remanejar': 'booleano',
+  'termo_fonte_parcelas.valor': 'numero',
+  'termo_fonte_categorias.valor': 'numero',
+  'aportes.registrado_em': 'data',
+  'aportes.inicio': 'data',
+  'aportes.fim': 'data',
+  'aportes.valor': 'numero',
+  'aporte_parcelas.valor': 'numero',
+  'termo_equipe.pessoas': 'numero',
+  'termo_equipe.horas_semanais': 'numero',
+  'metas.quantidade': 'numero',
 };
 
 interface Coluna {
@@ -122,6 +145,7 @@ function paraBanco(c: Coluna, v: Celula | undefined): Valor {
     case 'booleano':
       return typeof v === 'boolean' ? v : ['TRUE', 'VERDADEIRO', 'SIM', '1'].includes(String(v).trim().toUpperCase());
     case 'inteiro':
+    case 'numero':
       return Number(v);
     case 'json': {
       const t = String(v);
@@ -137,7 +161,7 @@ function paraBanco(c: Coluna, v: Celula | undefined): Valor {
   }
 }
 
-const CAST: Record<Tipo, string> = { texto: '', data: '::date', booleano: '', inteiro: '', instante: '::timestamptz', json: '::jsonb' };
+const CAST: Record<Tipo, string> = { texto: '', data: '::date', booleano: '', inteiro: '', numero: '', instante: '::timestamptz', json: '::jsonb' };
 
 function selecao(c: Coluna): string {
   const q = `"${c.nome}"`;
@@ -146,6 +170,8 @@ function selecao(c: Coluna): string {
       return `to_char(${q}, 'YYYY-MM-DD') AS ${q}`;
     case 'instante':
       return `to_char(${q} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS ${q}`;
+    case 'numero':
+      return `${q}::float8 AS ${q}`;
     case 'json':
       return `${q}::text AS ${q}`;
     default:
