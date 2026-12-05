@@ -36,7 +36,7 @@ export const TABELAS_DOS_MODULOS: readonly DefinicaoTabela<z.ZodObject>[] = [...
  * Módulos que já guardam os dados no banco (ADR-042): cada entrega de módulo acrescenta o seu aqui.
  * As tabelas deles vêm das mesmas declarações (`definirTabela`), agora criadas pelas migrações.
  */
-export const MODULOS_NO_BANCO = ['comunicacao', 'conhecimento', 'parcerias', 'requisicoes', 'talentos'] as const;
+export const MODULOS_NO_BANCO = ['comunicacao', 'conhecimento', 'parcerias', 'projetos', 'requisicoes', 'talentos'] as const;
 
 /** Planilhas lógicas que moram no banco: o Núcleo e os módulos que já trocaram. */
 export const PLANILHAS_NO_BANCO_DA_PLATAFORMA: readonly string[] = [...PLANILHAS_NO_BANCO, ...MODULOS_NO_BANCO];
@@ -47,6 +47,7 @@ export const TABELAS_NO_BANCO: readonly unknown[] = [
   ...TABELAS_COMUNICACAO,
   ...TABELAS_CONHECIMENTO,
   ...TABELAS_PARCERIAS,
+  ...TABELAS_PROJETOS,
   ...TABELAS_REQUISICOES,
   ...TABELAS_TALENTOS,
 ];

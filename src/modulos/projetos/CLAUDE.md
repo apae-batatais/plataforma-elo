@@ -3,7 +3,7 @@
 Leia antes `especificacao.md` desta pasta, a ADR-021 e o `CLAUDE.md` da raiz.
 
 - Escopo: altere apenas `src/modulos/projetos/` e as rotas `src/app/(elo)/projetos/`.
-- Armazenamento: abas declaradas com `definirTabela` em `dados/tabelas.ts`, na planilha `projetos`.
+- Armazenamento: tabelas declaradas com `definirTabela` em `dados/tabelas.ts` (schema `projetos` do banco, migração `src/nucleo/banco/migracoes/0009_projetos.sql`; ADR-042). Mudança de coluna = migração nova, nunca editar a aplicada; "Preparar estrutura" não vale mais para este app.
 - Pastas: `dominio/` regras puras (etapas, portas, alçada); `aplicacao/` casos de uso (sempre com `Autorizador`
   e `registrarAuditoria`); `dados/` tabelas e demonstração; `telas/`; `testes/`.
 - Dados sensíveis: nenhum dado pessoal de atendido. E-mails (proponente, responsável, pareceristas) são de uso interno.
