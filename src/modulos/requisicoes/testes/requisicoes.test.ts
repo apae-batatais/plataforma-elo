@@ -5,7 +5,7 @@
 import { ErroFaixaInvalida } from '@/nucleo/armazenamento/leitura-de-anexo';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Autorizador, ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { ArmazenamentoMemoria } from '@/nucleo/armazenamento/memoria';
+import { armazenamentoNoBanco } from './apoio';
 import { inserir, lerTabela, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
 import { popularDadosFicticios } from '@/nucleo/estrutura/dados-ficticios';
 import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
@@ -72,7 +72,7 @@ const ficha = (x: Partial<DadosRequisicao> = {}): DadosRequisicao & { nomeRequis
 const segunda = (h: number, m = 0) => new Date(Date.UTC(2026, 10, 2, h + 3, m)); // 2/11/2026 (segunda), horário de Brasília
 
 beforeEach(async () => {
-  p = { armazenamento: new ArmazenamentoMemoria(['nucleo', 'auditoria', 'orcamento', 'orcamento_folha', 'requisicoes']), idDe: (c) => c };
+  p = { armazenamento: await armazenamentoNoBanco(), idDe: (c) => c };
   const permissoes = Object.entries(manifesto.permissoesPorPerfil).flatMap(([perfil, l]) => l.map((permissao) => ({ perfil, permissao })));
   await prepararEstrutura(p, { tabelas: [...TABELAS_REQUISICOES] as never, perfis: manifesto.perfis, permissoes });
   await popularDadosFicticios(p);
