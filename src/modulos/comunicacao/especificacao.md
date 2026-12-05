@@ -701,3 +701,35 @@ não precisa criá-la: o padrão é desligado).
 Uma entrega só, pequena. Critérios de pronto (na demonstração): (1) Agendar um post: não há "Como publicar"; (2)
 Configurações: sem seção Instagram; (3) Pedidos e início: sem aviso do Instagram; (4) Ajuda: nenhuma citação da
 publicação automática; (5) Marcar como publicado com o link continua funcionando; (6) Indicadores abre sem erro.
+
+
+## Banco de dados (ADR-042, entrega 7 da proposta #303)
+
+**Exceção registrada:** a Diretoria estendeu a todos os módulos (entregas 4 a 10) a exceção do Núcleo (decisão de
+03/12/2026, repassada pelo DevOps na issue #303): o desenho vem no próprio PR da entrega, o mais perto possível das abas de
+hoje, com resumo em português simples para conferir.
+
+**Princípio:** uma tabela por aba de hoje, mesmas colunas e nomes, no schema `comunicacao`. Muda só o tipo (`date`,
+`timestamptz`, `numeric`, `jsonb`) e entram chaves e valores aceitos. Toda tabela tem `id`, `versao`, `ativo`, `criado_em/por`,
+`atualizado_em/por` e a posição de inclusão. O Elo lê, inclui e altera; **não apaga**. Arquivo: `0007_comunicacao.sql`.
+
+| Tabela (aba de hoje) | Guarda | Chaves e restrições | Sigiloso |
+| --- | --- | --- | --- |
+| `calendario` | Temas e datas de comunicação | `tipo_data` só exata ou período | — |
+| `pedidos` | A ficha do pedido, do envio à publicação | `numero` não repete; `calendario_id` → `calendario.id`; `tipo_peca` e `situacao` só os valores conhecidos; `destinatarios` em `jsonb` | `solicitante`, `solicitante_nome`, `imagem_confirmada_por` (pessoal) |
+| `eventos` (aba Historico) | Cada mudança de situação; só inclusão, sem colunas de controle | `pedido_id` → `pedidos.id`; o papel da aplicação nem altera nem apaga | `usuario` (pessoal) |
+| `publicacoes` | Fila da publicação no Instagram e resultados | `pedido_id` → `pedidos.id`; `tipo` e `situacao` só os valores conhecidos | — |
+| `anexos` | Referência a foto, documento ou vídeo (o arquivo fica no Drive) | `pedido_id` → `pedidos.id`; `tipo` só foto, documento ou vídeo | `arquivo_id` (sensível), `nome` (pessoal) |
+| `contatos`, `grupos`, `contato_grupos` | Lista de imprensa e grupos de envio | `contato_id` → `contatos.id`; `grupo_id` → `grupos.id` | `nome`, `email` do contato (pessoal) |
+| `parametros` | Ajustes (antecedência mínima) | `chave` não repete | — |
+| `envios` | E-mails que o Elo envia sozinho | `pedido_id` sem chave (os resumos diários à equipe não têm pedido); `tipo` e `situacao` só os valores conhecidos | `destinatarios` (pessoal) |
+
+Datas passam a `date`; momentos das etapas, do histórico e dos envios a `timestamptz` (a aplicação continua lendo o texto ISO);
+contagens de tentativas a inteiro; resultados do Instagram e tamanhos a `numeric`. As regras (quem vê, quem decide, prazos,
+urgência, agendamento, envio, publicação) **não mudaram** e continuam na camada de aplicação, com os mesmos testes, agora sobre o banco.
+
+**Decisões tomadas sozinho** (custo se estiverem erradas):
+1. `numeric` sem casas fixas nos resultados e tamanhos. Custo: casas fixas exigiriam migração nova.
+2. `calendario_id`, `pedido_id` (menos em `envios`, onde o resumo diário não tem pedido), `contato_id` e `grupo_id` ganham chave estrangeira (são do próprio módulo); `area`, `servico` e `projeto_id` continuam texto **sem** chave (apontam para o Núcleo ou outro módulo). `juntado_a` guarda o número do pedido principal, por isso também fica sem chave.
+3. `numero` do pedido e `chave` de parâmetro passam a ser únicos (a regra já valia na aplicação). Custo: migração nova se uma regra futura precisar repetir.
+4. Produção: instituição com banco criado usa a Comunicação no Postgres; sem banco criado, segue na planilha, como hoje.

@@ -3,7 +3,7 @@
  * sigilo das colunas pessoais e a demonstração gravada na planilha.
  */
 import { beforeEach, describe, expect, it } from 'vitest';
-import { ArmazenamentoMemoria } from '@/nucleo/armazenamento/memoria';
+import { armazenamentoNoBanco } from './apoio';
 import { lerTabela, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
 import { popularDadosFicticios } from '@/nucleo/estrutura/dados-ficticios';
 import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
@@ -25,7 +25,7 @@ import { manifesto } from '../manifesto';
 let p: Planilhas;
 
 beforeEach(async () => {
-  p = { armazenamento: new ArmazenamentoMemoria(['nucleo', 'auditoria', 'comunicacao']), idDe: (c) => c };
+  p = { armazenamento: await armazenamentoNoBanco(), idDe: (c) => c };
   const permissoes = Object.entries(manifesto.permissoesPorPerfil).flatMap(([perfil, l]) => l.map((permissao) => ({ perfil, permissao })));
   await prepararEstrutura(p, { tabelas: [...TABELAS_COMUNICACAO] as never, perfis: manifesto.perfis, permissoes });
   await popularDadosFicticios(p);
