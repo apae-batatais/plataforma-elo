@@ -1412,6 +1412,36 @@ export function montarAssuntos(ctx: {
     });
   }
 
+  if (pode.organizacao) assuntos.push({
+    id: 'talentos-candidato',
+    permissoes: ['core.organizacao.gerenciar'],
+    titulo: 'Talentos: página do candidato',
+    resumo: 'Como quem é de fora da instituição cria conta e preenche o currículo no banco de talentos.',
+    atalhos: [{ rotulo: 'Página do candidato', href: '/talentos' }],
+    conteudo: (
+      <>
+        <p>O candidato não usa conta institucional nem aparece no Cadastro Único: tem conta própria, em páginas públicas do Elo (sem o menu de colaborador). Esta etapa não tem telas para RH nem coordenação; elas chegam nas próximas entregas.</p>
+        <Sub>O que o candidato faz</Sub>
+        <Passos
+          itens={[
+            'Abre /talentos e escolhe "Criar conta": informa nome, e-mail e senha (mínimo de 8 caracteres).',
+            'Recebe um e-mail com o link de confirmação (vale por 48 horas), abre o link e clica em "Confirmar meu e-mail". Sem confirmar, a conta não entra. Se o link vencer, "Reenviar confirmação" na tela Entrar manda outro.',
+            'Em Entrar, usa e-mail e senha. Esqueceu a senha? "Esqueci minha senha" envia um link, válido por 2 horas, para criar outra.',
+            'Em Meu currículo, preenche dados pessoais, formação acadêmica e experiência profissional e clica em "Salvar currículo". Para adicionar mais uma formação ou experiência, salve: aparece uma nova linha em branco. Para retirar, marque "Retirar" e salve.',
+          ]}
+        />
+        <Sub>Cuidados com os dados</Sub>
+        <Itens
+          itens={[
+            'Cada candidato vê e altera só o próprio currículo; ninguém de fora do processo seletivo vê o dado dele, nem a Administração da plataforma.',
+            'Depois de 24 meses sem usar a conta, o Elo anonimiza o cadastro (nome, e-mail e currículo saem) e apaga o arquivo de currículo enviado do Drive. É a única situação em que o Elo apaga um arquivo.',
+            'O Talentos só aparece para instituição que já tem o banco de dados criado.',
+          ]}
+        />
+      </>
+    ),
+  });
+
   assuntos.push({
     id: 'duvidas',
     titulo: 'Dúvidas frequentes e cuidados com os dados',

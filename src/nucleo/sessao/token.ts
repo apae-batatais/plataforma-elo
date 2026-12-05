@@ -14,10 +14,14 @@ export interface Sessao {
   nome: string;
   /** Código da instituição em que a pessoa entrou (sessões antigas não têm). */
   instituicao?: string;
+  /** Sessão de candidato (Talentos, ADR-041). Sem o campo, a sessão é de colaborador (login Google). */
+  tipo?: 'colaborador' | 'candidato';
 }
 
-export async function assinarSessao(segredo: string, email: string, nome: string, instituicao?: string): Promise<string> {
-  return new SignJWT(instituicao ? { nome, inst: instituicao } : { nome })
+export const tipoDaSessao = (s: Sessao): 'colaborador' | 'candidato' => s.tipo ?? 'colaborador';
+
+export async function assinarSessao(segredo: string, email: string, nome: string, instituicao?: string, tipo?: 'candidato'): Promise<string> {
+  return new SignJWT({ nome, ...(instituicao ? { inst: instituicao } : {}), ...(tipo ? { tipo } : {}) })
     .setProtectedHeader({ alg: 'HS256' })
     .setSubject(email)
     .setIssuedAt()
@@ -31,7 +35,10 @@ export async function lerSessao(segredo: string, token: string | undefined): Pro
     const { payload } = await jwtVerify(token, chave(segredo), { algorithms: ['HS256'] });
     if (!payload.sub) return null;
     const nome = typeof payload.nome === 'string' ? payload.nome : payload.sub;
-    return typeof payload.inst === 'string' ? { email: payload.sub, nome, instituicao: payload.inst } : { email: payload.sub, nome };
+    const sessao: Sessao = { email: payload.sub, nome };
+    if (typeof payload.inst === 'string') sessao.instituicao = payload.inst;
+    if (payload.tipo === 'candidato') sessao.tipo = 'candidato';
+    return sessao;
   } catch {
     return null;
   }

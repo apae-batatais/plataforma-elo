@@ -21,6 +21,7 @@ import { manifesto as avaliacao, popularAplicacoesFicticias, popularAvaliacoesFi
 import { manifesto as educacao, popularEducacaoFicticia, TABELAS_EDUCACAO } from '@/modulos/educacao';
 import { manifesto as projetos, popularProjetosFicticios, TABELAS_PROJETOS } from '@/modulos/projetos';
 import { manifesto as saude, popularSaudeFicticia, TABELAS_SAUDE } from '@/modulos/saude';
+import { TABELAS_TALENTOS } from '@/modulos/talentos';
 import { PLANILHAS_NO_BANCO } from '@/nucleo/banco/armazenamento-banco';
 import { TABELAS_DO_NUCLEO } from '@/nucleo/estrutura/tabelas';
 import { FAMILIAS } from './familias';
@@ -35,13 +36,18 @@ export const TABELAS_DOS_MODULOS: readonly DefinicaoTabela<z.ZodObject>[] = [...
  * Módulos que já guardam os dados no banco (ADR-042): cada entrega de módulo acrescenta o seu aqui.
  * As tabelas deles vêm das mesmas declarações (`definirTabela`), agora criadas pelas migrações.
  */
-export const MODULOS_NO_BANCO = ['conhecimento', 'parcerias'] as const;
+export const MODULOS_NO_BANCO = ['conhecimento', 'parcerias', 'talentos'] as const;
 
 /** Planilhas lógicas que moram no banco: o Núcleo e os módulos que já trocaram. */
 export const PLANILHAS_NO_BANCO_DA_PLATAFORMA: readonly string[] = [...PLANILHAS_NO_BANCO, ...MODULOS_NO_BANCO];
 
 /** Declarações das tabelas que o armazenamento do banco conhece (Núcleo e módulos que já trocaram). */
-export const TABELAS_NO_BANCO: readonly unknown[] = [...TABELAS_DO_NUCLEO, ...TABELAS_CONHECIMENTO, ...TABELAS_PARCERIAS];
+export const TABELAS_NO_BANCO: readonly unknown[] = [
+  ...TABELAS_DO_NUCLEO,
+  ...TABELAS_CONHECIMENTO,
+  ...TABELAS_PARCERIAS,
+  ...TABELAS_TALENTOS,
+];
 
 /** Abas, perfis e permissões que os módulos acrescentam em "Preparar estrutura". */
 export const ESTRUTURA_DOS_MODULOS: EstruturaDosModulos = {
