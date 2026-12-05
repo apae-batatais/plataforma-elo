@@ -1,7 +1,7 @@
 /** Folha em caixa (P1): quem vê, quem altera, e custo do mês intacto. Só dados fictícios. */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Autorizador, ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { ArmazenamentoMemoria } from '@/nucleo/armazenamento/memoria';
+import { armazenamentoOrcamentoNoBanco } from './apoio-banco';
 import { lerTabela, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
 import { popularDadosFicticios } from '@/nucleo/estrutura/dados-ficticios';
 import { prepararEstrutura, type EstruturaDosModulos } from '@/nucleo/estrutura/preparar';
@@ -29,7 +29,7 @@ const linhas = (f: (m: number) => Partial<LinhaCalendario> = () => ({})): LinhaC
   Array.from({ length: 12 }, (_, i) => ({ mes: i + 1, ferias_coletivas: false, decimo_pct: i === 5 ? 100 : 0, abono_pct: 0, ...f(i + 1) }));
 
 beforeEach(async () => {
-  p = { armazenamento: new ArmazenamentoMemoria(['nucleo', 'auditoria', 'orcamento', 'orcamento_folha', 'orcamento_execucao']), idDe: (c) => c };
+  p = { armazenamento: await armazenamentoOrcamentoNoBanco(), idDe: (c) => c };
   await prepararEstrutura(p, ESTRUTURA);
   await popularDadosFicticios(p);
   await popularFolhaFicticia(p);

@@ -4,7 +4,7 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Autorizador, ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { ArmazenamentoMemoria } from '@/nucleo/armazenamento/memoria';
+import { armazenamentoOrcamentoNoBanco } from './apoio-banco';
 import { ErroConflito, inserir, inserirRegistros, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
 import { popularDadosFicticios } from '@/nucleo/estrutura/dados-ficticios';
 import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
@@ -45,7 +45,7 @@ const linha = (m: string, tipo: 'despesa' | 'receita', fonte: string, valor: num
 }) as never;
 
 beforeEach(async () => {
-  p = { armazenamento: new ArmazenamentoMemoria(['nucleo', 'auditoria', 'orcamento', 'orcamento_folha', PLANILHA_EXECUCAO]), idDe: (c) => c };
+  p = { armazenamento: await armazenamentoOrcamentoNoBanco(), idDe: (c) => c };
   await prepararEstrutura(p, {
     tabelas: [...TABELAS_ORCAMENTO] as never,
     perfis: manifesto.perfis,
@@ -397,7 +397,7 @@ describe('Visão geral (S1 a S10)', () => {
     expect((await lerVisaoGeral(p, await dir(), AGORA)).pendencias.map((x) => x.texto)).not.toContain('Falta informar o realizado de outubro');
   });
   it('sem saldos e sem realizado a Visão geral está vazia e nenhum sinal vira zero', async () => {
-    const vazio: Planilhas = { armazenamento: new ArmazenamentoMemoria(['nucleo', 'auditoria', 'orcamento', 'orcamento_folha', PLANILHA_EXECUCAO]), idDe: (c) => c };
+    const vazio: Planilhas = { armazenamento: await armazenamentoOrcamentoNoBanco(), idDe: (c) => c };
     const antes = p;
     p = vazio;
     await prepararEstrutura(p, {

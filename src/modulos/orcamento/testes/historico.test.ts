@@ -4,7 +4,7 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Autorizador, ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { ArmazenamentoMemoria } from '@/nucleo/armazenamento/memoria';
+import { armazenamentoOrcamentoNoBanco } from './apoio-banco';
 import { inserirRegistros, lerTabela, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
 import { popularDadosFicticios } from '@/nucleo/estrutura/dados-ficticios';
 import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
@@ -12,7 +12,7 @@ import { Atribuicoes, PerfilPermissoes, RegistrosAuditoria, Servicos, Usuarios }
 import {
   analisarHistorico, desfazerImportacaoHistorico, descreverArquivoHistorico, ErroHistorico, importarHistorico, lerHistorico, type ImportacaoHistorico,
 } from '../aplicacao/historico';
-import { Fontes, Historico, PLANILHA_EXECUCAO, TABELAS_ORCAMENTO } from '../dados/tabelas';
+import { Fontes, Historico, TABELAS_ORCAMENTO } from '../dados/tabelas';
 import {
   anoAtualBrasilia, calcularIndicadores, conferirTotal, fontesPorAno, lerReceitasHistorico, mapeamentoSugeridoHistorico, type AnoHistorico,
 } from '../dominio/historico';
@@ -44,7 +44,7 @@ const aba: AbaImportada = {
 };
 
 beforeEach(async () => {
-  p = { armazenamento: new ArmazenamentoMemoria(['nucleo', 'auditoria', 'orcamento', 'orcamento_folha', PLANILHA_EXECUCAO]), idDe: (c) => c };
+  p = { armazenamento: await armazenamentoOrcamentoNoBanco(), idDe: (c) => c };
   await prepararEstrutura(p, {
     tabelas: [...TABELAS_ORCAMENTO] as never,
     perfis: manifesto.perfis,

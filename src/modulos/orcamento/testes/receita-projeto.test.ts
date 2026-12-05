@@ -3,14 +3,14 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Autorizador } from '@/nucleo/acesso/autorizador';
-import { ArmazenamentoMemoria } from '@/nucleo/armazenamento/memoria';
+import { armazenamentoOrcamentoNoBanco } from './apoio-banco';
 import { inserirRegistros, lerTabela, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
 import { popularDadosFicticios } from '@/nucleo/estrutura/dados-ficticios';
 import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
 import { Atribuicoes, PerfilPermissoes, RegistrosAuditoria, Servicos, Usuarios } from '@/nucleo/estrutura/tabelas';
 import { cancelarItem, abrirExercicio, salvarReceita } from '../aplicacao/previsao';
 import { encerrarReceitaDoProjeto, fontesParaEvento, registrarReceitaDoProjeto } from '../aplicacao/receita-projeto';
-import { Fontes, PLANILHA_EXECUCAO, Receitas, TABELAS_ORCAMENTO } from '../dados/tabelas';
+import { Fontes, Receitas, TABELAS_ORCAMENTO } from '../dados/tabelas';
 import { manifesto } from '../manifesto';
 
 let p: Planilhas;
@@ -25,7 +25,7 @@ async function como(email: string) {
 }
 
 beforeEach(async () => {
-  p = { armazenamento: new ArmazenamentoMemoria(['nucleo', 'auditoria', 'orcamento', 'orcamento_folha', PLANILHA_EXECUCAO]), idDe: (c) => c };
+  p = { armazenamento: await armazenamentoOrcamentoNoBanco(), idDe: (c) => c };
   await prepararEstrutura(p, {
     tabelas: [...TABELAS_ORCAMENTO] as never,
     perfis: manifesto.perfis,
