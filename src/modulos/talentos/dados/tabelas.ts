@@ -1,6 +1,6 @@
 /**
  * Tabelas do módulo Talentos, no banco da instituição (schema `talentos`, ADR-042). Criadas pela
- * migração `0004_talentos.sql`; aqui ficam só as declarações (esquema e sigilo) que o armazenamento usa.
+ * migração `0005_talentos.sql`; aqui ficam só as declarações (esquema e sigilo) que o armazenamento usa.
  * Não entram em "Preparar estrutura": não existe versão do Talentos em planilha.
  */
 import { z } from 'zod';

@@ -3,7 +3,7 @@
 Leia antes `especificacao.md` desta pasta, o ADR-020 e o `CLAUDE.md` da raiz.
 
 - Escopo: altere apenas `src/modulos/parcerias/` e as rotas `src/app/(elo)/parcerias/`.
-- Armazenamento: abas em `dados/tabelas.ts`, na planilha `parcerias`. Não leia nem grave abas de
+- Armazenamento: tabelas declaradas em `dados/tabelas.ts` (schema `parcerias` do banco, migração `src/nucleo/banco/migracoes/0004_parcerias.sql`; ADR-042). Mudança de coluna = migração nova, nunca editar a aplicada; "Preparar estrutura" não vale mais para este app. Não leia nem grave abas de
   outros módulos. A única leitura fora do módulo é a contagem de atendidos do Núcleo
   (`src/nucleo/pessoas/contagem.ts`, só números). Números de pessoas da Avaliação (meta com fonte automática,
   ADR-023) chegam pela interface `NumerosDePessoas`, entregue por `src/plataforma/ligacoes.ts`; nunca importe a Avaliação.

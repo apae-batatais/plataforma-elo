@@ -252,3 +252,33 @@ Prestação de contas por termo e seus prazos (roadmap); atualizar o rascunho de
 
 - [ ] Regras 22 a 28 com testes: criação única, rascunho fora do catálogo do Orçamento, concluir só com tudo,
       quem completa, quem lê o termo pelo projeto e meta com mínimo de 5.
+
+## Banco de dados (ADR-042, entrega 5 da proposta #303)
+
+**Exceção registrada:** a Diretoria estendeu a todos os módulos (entregas 4 a 10) a exceção do Núcleo (decisão de
+03/12/2026, repassada pelo DevOps na issue #303): o desenho vem no próprio PR da entrega, o mais perto possível das abas de
+hoje, com resumo em português simples para conferir.
+
+**Princípio:** uma tabela por aba de hoje, mesmas colunas e nomes, no schema `parcerias`. Muda só o tipo (`boolean`, `date`,
+`numeric`) e entram chaves e valores aceitos. Toda tabela tem `id`, `versao`, `ativo`, `criado_em/por`, `atualizado_em/por` e a
+posição de inclusão. O Elo lê, inclui e altera; **não apaga**. Arquivo: `0004_parcerias.sql`. **Nenhum dado pessoal**: não há coluna com `sigilo`.
+
+| Tabela (aba de hoje) | Guarda | Chaves e restrições |
+| --- | --- | --- |
+| `termos` | Termo de parceria (parceiro, vigência, situação) | `tipo` só aceita colaboração, fomento, convênio, acordo de cooperação, outro; `situacao` só em vigor, encerrado, rascunho |
+| `termo_servicos` | Serviços e vagas do termo | `termo_id` → `termos.id` |
+| `termo_fontes` | Fontes de recurso | `termo_id` → `termos.id`; `forma` só global ou per capita; `cronograma` só iguais ou digitado |
+| `termo_fonte_parcelas` | Valor por mês de cada fonte | `fonte_id` → `termo_fontes.id`; `mes` no formato AAAA-MM |
+| `termo_fonte_categorias` | Valor por categoria de cada fonte | `fonte_id` → `termo_fontes.id` |
+| `aportes` | Aditivos, emendas e suplementações | `termo_id` → `termos.id`; `fonte_id` → `termo_fontes.id`; `tipo` com os valores conhecidos |
+| `aporte_parcelas` | Valor por mês de cada aporte | `aporte_id` → `aportes.id`; `mes` AAAA-MM |
+| `termo_equipe` | Equipe por função (sem nomes) | `termo_id` → `termos.id` |
+| `metas` | Metas do termo | `termo_id` → `termos.id`; `fonte_numero` só manual, vínculos ativos, índice de cuidado, reavaliação em dia |
+
+Datas passam a `date`; valores, vagas, pessoas e horas a `numeric` (a aplicação continua lendo como número); `permite_remanejar`, a `boolean`.
+As regras (quem vê, quem altera, cálculos de parcelas, aportes, rascunho vindo de projeto) **não mudaram** e continuam na camada de aplicação, com os mesmos testes.
+
+**Decisões tomadas sozinho** (custo se estiverem erradas):
+1. `numeric` sem casas fixas (e não `numeric(14,2)`), porque o valor per capita e o resultado de contas podem ter mais casas. Custo: se a Diretoria quiser centavos fixos, é migração nova.
+2. `projeto_origem_id` e `servico` continuam texto **sem** chave estrangeira (apontam para outro módulo e para o Núcleo; módulo não liga tabela de outro por chave).
+3. Produção: instituição com banco criado usa Parcerias no Postgres; sem banco criado, segue na planilha, como hoje.
