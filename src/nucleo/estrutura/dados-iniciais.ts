@@ -56,4 +56,10 @@ export const PERMISSOES_INICIAIS: { perfil: string; permissao: string }[] = [
   // Talentos, T2 (cargos, características e perguntas do fit cultural): RH/DP e Diretoria.
   { perfil: 'departamento_pessoal', permissao: 'talentos.cargos.gerenciar' },
   { perfil: 'diretoria', permissao: 'talentos.cargos.gerenciar' },
+  // Talentos, T3 (modelos de etapas, vagas e candidaturas): RH/DP e Diretoria em tudo; coordenação só avança no próprio escopo.
+  ...['modelos_etapas.gerenciar', 'vagas.gerenciar', 'candidaturas.ver_todas', 'candidaturas.avancar'].flatMap((p) => [
+    { perfil: 'departamento_pessoal', permissao: `talentos.${p}` },
+    { perfil: 'diretoria', permissao: `talentos.${p}` },
+  ]),
+  { perfil: 'coordenacao_servico', permissao: 'talentos.candidaturas.avancar' },
 ];

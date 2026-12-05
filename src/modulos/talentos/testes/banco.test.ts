@@ -3,10 +3,13 @@ import { assinarSessao, lerSessao, tipoDaSessao } from '@/nucleo/sessao/token';
 import { abrir } from './apoio';
 import { TABELAS_TALENTOS } from '../dados/tabelas';
 
-const TODAS = ['arquivos_curriculo', 'candidatos', 'caracteristicas', 'caracteristicas_cargo', 'cargos', 'curriculos', 'experiencias', 'formacoes', 'perguntas_fit', 'tokens_candidato'];
+const TODAS = [
+  'arquivos_curriculo', 'candidatos', 'candidaturas', 'candidaturas_aderencia', 'caracteristicas', 'caracteristicas_cargo', 'cargos', 'curriculos', 'etapas_do_modelo',
+  'experiencias', 'formacoes', 'historico_etapa_candidatura', 'modelos_etapas', 'perguntas_fit', 'respostas_fit', 'tokens_candidato', 'vagas',
+];
 
 describe('Talentos no banco', () => {
-  it('as dez tabelas existem no schema "talentos"', async () => {
+  it('as dezessete tabelas existem no schema "talentos"', async () => {
     const { banco } = await abrir();
     const t = await banco.consultar<{ tabela: string }>("SELECT table_name AS tabela FROM information_schema.tables WHERE table_schema = 'talentos'");
     expect(t.map((x) => x.tabela).sort()).toEqual(TODAS);

@@ -76,6 +76,8 @@ export function calcularPode(v: Verificador, todos = false) {
     dpo: v.temPermissao('core.dpo.gerenciar'),
     banco: v.temPermissao('core.banco.conferir'),
     cargosTalentos: v.temPermissao('talentos.cargos.gerenciar'),
+    modelosEtapas: v.temPermissao('talentos.modelos_etapas.gerenciar'),
+    vagasTalentos: v.temPermissao('talentos.vagas.gerenciar') || v.temPermissao('talentos.candidaturas.ver_todas') || v.temPermissaoAlgumEscopo('talentos.candidaturas.avancar'),
     projetos: v.temPermissaoAlgumEscopo('projetos.acessar'),
     decidirProjeto: v.temPermissao('projetos.decidir') || v.temPermissaoAlgumEscopo('projetos.decidir_alcada'),
     gerenciarProjeto: v.temPermissaoAlgumEscopo('projetos.gerenciar'),
@@ -1432,6 +1434,55 @@ export function montarAssuntos(ctx: {
     ),
   });
 
+  if (pode.modelosEtapas) assuntos.push({
+    id: 'talentos-modelos',
+    permissoes: ['talentos.modelos_etapas.gerenciar'],
+    titulo: 'Talentos: modelos de etapas',
+    resumo: 'Como montar a sequência de fases de uma vaga, depois do questionário.',
+    atalhos: [{ rotulo: 'Modelos de etapas', href: '/admin/modelos-etapas' }],
+    conteudo: (
+      <Itens
+        itens={[
+          'Em Administração › Modelos de etapas, dê um nome ao modelo e escolha até 6 etapas, em ordem. Dá para escolher as sugeridas (triagem de currículo, testes, dinâmica em grupo, entrevista com RH, entrevista com o gestor, proposta/admissão) ou escrever o nome que quiser.',
+          'Toda vaga começa pela etapa "Questionário" (as perguntas do fit cultural do cargo). Ela é fixa e não entra no modelo.',
+          'Modelo usado por uma vaga aberta não pode mudar nem ser desativado. Use "Copiar para um modelo novo" e edite a cópia.',
+          'Etapa retirada de um modelo fica guardada; nada é apagado.',
+        ]}
+      />
+    ),
+  });
+
+  if (pode.vagasTalentos) assuntos.push({
+    id: 'talentos-vagas',
+    permissoes: ['talentos.vagas.gerenciar', 'talentos.candidaturas.ver_todas', 'talentos.candidaturas.avancar'],
+    titulo: 'Talentos: vagas e candidatos',
+    resumo: 'Como abrir e encerrar vagas, ver candidatos e mover cada candidatura de etapa.',
+    atalhos: [{ rotulo: 'Vagas e candidatos', href: '/admin/vagas' }],
+    conteudo: (
+      <>
+        <Sub>RH/DP e Diretoria</Sub>
+        <Passos
+          itens={[
+            'Em Administração › Vagas e candidatos, preencha "Abrir vaga": título, cargo (as perguntas do questionário saem dele), modelo de etapas e a área ou o serviço (é a coordenação dele que acompanha os candidatos). Clique em "Abrir vaga".',
+            'Para o banco de talentos, escolha o tipo "Banco de talentos": ele só tem o questionário, sem outras etapas e sem modelo.',
+            '"Ver candidatos" mostra cada pessoa com a fase e a aderência por característica (alta, média ou baixa, nunca um número). Clique no nome para ver o currículo e o histórico.',
+            '"Encerrar vaga" tira a vaga da página do candidato e marca as candidaturas em andamento como encerradas ("Vaga encerrada"). Nada é apagado.',
+          ]}
+        />
+        <Sub>Coordenação da área ou do serviço</Sub>
+        <Itens
+          itens={[
+            'Você vê só as vagas da sua área ou do seu serviço e os candidatos delas. Pode avançar, voltar, aprovar ou encerrar uma candidatura; não abre nem encerra vaga.',
+            'Avançar: dentro do candidato, "Avançar etapa". A candidatura só sai do questionário depois que a pessoa responder. "Voltar etapa" desfaz o passo e fica no histórico.',
+            '"Aprovar" e "Não seguir com a candidatura" encerram a candidatura, pedem confirmação e não podem ser desfeitos. O motivo é opcional e fica no histórico.',
+          ]}
+        />
+        <Sub>Cuidados</Sub>
+        <Itens itens={['Candidato não é funcionário: abrir a lista ou o currículo dele fica registrado na auditoria (só o fato de ter lido, nunca o conteúdo).', 'Duas pessoas movendo a mesma candidatura ao mesmo tempo: só a primeira vale; a outra vê um aviso para conferir e tentar de novo.']} />
+      </>
+    ),
+  });
+
   if (pode.organizacao) assuntos.push({
     id: 'talentos-candidato',
     permissoes: ['core.organizacao.gerenciar'],
@@ -1440,7 +1491,7 @@ export function montarAssuntos(ctx: {
     atalhos: [{ rotulo: 'Página do candidato', href: '/talentos' }],
     conteudo: (
       <>
-        <p>O candidato não usa conta institucional nem aparece no Cadastro Único: tem conta própria, em páginas públicas do Elo (sem o menu de colaborador). Esta etapa não tem telas para RH nem coordenação; elas chegam nas próximas entregas.</p>
+        <p>O candidato não usa conta institucional nem aparece no Cadastro Único: tem conta própria, em páginas públicas do Elo (sem o menu de colaborador). RH e coordenação acompanham as candidaturas em Administração › Vagas e candidatos.</p>
         <Sub>O que o candidato faz</Sub>
         <Passos
           itens={[
@@ -1448,6 +1499,8 @@ export function montarAssuntos(ctx: {
             'Recebe um e-mail com o link de confirmação (vale por 48 horas), abre o link e clica em "Confirmar meu e-mail". Sem confirmar, a conta não entra. Se o link vencer, "Reenviar confirmação" na tela Entrar manda outro.',
             'Em Entrar, usa e-mail e senha. Esqueceu a senha? "Esqueci minha senha" envia um link, válido por 2 horas, para criar outra.',
             'Em Meu currículo, preenche dados pessoais, formação acadêmica e experiência profissional e clica em "Salvar currículo". Para adicionar mais uma formação ou experiência, salve: aparece uma nova linha em branco. Para retirar, marque "Retirar" e salve.',
+            'Em Vagas, vê as vagas abertas (e o banco de talentos, se a instituição abriu um) e clica em "Candidatar-se". Em seguida responde o questionário de fit cultural: de 1 a 5, o quanto concorda com cada frase. As respostas não mudam depois de enviadas.',
+            'Em Minhas candidaturas, acompanha a fase de cada uma. O candidato não vê a própria aderência nem o nível que o cargo espera.',
           ]}
         />
         <Sub>Cuidados com os dados</Sub>

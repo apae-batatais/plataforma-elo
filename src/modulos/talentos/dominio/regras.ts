@@ -122,3 +122,24 @@ export function conferirCurriculo(c: { formacoes: FormacaoEntrada[]; experiencia
   });
   return erros;
 }
+
+// ---------------------------------------------------------------- T3: vagas, etapas e candidaturas
+
+/** Catálogo-base de etapas (decisão 6 da Diretoria). O RH também pode usar nome livre. */
+export const CATALOGO_DE_ETAPAS = ['Triagem de currículo', 'Testes', 'Dinâmica em grupo', 'Entrevista com RH', 'Entrevista com o gestor', 'Proposta/admissão'] as const;
+/** Etapa fixa de toda vaga, sempre a primeira e fora do modelo (regra 17). */
+export const ETAPA_QUESTIONARIO = { ordem: 0, nome: 'Questionário' } as const;
+export const MAXIMO_DE_ETAPAS = 6;
+
+export const TIPOS_DE_VAGA = ['vaga', 'banco_talentos'] as const;
+export const SITUACOES_DA_VAGA = ['aberta', 'encerrada'] as const;
+export const SITUACOES_DA_CANDIDATURA = ['em_andamento', 'aprovado', 'reprovado', 'desistiu'] as const;
+export type SituacaoDaCandidatura = (typeof SITUACOES_DA_CANDIDATURA)[number];
+
+export const ROTULO_SITUACAO_CANDIDATURA: Record<SituacaoDaCandidatura, string> = {
+  em_andamento: 'Em andamento',
+  aprovado: 'Aprovado',
+  reprovado: 'Não seguiu no processo',
+  desistiu: 'Encerrada',
+};
+export const MOTIVO_VAGA_ENCERRADA = 'Vaga encerrada';

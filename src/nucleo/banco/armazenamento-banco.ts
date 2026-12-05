@@ -83,6 +83,17 @@ const TIPOS: Record<string, Tipo> = {
   // Talentos, T2 (cargos e perguntas do fit cultural)
   'caracteristicas_cargo.nivel_esperado': 'inteiro',
   'perguntas_fit.escala_max': 'inteiro',
+  // Talentos, T3 (vagas, candidaturas e respostas)
+  'etapas_do_modelo.posicao': 'inteiro',
+  'vagas.publicada_em': 'instante',
+  'vagas.encerrada_em': 'instante',
+  'candidaturas.etapa_ordem': 'inteiro',
+  'historico_etapa_candidatura.etapa_ordem': 'inteiro',
+  'historico_etapa_candidatura.entrou_em': 'instante',
+  'historico_etapa_candidatura.saiu_em': 'instante',
+  'respostas_fit.resposta': 'inteiro',
+  'respostas_fit.respondido_em': 'instante',
+  'candidaturas_aderencia.calculada_em': 'instante',
   // Parcerias (entrega 5)
   'termos.inicio': 'data',
   'termos.fim': 'data',

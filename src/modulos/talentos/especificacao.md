@@ -539,3 +539,14 @@ Cada entrega se confere sozinha na prévia, com dados fictícios.
   instituição só usa o Talentos depois da entrega 3 da #303 estar em uso.
 - **T1 só depois da entrega 4 da #303.** Custo: o Talentos espera; a alternativa seria criar um
   segundo jeito de migrar, que depois teria de ser desfeito.
+
+## Registro da construção da T3 (#299)
+
+Decisões tomadas durante a construção, onde a especificação deixava margem (a Diretoria pode rever):
+
+- **Banco de talentos = vaga do tipo `banco_talentos`, aberta pelo RH**, com cargo (é dele que saem as perguntas e a aderência) e sem modelo. A página de vagas mostra "Nenhum banco de talentos aberto agora" quando não há. Custo se estiver errado: se a Diretoria quiser o banco sempre aberto sem ação do RH, a aplicação passa a criar a vaga do banco na primeira candidatura (mudança pequena).
+- **Máximo de 6 etapas é regra, não só aviso** (o banco já recusa `posicao` fora de 1 a 6; a aplicação mostra a mensagem).
+- **Posição de etapa única só entre as ativas** (índice parcial): a etapa retirada fica guardada e libera a posição.
+- **"Aprovar" e "Não seguir com a candidatura"** encerram a candidatura (`aprovado` / `reprovado`); só depois do questionário. Candidatura ao banco de talentos não tem fases.
+- **Coordenador** só avança dentro da própria área ou serviço; "ver todas" sem "avançar" só lê.
+- **E-mail do candidato** só aparece para quem tem `ver_todas` (RH e Diretoria); a coordenação vê o nome e o currículo.
