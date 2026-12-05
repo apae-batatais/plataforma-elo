@@ -3,7 +3,7 @@
 Leia antes `especificacao.md` desta pasta e o `CLAUDE.md` da raiz.
 
 - Escopo: altere apenas `src/modulos/comunicacao/` e as rotas `src/app/(elo)/comunicacao/`.
-- Armazenamento: abas em `dados/tabelas.ts`, na planilha `comunicacao`. Não leia nem grave
+- Armazenamento: tabelas declaradas em `dados/tabelas.ts` (schema `comunicacao` do banco, migração `src/nucleo/banco/migracoes/0008_comunicacao.sql`; ADR-042). Mudança de coluna = migração nova, nunca editar a aplicada; "Preparar estrutura" não vale mais para este app. Não leia nem grave
   abas de outros módulos; se precisar de dado de outro módulo, siga a ADR-013.
 - Pastas: `dominio/` regras puras; `aplicacao/` casos de uso (sempre com `Autorizador`,
   histórico e `registrarAuditoria`); `dados/`; `telas/`; `testes/`.

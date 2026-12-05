@@ -235,7 +235,7 @@ describe('rotina: publicar na hora marcada', () => {
     await agendar(id);
     const ped = await pedidoDe(id);
     for (let i = 0; i < 50; i += 1) {
-      await inserir(p, PublicacoesComunicacao, { pedido_id: `antigo-${i}`, tipo: 'post', prevista_para: AGORA.toISOString(), situacao: 'publicada', tentativas: 1, publicada_em: new Date(APOS_HORA.getTime() - 60 * MIN).toISOString() }, { email: 'teste' });
+      await inserir(p, PublicacoesComunicacao, { pedido_id: id, tipo: 'post', prevista_para: AGORA.toISOString(), situacao: 'publicada', tentativas: 1, publicada_em: new Date(APOS_HORA.getTime() - 60 * MIN).toISOString() }, { email: 'teste' });
     }
     expect(ped.situacao).toBe('agendado');
     expect(await rodarPublicacoes(p, ctx(), APOS_HORA)).toEqual({ adiadas: 1 });
