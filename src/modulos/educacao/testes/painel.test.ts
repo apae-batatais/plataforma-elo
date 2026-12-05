@@ -4,7 +4,7 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Autorizador, ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { ArmazenamentoMemoria } from '@/nucleo/armazenamento/memoria';
+import { armazenamentoEducacaoNoBanco } from './apoio-banco';
 import { inserir, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
 import { popularDadosFicticios } from '@/nucleo/estrutura/dados-ficticios';
 import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
@@ -51,7 +51,7 @@ describe('painel de Educação', () => {
   };
 
   beforeEach(async () => {
-    p = { armazenamento: new ArmazenamentoMemoria(['nucleo', 'auditoria', 'avaliacao_educacao']), idDe: (c) => c };
+    p = { armazenamento: await armazenamentoEducacaoNoBanco(), idDe: (c) => c };
     const permissoes = Object.entries(manifesto.permissoesPorPerfil).flatMap(([perfil, l]) => l.map((permissao) => ({ perfil, permissao })));
     await prepararEstrutura(p, { tabelas: [...TABELAS_EDUCACAO] as never, perfis: manifesto.perfis, permissoes });
     await popularDadosFicticios(p);

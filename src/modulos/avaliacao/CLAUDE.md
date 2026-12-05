@@ -3,6 +3,7 @@
 Leia antes `especificacao.md` desta pasta e o `CLAUDE.md` da raiz.
 
 - Escopo: altere apenas `src/modulos/avaliacao/` e as rotas `src/app/(elo)/avaliacao/`.
+- Banco (ADR-042, entrega 10): as 5 abas viram tabelas no schema `avaliacao_assistencia`, migração `0012_avaliacao_educacao_saude.sql`; testes rodam sobre PGlite (`testes/apoio-banco.ts`). Aba nova: declare com `definirTabela` **e** acrescente a tabela numa migração nova; tipos novos (data, inteiro) em `TIPOS` de `armazenamento-banco.ts`, com a chave `avaliacao_assistencia.<tabela>.<coluna>`.
 - Armazenamento: aba `Avaliacoes` em `dados/tabelas.ts`, na planilha própria
   `avaliacao_assistencia` (dados sensíveis separados — ADR-011). Do Núcleo, só lê
   `Servicos` e `Areas` (nomes do cadastro).

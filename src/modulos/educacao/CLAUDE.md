@@ -3,6 +3,7 @@
 Leia antes `especificacao.md` desta pasta, a ADR-029 e o `CLAUDE.md` da raiz.
 
 - Escopo: altere apenas `src/modulos/educacao/` e as rotas `src/app/(elo)/educacao/`.
+- Banco (ADR-042, entrega 10): as 3 abas viram tabelas no schema `avaliacao_educacao`, migração `0012_avaliacao_educacao_saude.sql`; testes rodam sobre PGlite (`testes/apoio-banco.ts`). Aba nova: declare com `definirTabela` **e** acrescente a tabela numa migração nova; tipos novos (data, inteiro) em `TIPOS` de `armazenamento-banco.ts`, com a chave `avaliacao_educacao.<tabela>.<coluna>`.
 - Armazenamento: abas `Instrumentos`, `Aplicacoes` e `Respostas` em `dados/tabelas.ts`, na planilha própria
   `avaliacao_educacao` (dados sensíveis separados — ADR-011). Do Núcleo, só lê serviços, pessoas e vínculos.
 - O cálculo (total, faixa, principal barreira) vem do motor `src/capacidades/motor-avaliacao`; **não** o altere

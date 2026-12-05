@@ -233,3 +233,27 @@ Texto completo em `docs/especificacao-plataforma.md` (seção "Família Avaliaç
 Neste app: o nome passa a ser **Assistência Social** em toda tela (id, rota `/avaliacao`, permissões e planilha não mudam); o
 formulário de aplicação ganha a seção "Quem e quando" no leiaute da Saúde, com o nome da pessoa só na busca e as iniciais depois
 de escolhida; `/avaliacao/nova` só ganha o título e a grade no bloco de identificação. A tela Instrumentos não muda.
+
+
+## Banco de dados (ADR-042, entrega 10 da proposta #303)
+
+**Exceção registrada:** vale a exceção da Diretoria (03/12/2026, issue #303): o desenho vem no próprio PR da entrega, o mais perto
+possível das abas de hoje.
+
+**Princípio:** uma tabela por aba de hoje (5), mesmas colunas e nomes, no schema `avaliacao_assistencia` (a planilha própria de hoje, que já
+separava os dados sensíveis de atendidos das demais). Tabelas: `avaliacoes`, `instrumentos`, `aplicacoes`, `respostas`, `ligacoes_pessoa`. Muda só o tipo (`date`, `integer`) e entram chaves e valores
+aceitos. Toda tabela tem `id`, `versao`, `ativo`, `criado_em/por`, `atualizado_em/por` e a posição de inclusão. O Elo lê, inclui e altera;
+**não apaga** (o papel da aplicação não tem DELETE). Arquivo: `0012_avaliacao_educacao_saude.sql` (os três módulos na mesma migração).
+
+**Dados pessoais e sensíveis** marcados no próprio banco: Iniciais, nascimento, sexo, prontuário, cuidador, profissional e registro (`sigilo: pessoal`); situação social, grau, barreiras, observações, evolução, justificativa e respostas (`sigilo: sensivel`).
+
+**Valores aceitos conferidos pelo banco:** situação da aplicação (`aberta`/`fechada`) e demais listas fechadas da aba. **Chaves
+estrangeiras** só dentro do schema: resposta → aplicação, aplicação que corrige → aplicação, ligação → avaliação. Sem chave para `pessoa_id` e `servico` (apontam para o Núcleo, conferidos pela aplicação).
+
+As regras (quem vê, quem altera, fechar e corrigir, cálculo na leitura) **não mudaram** e continuam na camada de aplicação, com os
+mesmos testes, agora sobre o banco (PGlite).
+
+**Decisões tomadas sozinho** (custo se estiverem erradas):
+1. Um schema por planilha de hoje. Custo: juntar ou separar depois exige migração.
+2. Sem unicidade nova (instrumento por código e versão): a aplicação já confere. Custo: duplicata passaria se a regra falhar.
+3. Produção: instituição com banco criado usa o módulo no Postgres; sem banco criado, segue na planilha, como hoje.
