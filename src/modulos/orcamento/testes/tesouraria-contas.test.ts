@@ -3,14 +3,14 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Autorizador, ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { ArmazenamentoMemoria } from '@/nucleo/armazenamento/memoria';
+import { armazenamentoOrcamentoNoBanco } from './apoio-banco';
 import { ErroConflito, lerTabela, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
 import { popularDadosFicticios } from '@/nucleo/estrutura/dados-ficticios';
 import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
 import { Atribuicoes, PerfilPermissoes, RegistrosAuditoria, Servicos, Usuarios } from '@/nucleo/estrutura/tabelas';
 import { excluirFonte, listarCadastros, salvarFonte } from '../aplicacao/previsao';
 import { ErroTesouraria, excluirConta, listarContas, reativarConta, salvarConta } from '../aplicacao/tesouraria';
-import { Contas, MudancasClasse, PLANILHA_EXECUCAO, TABELAS_ORCAMENTO } from '../dados/tabelas';
+import { Contas, MudancasClasse, TABELAS_ORCAMENTO } from '../dados/tabelas';
 import { mesAnterior, mesAtualBrasilia, type DadosConta } from '../dominio/tesouraria';
 import { manifesto } from '../manifesto';
 
@@ -27,7 +27,7 @@ const conta = (extra: Partial<DadosConta> = {}): DadosConta => ({
 });
 
 beforeEach(async () => {
-  p = { armazenamento: new ArmazenamentoMemoria(['nucleo', 'auditoria', 'orcamento', 'orcamento_folha', PLANILHA_EXECUCAO]), idDe: (c) => c };
+  p = { armazenamento: await armazenamentoOrcamentoNoBanco(), idDe: (c) => c };
   await prepararEstrutura(p, {
     tabelas: [...TABELAS_ORCAMENTO] as never,
     perfis: manifesto.perfis,

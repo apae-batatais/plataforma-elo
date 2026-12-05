@@ -1,7 +1,7 @@
 /** Passivo trabalhista (P2): quem vê, quem altera e auditoria. Só dados fictícios. */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Autorizador, ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { ArmazenamentoMemoria } from '@/nucleo/armazenamento/memoria';
+import { armazenamentoOrcamentoNoBanco } from './apoio-banco';
 import { lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
 import { popularDadosFicticios } from '@/nucleo/estrutura/dados-ficticios';
 import { prepararEstrutura, type EstruturaDosModulos } from '@/nucleo/estrutura/preparar';
@@ -26,7 +26,7 @@ const financeiro = () => como('financeiro@exemplo.local');
 const dp = () => como('dp@exemplo.local');
 
 beforeEach(async () => {
-  p = { armazenamento: new ArmazenamentoMemoria(['nucleo', 'auditoria', 'orcamento', 'orcamento_folha', 'orcamento_execucao']), idDe: (c) => c };
+  p = { armazenamento: await armazenamentoOrcamentoNoBanco(), idDe: (c) => c };
   await prepararEstrutura(p, ESTRUTURA);
   await popularDadosFicticios(p);
   await popularFolhaFicticia(p);

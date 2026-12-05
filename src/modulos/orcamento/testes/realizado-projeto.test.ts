@@ -4,14 +4,14 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Autorizador } from '@/nucleo/acesso/autorizador';
-import { ArmazenamentoMemoria } from '@/nucleo/armazenamento/memoria';
+import { armazenamentoOrcamentoNoBanco } from './apoio-banco';
 import { inserirRegistros, lerTabela, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
 import { popularDadosFicticios } from '@/nucleo/estrutura/dados-ficticios';
 import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
 import { Atribuicoes, PerfilPermissoes, RegistrosAuditoria, Servicos, Usuarios } from '@/nucleo/estrutura/tabelas';
 import { resultadoDoProjeto } from '../aplicacao/projeto-resultado';
 import { ErroRealizado, lerGradeDoMes, salvarRealizadoDoMes, type EntradaLinha } from '../aplicacao/realizado';
-import { Fontes, GruposGasto, PLANILHA_EXECUCAO, Realizado, TABELAS_ORCAMENTO } from '../dados/tabelas';
+import { Fontes, GruposGasto, Realizado, TABELAS_ORCAMENTO } from '../dados/tabelas';
 import { mesAnterior, mesAtualBrasilia } from '../dominio/tesouraria';
 import { manifesto } from '../manifesto';
 
@@ -30,7 +30,7 @@ async function como(email: string) {
 const fin = () => como('financeiro@exemplo.local');
 
 beforeEach(async () => {
-  p = { armazenamento: new ArmazenamentoMemoria(['nucleo', 'auditoria', 'orcamento', 'orcamento_folha', PLANILHA_EXECUCAO]), idDe: (c) => c };
+  p = { armazenamento: await armazenamentoOrcamentoNoBanco(), idDe: (c) => c };
   await prepararEstrutura(p, {
     tabelas: [...TABELAS_ORCAMENTO] as never,
     perfis: manifesto.perfis,

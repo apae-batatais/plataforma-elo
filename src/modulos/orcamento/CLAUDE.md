@@ -3,6 +3,7 @@
 Leia antes `especificacao.md` desta pasta e o `CLAUDE.md` da raiz.
 
 - Escopo: altere apenas `src/modulos/orcamento/` e as rotas `src/app/orcamento/`.
+- Banco (ADR-042, entrega 9): as 40 abas viram tabelas em três schemas (`orcamento`, `orcamento_folha`, `orcamento_execucao`), migração `0011_orcamento.sql`; testes rodam sobre PGlite (`testes/apoio-banco.ts`). Aba nova: declare com `definirTabela` **e** acrescente a tabela numa migração nova.
 - Armazenamento: as abas do módulo são declaradas com `definirTabela` em
   `dados/tabelas.ts`, nas planilhas `orcamento`, `orcamento_folha` e `orcamento_execucao` do catálogo `PLANILHAS`. Não leia
   nem grave abas de outros módulos; use os casos de uso do Núcleo.

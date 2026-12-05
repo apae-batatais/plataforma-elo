@@ -4,7 +4,7 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Autorizador, ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { ArmazenamentoMemoria } from '@/nucleo/armazenamento/memoria';
+import { armazenamentoOrcamentoNoBanco } from './apoio-banco';
 import { ErroConflito, lerTabela, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
 import { popularDadosFicticios } from '@/nucleo/estrutura/dados-ficticios';
 import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
@@ -13,7 +13,7 @@ import { listarCadastros, salvarFonte, salvarGrupo } from '../aplicacao/previsao
 import { listarContas, salvarConta } from '../aplicacao/tesouraria';
 import { SEM_CATALOGO, type CatalogoParcerias, type FonteDoCatalogo, type TermoDoCatalogo } from '../aplicacao/catalogo-parcerias';
 import { ErroFonteTermo, listarFontesDosTermos, salvarLigacao, salvarOrigensDoPlano } from '../aplicacao/fontes-termo';
-import { CategoriasPlanoOrigens, FontesTermo, PLANILHA_EXECUCAO, TABELAS_ORCAMENTO } from '../dados/tabelas';
+import { CategoriasPlanoOrigens, FontesTermo, TABELAS_ORCAMENTO } from '../dados/tabelas';
 import { contasRepetidas, diferencaDeOrigens, origensValidas, situacaoDaLigacao } from '../dominio/fontes-termo';
 import { manifesto } from '../manifesto';
 
@@ -42,7 +42,7 @@ const CATALOGO: CatalogoParcerias = async () => [
 ];
 
 beforeEach(async () => {
-  p = { armazenamento: new ArmazenamentoMemoria(['nucleo', 'auditoria', 'orcamento', 'orcamento_folha', PLANILHA_EXECUCAO]), idDe: (c) => c };
+  p = { armazenamento: await armazenamentoOrcamentoNoBanco(), idDe: (c) => c };
   await prepararEstrutura(p, {
     tabelas: [...TABELAS_ORCAMENTO] as never,
     perfis: manifesto.perfis,
