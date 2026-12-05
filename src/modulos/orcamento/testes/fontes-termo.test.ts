@@ -13,7 +13,7 @@ import { listarCadastros, salvarFonte, salvarGrupo } from '../aplicacao/previsao
 import { listarContas, salvarConta } from '../aplicacao/tesouraria';
 import { SEM_CATALOGO, type CatalogoParcerias, type FonteDoCatalogo, type TermoDoCatalogo } from '../aplicacao/catalogo-parcerias';
 import { ErroFonteTermo, listarFontesDosTermos, salvarLigacao, salvarOrigensDoPlano } from '../aplicacao/fontes-termo';
-import { CategoriasPlanoOrigens, FontesTermo, PLANILHA_EXECUCAO, TABELAS_ORCAMENTO } from '../dados/tabelas';
+import { CategoriasPlanoOrigens, FontesTermo, TABELAS_ORCAMENTO } from '../dados/tabelas';
 import { contasRepetidas, diferencaDeOrigens, origensValidas, situacaoDaLigacao } from '../dominio/fontes-termo';
 import { manifesto } from '../manifesto';
 

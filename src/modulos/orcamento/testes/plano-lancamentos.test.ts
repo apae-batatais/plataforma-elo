@@ -14,7 +14,7 @@ import { listarCadastrosDoPlano, salvarAreaPlano, salvarItemContabil, salvarPlan
 import { opcoesDoPlano } from '../aplicacao/plano-lancamento';
 import { abrirExercicio, lerPrevisao, salvarDespesa, type DadosDespesa } from '../aplicacao/previsao';
 import { lerGradeDoMes, salvarRealizadoDoMes, type EntradaLinha } from '../aplicacao/realizado';
-import { Despesas, Fontes, GruposGasto, ItensContabeis, PLANILHA_EXECUCAO, Realizado, TABELAS_ORCAMENTO } from '../dados/tabelas';
+import { Despesas, Fontes, GruposGasto, ItensContabeis, Realizado, TABELAS_ORCAMENTO } from '../dados/tabelas';
 import { avisoDoPlano, itensParaEscolher, versaoParaLancar, type LinhaGravada } from '../dominio/plano-contas';
 import { mesAnterior, mesAtualBrasilia } from '../dominio/tesouraria';
 import { manifesto } from '../manifesto';

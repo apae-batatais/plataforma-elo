@@ -10,7 +10,7 @@ import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
 import { Atribuicoes, PerfilPermissoes, RegistrosAuditoria, Servicos, Usuarios } from '@/nucleo/estrutura/tabelas';
 import { excluirFonte, listarCadastros, salvarFonte } from '../aplicacao/previsao';
 import { ErroTesouraria, excluirConta, listarContas, reativarConta, salvarConta } from '../aplicacao/tesouraria';
-import { Contas, MudancasClasse, PLANILHA_EXECUCAO, TABELAS_ORCAMENTO } from '../dados/tabelas';
+import { Contas, MudancasClasse, TABELAS_ORCAMENTO } from '../dados/tabelas';
 import { mesAnterior, mesAtualBrasilia, type DadosConta } from '../dominio/tesouraria';
 import { manifesto } from '../manifesto';
 

@@ -8,7 +8,7 @@ import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
 import { Atribuicoes, PerfilPermissoes, Servicos, Usuarios } from '@/nucleo/estrutura/tabelas';
 import { lerPainelExecucao, lerRecursosLivres } from '../aplicacao/execucao';
 import { ErroRealizado, salvarRealizadoDoMes } from '../aplicacao/realizado';
-import { Despesas, Exercicios, Fontes, GruposGasto, PLANILHA_EXECUCAO, Realizado, TABELAS_ORCAMENTO } from '../dados/tabelas';
+import { Despesas, Exercicios, Fontes, GruposGasto, Realizado, TABELAS_ORCAMENTO } from '../dados/tabelas';
 import { manifesto } from '../manifesto';
 
 let p: Planilhas;

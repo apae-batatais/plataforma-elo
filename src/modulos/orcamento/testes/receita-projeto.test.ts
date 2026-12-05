@@ -10,7 +10,7 @@ import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
 import { Atribuicoes, PerfilPermissoes, RegistrosAuditoria, Servicos, Usuarios } from '@/nucleo/estrutura/tabelas';
 import { cancelarItem, abrirExercicio, salvarReceita } from '../aplicacao/previsao';
 import { encerrarReceitaDoProjeto, fontesParaEvento, registrarReceitaDoProjeto } from '../aplicacao/receita-projeto';
-import { Fontes, PLANILHA_EXECUCAO, Receitas, TABELAS_ORCAMENTO } from '../dados/tabelas';
+import { Fontes, Receitas, TABELAS_ORCAMENTO } from '../dados/tabelas';
 import { manifesto } from '../manifesto';
 
 let p: Planilhas;

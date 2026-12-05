@@ -18,7 +18,7 @@ import {
   salvarSaldosDoMes,
   tirarAjuste,
 } from '../aplicacao/tesouraria';
-import { PLANILHA_EXECUCAO, Saldos, TABELAS_ORCAMENTO } from '../dados/tabelas';
+import { Saldos, TABELAS_ORCAMENTO } from '../dados/tabelas';
 import { mesAnterior, mesAtualBrasilia, type DadosConta } from '../dominio/tesouraria';
 import { manifesto } from '../manifesto';
 

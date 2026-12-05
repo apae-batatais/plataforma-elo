@@ -11,7 +11,7 @@ import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
 import { Atribuicoes, PerfilPermissoes, RegistrosAuditoria, Servicos, Usuarios } from '@/nucleo/estrutura/tabelas';
 import { resultadoDoProjeto } from '../aplicacao/projeto-resultado';
 import { ErroRealizado, lerGradeDoMes, salvarRealizadoDoMes, type EntradaLinha } from '../aplicacao/realizado';
-import { Fontes, GruposGasto, PLANILHA_EXECUCAO, Realizado, TABELAS_ORCAMENTO } from '../dados/tabelas';
+import { Fontes, GruposGasto, Realizado, TABELAS_ORCAMENTO } from '../dados/tabelas';
 import { mesAnterior, mesAtualBrasilia } from '../dominio/tesouraria';
 import { manifesto } from '../manifesto';
 

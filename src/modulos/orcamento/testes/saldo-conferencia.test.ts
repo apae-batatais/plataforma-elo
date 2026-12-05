@@ -10,7 +10,7 @@ import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
 import { Atribuicoes, PerfilPermissoes, Servicos, Usuarios } from '@/nucleo/estrutura/tabelas';
 import { saldoParaConferencia } from '../aplicacao/ligacao';
 import { salvarRealizadoDoMes, type EntradaLinha } from '../aplicacao/realizado';
-import { Despesas, Exercicios, Fontes, GruposGasto, PLANILHA_EXECUCAO, TABELAS_ORCAMENTO } from '../dados/tabelas';
+import { Despesas, Exercicios, Fontes, GruposGasto, TABELAS_ORCAMENTO } from '../dados/tabelas';
 import { mesAnterior, mesAtualBrasilia } from '../dominio/tesouraria';
 import { manifesto } from '../manifesto';
 
