@@ -568,3 +568,41 @@ da #228 (ficha própria por tipo): construir depois dela.
 - [ ] Pedido comum pede centros de custo (somando 100%); marcado como uso externo pede a
       organização ou pessoa em vez disso, sem centro de custo.
 - [ ] `npm run verificar` e `npm run build` verdes.
+
+## Banco de dados (ADR-042, entrega 6 da proposta #303)
+
+**Exceção registrada:** a Diretoria estendeu a todos os módulos (entregas 4 a 10) a exceção do Núcleo (decisão de
+03/12/2026, repassada pelo DevOps na issue #303): o desenho vem no próprio PR da entrega, o mais perto possível das abas de
+hoje, com resumo em português simples para conferir.
+
+**Princípio:** uma tabela por aba de hoje, mesmas colunas e nomes, no schema `requisicoes`. Muda só o tipo (`date`,
+`timestamptz`, `numeric`, `jsonb`) e entram chaves e valores aceitos. Toda tabela tem `id`, `versao`, `ativo`, `criado_em/por`,
+`atualizado_em/por` e a posição de inclusão (em `itens`, que já tem `ordem`, ela se chama `ordem_inclusao`). O Elo lê, inclui e
+altera; **não apaga**. Arquivo: `0006_requisicoes.sql`.
+
+| Tabela (aba de hoje) | Guarda | Chaves e restrições | Sigiloso |
+| --- | --- | --- | --- |
+| `tipos` | Tipos de requisição, setor que atende e prazos | `categoria` só material ou serviço; `formulario` só as fichas conhecidas | — |
+| `catalogo_itens` | Itens que cada tipo aceita | `tipo_id` → `tipos.id` | — |
+| `requisicoes` | A requisição (ficha, etapas, datas) | `numero` não repete; `tipo_id` → `tipos.id`; `situacao` e `aprovacao` só os valores conhecidos; `detalhes` em `jsonb` | `requisitante`, `requisitante_nome` (pessoal) |
+| `centros` | Centros de custo e percentual | `requisicao_id` → `requisicoes.id` | — |
+| `itens` | Itens pedidos e quanto foi atendido | `requisicao_id` → `requisicoes.id`; `catalogo_id` → `catalogo_itens.id` | — |
+| `eventos` (aba Historico) | Cada mudança de etapa; só inclusão, sem colunas de controle | `requisicao_id` → `requisicoes.id`; o papel da aplicação nem altera nem apaga | `usuario` (pessoal) |
+| `parametros` | Expediente usado no prazo | `chave` não repete | — |
+| `anexos` | Referência à foto ou vídeo (o arquivo fica no Drive) | `requisicao_id` → `requisicoes.id`; `tipo` só foto ou vídeo | `arquivo_id` (sensível), `nome` (pessoal) |
+| `espacos` e `espaco_indisponibilidades` | Espaços reserváveis e períodos fechados | `espaco_id` → `espacos.id` | — |
+| `feriados` | Aba antiga de feriados (só leitura, para copiar ao Núcleo) | — | — |
+| `veiculos` e `veiculo_manutencoes` | Veículos e manutenção preventiva | `veiculo_id` → `veiculos.id` | `feita_por` (pessoal) |
+| `veiculo_usos` | Fechamento do pedido de veículo (resultado e km) | `requisicao_id` → `requisicoes.id`; `resultado` só sem problema ou com problema | `registrado_por` (pessoal) |
+| `resumos_enviados` | Dia em que o resumo por e-mail já saiu | `dia` não repete | — |
+
+Datas passam a `date`; momentos das etapas, do histórico e do fechamento a `timestamptz` (a aplicação continua lendo o texto
+ISO); valores, prazos, quantidades e quilometragem a `numeric` (lidos como número). As regras (quem vê, quem decide, prazos,
+conflito de horário, fechamento) **não mudaram** e continuam na camada de aplicação, com os mesmos testes, agora sobre o banco.
+
+**Decisões tomadas sozinho** (custo se estiverem erradas):
+1. `numeric` sem casas fixas, porque quantidades pedidas podem ter casas. Custo: se a Diretoria quiser casas fixas, é migração nova.
+2. `tipo_id`, `catalogo_id`, `requisicao_id` e `espaco_id` ganham chave estrangeira (são do próprio módulo); `area`, `servico`, `projeto_id` e
+   `atividade_id` continuam texto **sem** chave (apontam para o Núcleo ou outro módulo, e módulo não liga tabela de outro por chave).
+3. `numero` da requisição e `chave` de parâmetro passam a ser únicos (a regra já valia na aplicação). Custo: se uma regra futura precisar repetir, migração nova.
+4. Produção: instituição com banco criado usa Requisições no Postgres; sem banco criado, segue na planilha, como hoje.
