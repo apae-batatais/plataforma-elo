@@ -1085,3 +1085,35 @@ recálculo automático nos cinco pontos da regra 5.
       etiqueta "Gerada por rateio"; mudar a base de um serviço participante e ver o recálculo
       automático; excluir o lançamento e confirmar que as despesas geradas somem (encerradas).
 - [ ] `npm run verificar` e `npm run build` verdes.
+
+
+## Banco de dados (ADR-042, entrega 9 da proposta #303)
+
+**Exceção registrada:** vale a exceção da Diretoria (03/12/2026, issue #303) para os módulos: o desenho vem no próprio PR da entrega,
+o mais perto possível das abas de hoje, com resumo em português simples.
+
+**Princípio:** uma tabela por aba de hoje (40), mesmas colunas e nomes, em **três schemas, um por planilha de hoje**. Muda só o tipo
+(`date`, `timestamptz`, `numeric`, `integer`) e entram chaves e valores aceitos. Toda tabela tem `id`, `versao`, `ativo`,
+`criado_em/por`, `atualizado_em/por` e a posição de inclusão. O Elo lê, inclui e altera; **não apaga**. Arquivo: `0011_orcamento.sql`.
+
+| Schema | Tabelas (aba de hoje) | Sigiloso |
+| --- | --- | --- |
+| `orcamento_folha` | `funcionarios` (Funcionarios), `valores`, `lotacoes`, `calendario_pagamento`, `ferias_tiradas`, `saldo_fgts`, `parametros`, `cedidos`, `valores_cedidos`, `lotacao_cedidos` | Nome do funcionário, mês de férias, todos os componentes de salário e reajuste, férias tiradas, saldo do FGTS, nome e valor dos cedidos (`sigilo: pessoal`). Schema à parte para poder restringir a folha |
+| `orcamento` | `grupos_gasto`, `fontes`, `exercicios`, `despesas`, `lancamentos_rateio`, `receitas`, `itens_importados`, `fontes_folha`, `centros_custo`, `limites_sustentabilidade`, `ajustes`, `regras_rateio`, `regras_rateio_participantes`, `bases_rateio`, `bases_rateio_valores`, `fontes_termo`, `categorias_plano_origens`, `cedentes`, `areas_plano`, `itens_contabeis`, `plano_contas` | — (sem dado pessoal) |
+| `orcamento_execucao` | `contas`, `saldos`, `ajustes_conciliacao`, `mudancas_classe`, `politica_reserva`, `usos_reserva`, `realizado`, `historico`, `historico_anos` | — (sem dado pessoal) |
+
+**Valores aceitos conferidos pelo banco:** natureza e uso da fonte, situação do exercício, distribuição, categoria, prioridade, cotação e
+situação da despesa, captação da receita, tipo de conta e classe, natureza do realizado, tipos de cedente, situações da reserva e dos
+ajustes. **Meses no formato AAAA-MM** (saldos, realizado, reserva) continuam texto, com conferência do formato. **Chaves estrangeiras**
+só dentro do mesmo schema e onde o vínculo é do próprio módulo: posto → valores, lotações, férias tiradas e FGTS; cedido → valores e
+lotação; conta → saldos, ajustes e mudanças de classe; regra → participantes; base → valores da base; grupo → itens contábeis.
+
+As regras (folha, rateio, tesouraria, reserva, plano de contas, quem vê e quem altera) **não mudaram** e continuam na camada de
+aplicação, com os mesmos testes, agora sobre o banco.
+
+**Decisões tomadas sozinho** (custo se estiverem erradas):
+1. Três schemas, como as três planilhas de hoje. Custo: juntar ou separar depois exige migração.
+2. `numeric` sem casas fixas; `ano`, `mes` (calendário e ajustes) e `mes_ferias` como inteiro. Custo: migração nova.
+3. Sem chave estrangeira entre schemas nem para `servico`, `fonte_id`, `grupo_id` de despesas, `projeto_id`, `termo` (apontam para o Núcleo, outros módulos ou cadastros que a aplicação já confere). Custo: dado solto se a aplicação falhar; migração para endurecer.
+4. Sem unicidade nova (nomes de grupo, fonte, chave de parâmetro): a aplicação já confere. Custo: duplicata passaria se a regra falhar.
+5. Produção: instituição com banco criado usa o Orçamento no Postgres; sem banco criado, segue na planilha, como hoje.
