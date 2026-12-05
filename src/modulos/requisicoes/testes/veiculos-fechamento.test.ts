@@ -4,7 +4,7 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Autorizador, ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { ArmazenamentoMemoria } from '@/nucleo/armazenamento/memoria';
+import { armazenamentoNoBanco } from './apoio';
 import { lerTabela, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
 
 import { popularDadosFicticios } from '@/nucleo/estrutura/dados-ficticios';
@@ -45,7 +45,7 @@ const DEPOIS = hora(13, 0, 10); // 10/11, depois da saída
 const ok = { resultado: 'sem_problema', kmSaida: 1000, kmVolta: 1042 };
 
 beforeEach(async () => {
-  p = { armazenamento: new ArmazenamentoMemoria(['nucleo', 'auditoria', 'orcamento', 'orcamento_folha', 'requisicoes']), idDe: (c) => c };
+  p = { armazenamento: await armazenamentoNoBanco(), idDe: (c) => c };
   const permissoes = Object.entries(manifesto.permissoesPorPerfil).flatMap(([perfil, l]) => l.map((permissao) => ({ perfil, permissao })));
   await prepararEstrutura(p, { tabelas: [...TABELAS_REQUISICOES] as never, perfis: manifesto.perfis, permissoes });
   await popularDadosFicticios(p);

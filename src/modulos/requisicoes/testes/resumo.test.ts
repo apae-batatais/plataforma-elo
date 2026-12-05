@@ -1,6 +1,6 @@
 /** Resumo diário por e-mail de Requisições (entrega 7): quem recebe, o que diz, uma vez por dia. Dados FICTÍCIOS. */
 import { beforeEach, describe, expect, it } from 'vitest';
-import { ArmazenamentoMemoria } from '@/nucleo/armazenamento/memoria';
+import { armazenamentoNoBanco } from './apoio';
 import { inserir, lerTabela, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
 import { Autorizador } from '@/nucleo/acesso/autorizador';
 import { popularDadosFicticios } from '@/nucleo/estrutura/dados-ficticios';
@@ -33,7 +33,7 @@ const ficha = (): DadosRequisicao & { nomeRequisitante: string } => ({
 const para = (e: EnviadorMemoria) => e.enviadas.map((m) => m.para?.[0]).sort();
 
 beforeEach(async () => {
-  p = { armazenamento: new ArmazenamentoMemoria(['nucleo', 'auditoria', 'orcamento', 'orcamento_folha', 'requisicoes']), idDe: (c) => c };
+  p = { armazenamento: await armazenamentoNoBanco(), idDe: (c) => c };
   const permissoes = Object.entries(manifesto.permissoesPorPerfil).flatMap(([perfil, l]) => l.map((permissao) => ({ perfil, permissao })));
   await prepararEstrutura(p, { tabelas: [...TABELAS_REQUISICOES] as never, perfis: manifesto.perfis, permissoes });
   await popularDadosFicticios(p);
