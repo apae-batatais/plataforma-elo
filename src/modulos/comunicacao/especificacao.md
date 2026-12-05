@@ -711,7 +711,7 @@ hoje, com resumo em português simples para conferir.
 
 **Princípio:** uma tabela por aba de hoje, mesmas colunas e nomes, no schema `comunicacao`. Muda só o tipo (`date`,
 `timestamptz`, `numeric`, `jsonb`) e entram chaves e valores aceitos. Toda tabela tem `id`, `versao`, `ativo`, `criado_em/por`,
-`atualizado_em/por` e a posição de inclusão. O Elo lê, inclui e altera; **não apaga**. Arquivo: `0007_comunicacao.sql`.
+`atualizado_em/por` e a posição de inclusão. O Elo lê, inclui e altera; **não apaga**. Arquivo: `0008_comunicacao.sql`.
 
 | Tabela (aba de hoje) | Guarda | Chaves e restrições | Sigiloso |
 | --- | --- | --- | --- |
