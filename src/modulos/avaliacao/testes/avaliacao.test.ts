@@ -4,7 +4,7 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Autorizador, ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { ArmazenamentoMemoria } from '@/nucleo/armazenamento/memoria';
+import { armazenamentoAvaliacaoNoBanco } from './apoio-banco';
 import { ErroConflito, inserir, lerTabela, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
 import { popularDadosFicticios } from '@/nucleo/estrutura/dados-ficticios';
 import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
@@ -241,7 +241,7 @@ describe('casos de uso', () => {
   }
 
   beforeEach(async () => {
-    p = { armazenamento: new ArmazenamentoMemoria(['nucleo', 'auditoria', 'avaliacao_assistencia']), idDe: (c) => c };
+    p = { armazenamento: await armazenamentoAvaliacaoNoBanco(), idDe: (c) => c };
     const permissoes = Object.entries(manifesto.permissoesPorPerfil).flatMap(([perfil, l]) => l.map((permissao) => ({ perfil, permissao })));
     await prepararEstrutura(p, { tabelas: [...TABELAS_AVALIACAO] as never, perfis: manifesto.perfis, permissoes });
     await popularDadosFicticios(p);

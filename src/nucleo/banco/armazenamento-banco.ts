@@ -353,6 +353,30 @@ const TIPOS: Record<string, Tipo> = {
   'usos_reserva.valor': 'numero',
   'plano_contas.exercicio': 'inteiro',
   'plano_contas.vigencia': 'data',
+  // Avaliação, Educação e Saúde (entrega 10): as três planilhas repetem nomes de aba, por isso a chave leva o schema
+  'avaliacoes.nascimento': 'data',
+  'avaliacoes.data_avaliacao': 'data',
+  'avaliacao_assistencia.instrumentos.versao_instrumento': 'inteiro',
+  'avaliacao_assistencia.aplicacoes.instrumento_versao': 'inteiro',
+  'avaliacao_assistencia.aplicacoes.data': 'data',
+  'avaliacao_assistencia.respostas.item': 'inteiro',
+  'avaliacao_saude.instrumentos.versao_instrumento': 'inteiro',
+  'avaliacao_saude.aplicacoes.versao_instrumento': 'inteiro',
+  'avaliacao_saude.aplicacoes.periodo_inicio': 'data',
+  'avaliacao_saude.aplicacoes.periodo_fim': 'data',
+  'avaliacao_saude.aplicacoes.data_ingresso': 'data',
+  'avaliacao_saude.aplicacoes.data_assinatura': 'data',
+  'avaliacao_saude.respostas.item': 'inteiro',
+  'avaliacao_saude.respostas.valor': 'inteiro',
+  'avaliacao_educacao.instrumentos.versao_instrumento': 'inteiro',
+  'avaliacao_educacao.aplicacoes.instrumento_versao': 'inteiro',
+  'avaliacao_educacao.aplicacoes.periodo_inicio': 'data',
+  'avaliacao_educacao.aplicacoes.periodo_fim': 'data',
+  'avaliacao_educacao.aplicacoes.data_ingresso': 'data',
+  'avaliacao_educacao.aplicacoes.data_assinatura': 'data',
+  'avaliacao_educacao.aplicacoes.ciente_em': 'data',
+  'avaliacao_educacao.respostas.item': 'inteiro',
+  'avaliacao_educacao.respostas.valor': 'inteiro',
 };
 
 interface Coluna {
@@ -375,7 +399,7 @@ function emSnake(aba: string): string {
 function descrever(def: DefinicaoTabela<z.ZodObject>): [string, TabelaBanco] {
   const somenteInclusao = def.modo === 'somente_inclusao';
   const nome = somenteInclusao ? 'eventos' : emSnake(def.aba);
-  const colunas = cabecalhoDe(def).map((c) => ({ nome: c, tipo: TIPOS[`${nome}.${c}`] ?? TIPOS[c] ?? ('texto' as Tipo) }));
+  const colunas = cabecalhoDe(def).map((c) => ({ nome: c, tipo: TIPOS[`${def.planilha}.${nome}.${c}`] ?? TIPOS[`${nome}.${c}`] ?? TIPOS[c] ?? ('texto' as Tipo) }));
   return [`${def.planilha}/${def.aba}`, { aba: def.aba, tabela: `${def.planilha}.${nome}`, colunas, somenteInclusao, ordem: somenteInclusao ? 'id' : colunas.some((c) => c.nome === 'ordem') ? 'ordem_inclusao' : 'ordem' }];
 }
 

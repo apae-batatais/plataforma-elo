@@ -3,6 +3,7 @@
 Leia antes `especificacao.md` desta pasta, a ADR-030 e o `CLAUDE.md` da raiz.
 
 - Escopo: altere apenas `src/modulos/saude/` e as rotas `src/app/(elo)/saude/`.
+- Banco (ADR-042, entrega 10): as 3 abas viram tabelas no schema `avaliacao_saude`, migração `0012_avaliacao_educacao_saude.sql`; testes rodam sobre PGlite (`testes/apoio-banco.ts`). Aba nova: declare com `definirTabela` **e** acrescente a tabela numa migração nova; tipos novos (data, inteiro) em `TIPOS` de `armazenamento-banco.ts`, com a chave `avaliacao_saude.<tabela>.<coluna>`.
 - Nunca importe outro módulo (Avaliação, Educação…). O motor vem de `@/capacidades/motor-avaliacao`.
 - Armazenamento: abas `Instrumentos`, `Aplicacoes` e `Respostas` em `dados/tabelas.ts`, na planilha
   própria `avaliacao_saude` (dados sensíveis separados — ADR-011).
