@@ -1,11 +1,13 @@
 /** Parcerias, com termos FICTÍCIOS: cálculos, cadastro, quem vê e quem altera, catálogo para o Orçamento. */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Autorizador, ErroPermissao } from '@/nucleo/acesso/autorizador';
+import { ArmazenamentoHibrido, ArmazenamentoNucleoBanco } from '@/nucleo/banco/armazenamento-banco';
+import { criarBancoPglite } from '@/nucleo/banco/pglite';
 import { ArmazenamentoMemoria } from '@/nucleo/armazenamento/memoria';
 import { inserir, lerTabela, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
 import { popularDadosFicticios } from '@/nucleo/estrutura/dados-ficticios';
 import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
-import { Atribuicoes, PerfilPermissoes, RegistrosAuditoria, Servicos, Usuarios, VinculosServico } from '@/nucleo/estrutura/tabelas';
+import { Atribuicoes, TABELAS_DO_NUCLEO, PerfilPermissoes, RegistrosAuditoria, Servicos, Usuarios, VinculosServico } from '@/nucleo/estrutura/tabelas';
 import {
   adicionarFonte,
   cancelarAporte,
@@ -46,7 +48,13 @@ const termoBase = (x: Partial<DadosTermo> = {}): DadosTermo => ({
 });
 
 beforeEach(async () => {
-  p = { armazenamento: new ArmazenamentoMemoria(['nucleo', 'auditoria', 'orcamento', 'orcamento_folha', 'parcerias']), idDe: (c) => c };
+  // Núcleo e Parcerias no banco (PGlite, como em produção); o Orçamento fica em memória.
+  const armazenamento = new ArmazenamentoHibrido(
+    new ArmazenamentoNucleoBanco(await criarBancoPglite(), [...TABELAS_DO_NUCLEO, ...TABELAS_PARCERIAS]),
+    new ArmazenamentoMemoria(['orcamento', 'orcamento_folha']),
+    ['nucleo', 'auditoria', 'parcerias'],
+  );
+  p = { armazenamento, idDe: (c) => c };
   const permissoes = Object.entries(manifesto.permissoesPorPerfil).flatMap(([perfil, l]) => l.map((permissao) => ({ perfil, permissao })));
   await prepararEstrutura(p, { tabelas: [...TABELAS_PARCERIAS] as never, perfis: manifesto.perfis, permissoes });
   await popularDadosFicticios(p);

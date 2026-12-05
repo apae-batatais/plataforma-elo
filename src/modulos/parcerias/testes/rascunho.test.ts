@@ -1,11 +1,13 @@
 /** Rascunho de termo vindo de um projeto (ADR-023, regras 22 a 26): criação única, fora de tudo, quem vê. */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Autorizador, ErroPermissao } from '@/nucleo/acesso/autorizador';
+import { ArmazenamentoHibrido, ArmazenamentoNucleoBanco } from '@/nucleo/banco/armazenamento-banco';
+import { criarBancoPglite } from '@/nucleo/banco/pglite';
 import { ArmazenamentoMemoria } from '@/nucleo/armazenamento/memoria';
 import { lerTabela, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
 import { popularDadosFicticios } from '@/nucleo/estrutura/dados-ficticios';
 import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
-import { Atribuicoes, PerfilPermissoes, RegistrosAuditoria, Servicos, Usuarios } from '@/nucleo/estrutura/tabelas';
+import { Atribuicoes, TABELAS_DO_NUCLEO, PerfilPermissoes, RegistrosAuditoria, Servicos, Usuarios } from '@/nucleo/estrutura/tabelas';
 import { buscar, criarRascunhoDeTermo, itensDaAgenda, listarRascunhos, listarTermos, termoParaProjeto, termosParaOrcamento, termosComAlertaDeOciosas, detalharTermo, type PedidoRascunho } from '../aplicacao/parcerias';
 import { TABELAS_PARCERIAS, TermoFontes, TermoServicos, Termos } from '../dados/tabelas';
 import { manifesto } from '../manifesto';
@@ -29,7 +31,13 @@ const pedido = (x: Partial<PedidoRascunho> = {}): PedidoRascunho => ({
 });
 
 beforeEach(async () => {
-  p = { armazenamento: new ArmazenamentoMemoria(['nucleo', 'auditoria', 'orcamento', 'orcamento_folha', 'parcerias']), idDe: (c) => c };
+  // Núcleo e Parcerias no banco (PGlite, como em produção); o Orçamento fica em memória.
+  const armazenamento = new ArmazenamentoHibrido(
+    new ArmazenamentoNucleoBanco(await criarBancoPglite(), [...TABELAS_DO_NUCLEO, ...TABELAS_PARCERIAS]),
+    new ArmazenamentoMemoria(['orcamento', 'orcamento_folha']),
+    ['nucleo', 'auditoria', 'parcerias'],
+  );
+  p = { armazenamento, idDe: (c) => c };
   const permissoes = Object.entries(manifesto.permissoesPorPerfil).flatMap(([perfil, l]) => l.map((permissao) => ({ perfil, permissao })));
   await prepararEstrutura(p, { tabelas: [...TABELAS_PARCERIAS] as never, perfis: manifesto.perfis, permissoes });
   await popularDadosFicticios(p);
