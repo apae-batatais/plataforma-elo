@@ -2,6 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import { cadastrar, confirmarEmail, entrar, ErroEmailJaCadastrado, ErroNaoConfirmado, pedirRedefinicao, redefinirSenha, reenviarConfirmacao } from '@/modulos/talentos/aplicacao/conta';
+import { candidatar, responderQuestionario } from '@/modulos/talentos/aplicacao/candidatura';
 import { salvarMeuCurriculo } from '@/modulos/talentos/aplicacao/curriculo';
 import { exigirCandidato } from '@/modulos/talentos/aplicacao/base';
 import { ErroAcessoCandidato, ErroTalentos, type ExperienciaEntrada, type FormacaoEntrada } from '@/modulos/talentos/dominio/regras';
@@ -129,4 +130,34 @@ export async function acaoSalvarCurriculo(f: FormData) {
     throw e;
   }
   para('/talentos/curriculo', 'ok', 'Currículo salvo.');
+}
+
+/** Candidatar-se: sem login, vai para "Entrar"; depois da candidatura, vai direto ao questionário. */
+export async function acaoCandidatar(f: FormData) {
+  const app = await aplicacao();
+  const c = await candidatoLogado();
+  if (!c) redirect('/talentos/entrar');
+  let id: string;
+  try {
+    ({ id } = await candidatar(app.planilhas, { tipo: 'candidato', candidatoId: c.id }, texto(f, 'vaga_id')));
+  } catch (e) {
+    if (e instanceof ErroTalentos || e instanceof ErroAcessoCandidato) para('/talentos/vagas', 'erro', e.message);
+    throw e;
+  }
+  redirect(`/talentos/candidaturas/${id}`);
+}
+
+export async function acaoResponderQuestionario(f: FormData) {
+  const app = await aplicacao();
+  const c = await candidatoLogado();
+  if (!c) redirect('/talentos/entrar');
+  const id = texto(f, 'candidatura_id');
+  const respostas = f.getAll('pergunta_id').map((perguntaId) => ({ perguntaId: String(perguntaId), valor: Number(f.get(`resposta_${perguntaId}`)) }));
+  try {
+    await responderQuestionario(app.planilhas, { tipo: 'candidato', candidatoId: c.id }, id, respostas);
+  } catch (e) {
+    if (e instanceof ErroTalentos || e instanceof ErroAcessoCandidato) para(`/talentos/candidaturas/${id}`, 'erro', e.message);
+    throw e;
+  }
+  para('/talentos/candidaturas', 'ok', 'Questionário enviado. A instituição acompanha a sua candidatura daqui para frente.');
 }

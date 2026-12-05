@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 import { lerMeuCurriculo } from '@/modulos/talentos/aplicacao/curriculo';
 import { NIVEIS, ROTULO_NIVEL, ROTULO_SITUACAO, SITUACOES_FORMACAO } from '@/modulos/talentos/dominio/regras';
-import { Mensagens, Moldura } from '@/modulos/talentos/telas/moldura';
+import { BarraDoCandidato, Mensagens, Moldura } from '@/modulos/talentos/telas/moldura';
 import { aplicacaoDoTalentos, candidatoLogado } from '@/plataforma/talentos';
 import { BotaoEnviar } from '@/ui/botao-enviar';
 import { Botao } from '@/ui/botao';
@@ -33,9 +33,14 @@ export default async function MeuCurriculo({ searchParams }: { searchParams: Pro
       titulo="Meu currículo"
       descricao={`Olá, ${c.nome}. Seu currículo fica no banco de talentos da instituição.`}
       sair={
-        <form action={acaoSair}>
-          <Botao type="submit" variante="fantasma">Sair</Botao>
-        </form>
+        <BarraDoCandidato
+          atual="curriculo"
+          sair={
+            <form action={acaoSair}>
+              <Botao type="submit" variante="fantasma">Sair</Botao>
+            </form>
+          }
+        />
       }
     >
       <Mensagens erro={erro} ok={ok} />

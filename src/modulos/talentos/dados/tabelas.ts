@@ -5,7 +5,8 @@
  */
 import { z } from 'zod';
 import { booleano, dataOpcional, definirTabela, texto, textoOpcional } from '@/nucleo/armazenamento/tabela';
-import { NIVEIS, SITUACOES_FORMACAO, TIPOS_DE_ARQUIVO, TIPOS_DE_TOKEN } from '../dominio/regras';
+import { NIVEIS, SITUACOES_DA_CANDIDATURA, SITUACOES_DA_VAGA, SITUACOES_FORMACAO, TIPOS_DE_ARQUIVO, TIPOS_DE_TOKEN, TIPOS_DE_VAGA } from '../dominio/regras';
+import { FAIXAS } from '../dominio/aderencia';
 
 export const PLANILHA_TALENTOS = 'talentos';
 
@@ -116,5 +117,83 @@ export const PerguntasFit = definirTabela({
   esquema: z.object({ caracteristica_id: texto(), texto: texto(), escala_max: inteiro() }),
 });
 
-export const TABELAS_TALENTOS = [Candidatos, TokensCandidato, Curriculos, Formacoes, Experiencias, ArquivosCurriculo, Cargos, Caracteristicas, CaracteristicasCargo, PerguntasFit] as const;
+// T3: modelos de etapas, vagas e candidaturas. As colunas de quem se candidatou são pessoais.
+export const ModelosEtapas = definirTabela({
+  planilha: PLANILHA_TALENTOS,
+  aba: 'ModelosEtapas',
+  esquema: z.object({ nome: texto() }),
+});
+
+export const EtapasDoModelo = definirTabela({
+  planilha: PLANILHA_TALENTOS,
+  aba: 'EtapasDoModelo',
+  esquema: z.object({ modelo_id: texto(), posicao: inteiro(), nome: texto() }),
+});
+
+export const Vagas = definirTabela({
+  planilha: PLANILHA_TALENTOS,
+  aba: 'Vagas',
+  esquema: z.object({
+    titulo: texto(),
+    cargo_id: textoOpcional(),
+    /** Código da área ou do serviço no Núcleo (decide quem é o coordenador da vaga). */
+    area: textoOpcional(),
+    servico: textoOpcional(),
+    tipo: z.enum(TIPOS_DE_VAGA),
+    modelo_etapas_id: textoOpcional(),
+    situacao: z.enum(SITUACOES_DA_VAGA),
+    descricao: textoOpcional(),
+    publicada_em: texto(),
+    encerrada_em: textoOpcional(),
+  }),
+});
+
+export const Candidaturas = definirTabela({
+  planilha: PLANILHA_TALENTOS,
+  aba: 'Candidaturas',
+  esquema: z.object({
+    candidato_id: texto(),
+    vaga_id: texto(),
+    etapa_ordem: inteiro(),
+    etapa_nome: texto(),
+    situacao: z.enum(SITUACOES_DA_CANDIDATURA),
+  }),
+  sigilo: { etapa_nome: 'pessoal', situacao: 'pessoal' },
+});
+
+export const HistoricoEtapaCandidatura = definirTabela({
+  planilha: PLANILHA_TALENTOS,
+  aba: 'HistoricoEtapaCandidatura',
+  esquema: z.object({
+    candidatura_id: texto(),
+    etapa_ordem: inteiro(),
+    etapa_nome: texto(),
+    entrou_em: texto(),
+    saiu_em: textoOpcional(),
+    movido_por: texto(),
+    motivo: textoOpcional(),
+  }),
+  sigilo: { motivo: 'pessoal' },
+});
+
+export const RespostasFit = definirTabela({
+  planilha: PLANILHA_TALENTOS,
+  aba: 'RespostasFit',
+  esquema: z.object({ candidatura_id: texto(), pergunta_id: texto(), resposta: inteiro(), respondido_em: texto() }),
+  sigilo: { resposta: 'pessoal' },
+});
+
+/** Só a faixa, nunca um número (decisão da Diretoria). Guardada na hora da resposta (regra 14). */
+export const CandidaturasAderencia = definirTabela({
+  planilha: PLANILHA_TALENTOS,
+  aba: 'CandidaturasAderencia',
+  esquema: z.object({ candidatura_id: texto(), caracteristica_id: texto(), faixa: z.enum(FAIXAS), calculada_em: texto() }),
+  sigilo: { faixa: 'pessoal' },
+});
+
+export const TABELAS_TALENTOS = [
+  Candidatos, TokensCandidato, Curriculos, Formacoes, Experiencias, ArquivosCurriculo,
+  Cargos, Caracteristicas, CaracteristicasCargo, PerguntasFit,
+  ModelosEtapas, EtapasDoModelo, Vagas, Candidaturas, HistoricoEtapaCandidatura, RespostasFit, CandidaturasAderencia,
+] as const;
 
