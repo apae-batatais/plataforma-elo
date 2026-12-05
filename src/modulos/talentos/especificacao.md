@@ -1,6 +1,6 @@
 # Especificação — Módulo Talentos
 
-- Situação: rascunho (em aprovação); seção "Banco de dados" em aprovação (#320)
+- Situação: T1 (conta do candidato, currículo e banco de talentos) construída em #297; T2 a T4 pendentes
 - Dono do produto: Diretoria
 - Proposta: #296
 

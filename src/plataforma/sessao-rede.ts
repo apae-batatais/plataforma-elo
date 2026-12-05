@@ -6,7 +6,7 @@ import 'server-only';
 import { cookies, headers } from 'next/headers';
 import type { Autorizador } from '@/nucleo/acesso/autorizador';
 import { autorizadorDaRede } from '@/nucleo/rede/rede';
-import { assinarSessao, DURACAO_SESSAO_HORAS, lerSessao } from '@/nucleo/sessao/token';
+import { assinarSessao, DURACAO_SESSAO_HORAS, lerSessao, tipoDaSessao } from '@/nucleo/sessao/token';
 import { configGeral } from './instituicao';
 import { aplicacaoDaRede, type AplicacaoDaRede } from './rede';
 
@@ -39,7 +39,7 @@ export async function administradorDaRedeLogado(): Promise<AdministradorDaRede |
   if (!app) return null;
   const g = configGeral();
   const sessao = await lerSessao(g.segredoSessao, (await cookies()).get(COOKIE_SESSAO_REDE)?.value);
-  if (!sessao || sessao.instituicao !== MARCA_REDE) return null;
+  if (!sessao || tipoDaSessao(sessao) !== 'colaborador' || sessao.instituicao !== MARCA_REDE) return null;
   const autorizador = await autorizadorDaRede(app.planilhas, sessao.email, app.rede.administradores);
   if (!autorizador.temPermissao('rede.instituicoes.gerenciar')) return null;
   return { email: sessao.email, nome: sessao.nome, autorizador, app, demonstracao: g.modo === 'demonstracao' };

@@ -12,6 +12,7 @@ import { aplicacaoDa } from './aplicacao';
 import { rodarEnvios } from '@/modulos/comunicacao/aplicacao/envios';
 import { tarefaDeAvisosDaComunicacao } from './avisos-comunicacao';
 import { tarefaDeAvisosDoConhecimento } from './avisos-conhecimento';
+import { tarefaDeRetencaoDosTalentos } from './talentos';
 import { tarefaDeCredenciais } from './credenciais';
 import { tarefaDePublicacoes, tarefaDeResultadosDoInstagram } from './publicacoes';
 import { tarefaDeResumoDeRequisicoes } from './resumo-requisicoes';
@@ -37,6 +38,7 @@ export const TAREFAS_DA_ROTINA: readonly TarefaDaRotina[] = [
   tarefaDeAvisosDoConhecimento,
   tarefaDeResultadosDoInstagram,
   tarefaDeResumoDeRequisicoes,
+  tarefaDeRetencaoDosTalentos,
 ];
 
 export interface ResultadoDaRotina {

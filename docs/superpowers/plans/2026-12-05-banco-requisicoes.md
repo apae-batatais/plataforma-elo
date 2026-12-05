@@ -2,7 +2,7 @@
 
 Desenho: seção "Banco de dados" em `src/modulos/requisicoes/especificacao.md` (exceção da Diretoria estendida aos módulos).
 
-1. Migração `0005_requisicoes.sql` (15 tabelas, schema `requisicoes`).
+1. Migração `0006_requisicoes.sql` (15 tabelas, schema `requisicoes`).
 2. Tipos das colunas no armazenamento do banco.
 3. Plataforma: `requisicoes` em `MODULOS_NO_BANCO` e `TABELAS_NO_BANCO`.
 4. Testes: `testes/banco.test.ts` e os testes do módulo rodando sobre o banco (PGlite).

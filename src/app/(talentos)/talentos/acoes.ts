@@ -1,0 +1,132 @@
+'use server';
+
+import { redirect } from 'next/navigation';
+import { cadastrar, confirmarEmail, entrar, ErroEmailJaCadastrado, ErroNaoConfirmado, pedirRedefinicao, redefinirSenha, reenviarConfirmacao } from '@/modulos/talentos/aplicacao/conta';
+import { salvarMeuCurriculo } from '@/modulos/talentos/aplicacao/curriculo';
+import { exigirCandidato } from '@/modulos/talentos/aplicacao/base';
+import { ErroAcessoCandidato, ErroTalentos, type ExperienciaEntrada, type FormacaoEntrada } from '@/modulos/talentos/dominio/regras';
+import { ErroConflito } from '@/nucleo/armazenamento/tabela';
+import { aplicacaoDoTalentos, candidatoLogado, encerrarSessaoCandidato, enderecoDaInstituicao, iniciarSessaoCandidato } from '@/plataforma/talentos';
+
+const texto = (f: FormData, c: string) => String(f.get(c) ?? '');
+const para = (caminho: string, chave: 'erro' | 'ok', mensagem: string, extra = '') => redirect(`${caminho}?${chave}=${encodeURIComponent(mensagem)}${extra}`);
+
+async function aplicacao() {
+  const app = await aplicacaoDoTalentos();
+  if (!app) redirect('/talentos');
+  return app;
+}
+
+async function contexto() {
+  const app = await aplicacao();
+  return { app, ctx: { email: app.email, enderecoBase: await enderecoDaInstituicao() } };
+}
+
+export async function acaoCadastrar(f: FormData) {
+  const { app, ctx } = await contexto();
+  // Campo escondido que gente não vê e robô preenche: finge que deu certo, sem criar nada.
+  if (texto(f, 'site')) redirect('/talentos/cadastro?enviado=1');
+  try {
+    await cadastrar(app.planilhas, { nome: texto(f, 'nome'), email: texto(f, 'email'), senha: texto(f, 'senha') }, ctx);
+  } catch (e) {
+    if (e instanceof ErroEmailJaCadastrado) para('/talentos/cadastro', 'erro', 'Este e-mail já tem cadastro. Entre ou peça uma nova senha.', '&ja=1');
+    if (e instanceof ErroTalentos) para('/talentos/cadastro', 'erro', e.message);
+    throw e;
+  }
+  redirect('/talentos/cadastro?enviado=1');
+}
+
+export async function acaoConfirmar(f: FormData) {
+  const app = await aplicacao();
+  const ok = await confirmarEmail(app.planilhas, texto(f, 'codigo'));
+  if (!ok) para('/talentos/entrar', 'erro', 'Este link de confirmação não vale mais. Peça um novo na tela de entrar.', '&reenviar=1');
+  para('/talentos/entrar', 'ok', 'E-mail confirmado. Agora é só entrar.');
+}
+
+export async function acaoReenviar(f: FormData) {
+  const { app, ctx } = await contexto();
+  try {
+    await reenviarConfirmacao(app.planilhas, texto(f, 'email'), ctx);
+  } catch (e) {
+    if (e instanceof ErroTalentos) para('/talentos/entrar', 'erro', e.message);
+    throw e;
+  }
+  para('/talentos/entrar', 'ok', 'Se esse e-mail tem uma conta ainda não confirmada, enviamos um novo link.');
+}
+
+export async function acaoEntrar(f: FormData) {
+  const app = await aplicacao();
+  try {
+    const c = await entrar(app.planilhas, { email: texto(f, 'email'), senha: texto(f, 'senha') });
+    await iniciarSessaoCandidato(app, c.id, c.nome);
+  } catch (e) {
+    if (e instanceof ErroNaoConfirmado) para('/talentos/entrar', 'erro', e.message, '&reenviar=1');
+    if (e instanceof ErroTalentos) para('/talentos/entrar', 'erro', e.message);
+    throw e;
+  }
+  redirect('/talentos/curriculo');
+}
+
+export async function acaoSair() {
+  await encerrarSessaoCandidato();
+  redirect('/talentos/entrar');
+}
+
+export async function acaoEsqueci(f: FormData) {
+  const { app, ctx } = await contexto();
+  try {
+    await pedirRedefinicao(app.planilhas, texto(f, 'email'), ctx);
+  } catch (e) {
+    if (e instanceof ErroTalentos) para('/talentos/esqueci', 'erro', e.message);
+    throw e;
+  }
+  para('/talentos/esqueci', 'ok', 'Se esse e-mail tem conta, enviamos um link para criar uma nova senha.');
+}
+
+export async function acaoRedefinir(f: FormData) {
+  const app = await aplicacao();
+  const codigo = texto(f, 'codigo');
+  try {
+    if (!(await redefinirSenha(app.planilhas, codigo, texto(f, 'senha')))) para('/talentos/esqueci', 'erro', 'Este link não vale mais. Peça um novo.');
+  } catch (e) {
+    if (e instanceof ErroTalentos) para('/talentos/redefinir', 'erro', e.message, `&codigo=${encodeURIComponent(codigo)}`);
+    throw e;
+  }
+  para('/talentos/entrar', 'ok', 'Senha trocada. Entre com a nova senha.');
+}
+
+const lista = (f: FormData, c: string) => f.getAll(c).map(String);
+
+export async function acaoSalvarCurriculo(f: FormData) {
+  const app = await aplicacao();
+  const c = await candidatoLogado();
+  if (!c) redirect('/talentos/entrar');
+  const remover = new Set(lista(f, 'f_remover'));
+  const removerX = new Set(lista(f, 'x_remover'));
+  const formacoes: FormacaoEntrada[] = [];
+  lista(f, 'f_id').forEach((id, i) => {
+    if (remover.has(String(i))) return;
+    const e = { id: id || undefined, curso: lista(f, 'f_curso')[i] ?? '', instituicao_ensino: lista(f, 'f_escola')[i] ?? '', nivel: (lista(f, 'f_nivel')[i] ?? '') as FormacaoEntrada['nivel'], situacao: (lista(f, 'f_situacao')[i] ?? '') as FormacaoEntrada['situacao'], inicio: lista(f, 'f_inicio')[i] || null, fim: lista(f, 'f_fim')[i] || null };
+    // Linha nova sem curso é a linha em branco do formulário: não conta.
+    if (!e.id && !e.curso.trim()) return;
+    formacoes.push(e);
+  });
+  const experiencias: ExperienciaEntrada[] = [];
+  lista(f, 'x_id').forEach((id, i) => {
+    if (removerX.has(String(i))) return;
+    const e = { id: id || undefined, empresa: lista(f, 'x_empresa')[i] ?? '', cargo: lista(f, 'x_cargo')[i] ?? '', atividades: lista(f, 'x_atividades')[i] ?? '', inicio: lista(f, 'x_inicio')[i] || null, fim: lista(f, 'x_fim')[i] || null };
+    if (!e.id && !e.empresa.trim() && !e.cargo.trim()) return;
+    experiencias.push(e);
+  });
+  try {
+    await salvarMeuCurriculo(
+      app.planilhas,
+      { tipo: 'candidato', candidatoId: exigirCandidato({ tipo: 'candidato', candidatoId: c.id }).candidatoId },
+      { versao: texto(f, 'versao') ? Number(texto(f, 'versao')) : null, resumo: texto(f, 'resumo'), telefone: texto(f, 'telefone'), cidade: texto(f, 'cidade'), formacoes, experiencias },
+    );
+  } catch (e) {
+    if (e instanceof ErroConflito || e instanceof ErroTalentos || e instanceof ErroAcessoCandidato) para('/talentos/curriculo', 'erro', e.message);
+    throw e;
+  }
+  para('/talentos/curriculo', 'ok', 'Currículo salvo.');
+}

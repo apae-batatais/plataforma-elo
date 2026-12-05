@@ -21,6 +21,7 @@ import { configDaInstituicao, type Config, type ConfigGeral, type Instituicao } 
 import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
 import { popularDadosFicticios } from '@/nucleo/estrutura/dados-ficticios';
 import { ESTRUTURA_DOS_MODULOS, PLANILHAS_NO_BANCO_DA_PLATAFORMA, popularDemonstracaoDosModulos, TABELAS_DOS_MODULOS, TABELAS_NO_BANCO } from '@/plataforma/registro-modulos';
+import { popularTalentosFicticio } from '@/modulos/talentos';
 import type { EnviadorDeEmail } from '@/nucleo/email/email';
 import { enviadorDaInstituicao } from './email';
 import { configGeral, instituicaoAtual } from './instituicao';
@@ -76,6 +77,7 @@ async function montar(geral: ConfigGeral, inst: Instituicao, unica: boolean): Pr
     await prepararEstrutura(planilhas, ESTRUTURA_DOS_MODULOS, 'sistema', inst.unidades);
     await popularDadosFicticios(planilhas);
     await popularDemonstracaoDosModulos(planilhas);
+    await popularTalentosFicticio(planilhas);
     return { ...base, planilhas, arquivos: new ArquivosMemoria((codigo) => `/arquivos/envio/${codigo}`) };
   }
 

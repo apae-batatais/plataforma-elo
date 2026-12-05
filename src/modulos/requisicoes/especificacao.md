@@ -578,7 +578,7 @@ hoje, com resumo em português simples para conferir.
 **Princípio:** uma tabela por aba de hoje, mesmas colunas e nomes, no schema `requisicoes`. Muda só o tipo (`date`,
 `timestamptz`, `numeric`, `jsonb`) e entram chaves e valores aceitos. Toda tabela tem `id`, `versao`, `ativo`, `criado_em/por`,
 `atualizado_em/por` e a posição de inclusão (em `itens`, que já tem `ordem`, ela se chama `ordem_inclusao`). O Elo lê, inclui e
-altera; **não apaga**. Arquivo: `0005_requisicoes.sql`.
+altera; **não apaga**. Arquivo: `0006_requisicoes.sql`.
 
 | Tabela (aba de hoje) | Guarda | Chaves e restrições | Sigiloso |
 | --- | --- | --- | --- |

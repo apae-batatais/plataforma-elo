@@ -3,7 +3,7 @@
 Leia antes `especificacao.md` desta pasta e o `CLAUDE.md` da raiz.
 
 - Escopo: altere apenas `src/modulos/requisicoes/` e as rotas `src/app/(elo)/requisicoes/`.
-- Armazenamento: tabelas declaradas em `dados/tabelas.ts` (schema `requisicoes` do banco, migração `src/nucleo/banco/migracoes/0005_requisicoes.sql`; ADR-042). Mudança de coluna = migração nova, nunca editar a aplicada; "Preparar estrutura" não vale mais para este app. Não leia nem grave
+- Armazenamento: tabelas declaradas em `dados/tabelas.ts` (schema `requisicoes` do banco, migração `src/nucleo/banco/migracoes/0006_requisicoes.sql`; ADR-042). Mudança de coluna = migração nova, nunca editar a aplicada; "Preparar estrutura" não vale mais para este app. Não leia nem grave
   abas de outros módulos. Se precisar de dado de outro módulo, siga a ADR-013 (ligação pela
   plataforma). O grupo de despesa saiu da ficha em 04/11/2026.
 - Pastas: `dominio/` regras puras; `aplicacao/` casos de uso (sempre com `Autorizador`,
