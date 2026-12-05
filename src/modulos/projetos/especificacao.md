@@ -783,3 +783,39 @@ Uma entrega só (pequena, conferível na prévia).
 - A Ajuda traz o passo a passo, na ordem acima.
 - Nenhum texto cita nome real de instituição, unidade, marca ou cidade; `npm run verificar` e `npm run build`
   verdes.
+
+
+## Banco de dados (ADR-042, entrega 8 da proposta #303)
+
+**Exceção registrada:** a Diretoria estendeu a todos os módulos (entregas 4 a 10) a exceção do Núcleo (decisão de
+03/12/2026, repassada pelo DevOps na issue #303): o desenho vem no próprio PR da entrega, o mais perto possível das abas de
+hoje, com resumo em português simples para conferir.
+
+**Princípio:** uma tabela por aba de hoje, mesmas colunas e nomes, no schema `projetos`. Muda só o tipo (`date`,
+`timestamptz`, `numeric`, `integer`) e entram chaves e valores aceitos. Toda tabela tem `id`, `versao`, `ativo`, `criado_em/por`,
+`atualizado_em/por` e a posição de inclusão. O Elo lê, inclui e altera; **não apaga**. Arquivo: `0009_projetos.sql`.
+
+| Tabela (aba de hoje) | Guarda | Chaves e restrições | Sigiloso |
+| --- | --- | --- | --- |
+| `projetos` | A ficha da ideia ou do projeto | `codigo` (PRJ-0001) não repete; `tipo`, `porte` e `etapa` só os valores conhecidos | `proponente`, `responsavel` (pessoal) |
+| `portas` | Cada abertura de porta de decisão | `projeto_id` → `projetos.id`; `tipo`, `situacao` e `resultado` só os valores conhecidos | `aberta_por` |
+| `pareceres`, `decisoes` | O que cada parecerista e cada decisor registrou | `porta_id` → `portas.id`, `projeto_id` → `projetos.id` | `parecerista`, `decisor` |
+| `config_projetos` | Ajustes da instituição (chave e valor) | `chave` não repete | — |
+| `eventos` (aba HistoricoProjetos) | Cada passo do projeto; só inclusão, sem colunas de controle | `projeto_id` → `projetos.id`; o papel da aplicação nem altera nem apaga | `usuario` |
+| `projeto_documentos` | Termo de Abertura, plano e outros documentos, por versão | `projeto_id` → `projetos.id`; `numero` ≥ 1; `situacao` só rascunho, aprovado ou substituído | — |
+| `marco_logico` | Níveis do marco lógico (impacto a atividade) | `projeto_id` → `projetos.id`; `nivel` e `fonte_numero` só os valores conhecidos; `ordem` é a posição do item (a de inclusão é `ordem_inclusao`) | — |
+| `indicadores_medidos` | Fotografia de cada medição de indicador | `projeto_id` → `projetos.id`; `origem` e `motivo` só os valores conhecidos | `registrado_por` |
+| `riscos`, `problemas`, `licoes`, `relatorios`, `pedidos_mudanca`, `encerramento` | Acompanhamento, mudanças e encerramento | `projeto_id` → `projetos.id`; situações, graus e tipos só os valores conhecidos; percentuais entre 0 e 100 | `dono`, `aberto_por`, `registrado_por`, `enviado_por`, `pedido_por`, `diretoria_por`, `decidido_por`, `feito_por` |
+| `projeto_equipe`, `atividades`, `projeto_orcamento` | Equipe, cronograma e orçamento | `projeto_id` → `projetos.id`; `valor_planejado` ≥ 0 | `email`, `responsavel` |
+| `ligacoes_projeto` | Projeto × dado de outro app (id e cópia do nome) | `projeto_id` → `projetos.id`; `referencia_id` sem chave (aponta para outro módulo) | — |
+
+Datas passam a `date`; momentos (abertura de porta, pareceres, pedidos, relatórios, histórico) a `timestamptz` (a aplicação continua
+lendo o texto ISO); valores em reais e percentuais a `numeric`; versões e contagens a inteiro. As regras (quem vê, quem decide, portas,
+tolerâncias, alçada, encerramento) **não mudaram** e continuam na camada de aplicação, com os mesmos testes, agora sobre o banco.
+
+**Decisões tomadas sozinho** (custo se estiverem erradas):
+1. `numeric` sem casas fixas nos valores. Custo: casas fixas exigiriam migração nova.
+2. `projeto_id` e `porta_id` ganham chave estrangeira (são do próprio módulo); `servico`, `termo_id`, `fonte_receita_id`, `referencia_id` e `acima` (item de cima no marco lógico) continuam texto **sem** chave (apontam para o Núcleo, outro módulo ou a mesma tabela por texto livre).
+3. `codigo` do projeto e `chave` de ajuste passam a ser únicos (a regra já valia na aplicação). Custo: migração nova se uma regra futura precisar repetir.
+4. `projeto_documentos.conteudo` fica em `text` (a aplicação valida o JSON), não `jsonb`, para não reformatar o que foi gravado.
+5. Produção: instituição com banco criado usa Projetos no Postgres; sem banco criado, segue na planilha, como hoje.
