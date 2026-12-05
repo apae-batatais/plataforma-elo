@@ -3,16 +3,18 @@ import { assinarSessao, lerSessao, tipoDaSessao } from '@/nucleo/sessao/token';
 import { abrir } from './apoio';
 import { TABELAS_TALENTOS } from '../dados/tabelas';
 
+const TODAS = ['arquivos_curriculo', 'candidatos', 'caracteristicas', 'caracteristicas_cargo', 'cargos', 'curriculos', 'experiencias', 'formacoes', 'perguntas_fit', 'tokens_candidato'];
+
 describe('Talentos no banco', () => {
-  it('as seis tabelas existem no schema "talentos"', async () => {
+  it('as dez tabelas existem no schema "talentos"', async () => {
     const { banco } = await abrir();
     const t = await banco.consultar<{ tabela: string }>("SELECT table_name AS tabela FROM information_schema.tables WHERE table_schema = 'talentos'");
-    expect(t.map((x) => x.tabela).sort()).toEqual(['arquivos_curriculo', 'candidatos', 'curriculos', 'experiencias', 'formacoes', 'tokens_candidato']);
+    expect(t.map((x) => x.tabela).sort()).toEqual(TODAS);
   });
 
   it('o papel da aplicação não consegue apagar em nenhuma tabela do Talentos', async () => {
     const { banco } = await abrir();
-    for (const t of ['arquivos_curriculo', 'candidatos', 'curriculos', 'experiencias', 'formacoes', 'tokens_candidato']) {
+    for (const t of TODAS) {
       await expect(banco.consultar(`DELETE FROM talentos.${t}`)).rejects.toThrow();
     }
   });
@@ -28,13 +30,28 @@ describe('Talentos no banco', () => {
   it('todo sigilo declarado no código está comentado na coluna do banco (e vice-versa)', async () => {
     const { banco } = await abrir();
     for (const def of TABELAS_TALENTOS) {
-      const tabela = `talentos.${def.aba === 'TokensCandidato' ? 'tokens_candidato' : def.aba === 'ArquivosCurriculo' ? 'arquivos_curriculo' : def.aba.toLowerCase()}`;
+      const tabela = `talentos.${def.aba.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase()}`;
       const c = await banco.consultar<{ coluna: string; d: string | null }>(
         `SELECT a.attname AS coluna, col_description(a.attrelid, a.attnum) AS d FROM pg_attribute a WHERE a.attrelid = '${tabela}'::regclass AND a.attnum > 0 AND NOT a.attisdropped`,
       );
       const noBanco = Object.fromEntries(c.filter((x) => x.d).map((x) => [x.coluna, x.d!.replace('sigilo: ', '')]));
       expect(noBanco, def.aba).toEqual(def.sigilo ?? {});
     }
+  });
+
+  it('T2: a escala é fixa em 5, o nível esperado vai de 1 a 5 e cada característica entra uma vez por cargo', async () => {
+    const { banco } = await abrir();
+    const cols = 'id, versao, ativo, criado_em, criado_por, atualizado_em, atualizado_por';
+    await banco.consultar(`INSERT INTO talentos.cargos (${cols}, nome) VALUES ('c1', 1, true, now(), 'a', now(), 'a', 'Cargo')`);
+    await banco.consultar(`INSERT INTO talentos.caracteristicas (${cols}, nome) VALUES ('k1', 1, true, now(), 'a', now(), 'a', 'Car')`);
+    const ligar = (id: string, nivel: number) => banco.consultar(`INSERT INTO talentos.caracteristicas_cargo (${cols}, cargo_id, caracteristica_id, nivel_esperado) VALUES ('${id}', 1, true, now(), 'a', now(), 'a', 'c1', 'k1', ${nivel})`);
+    await expect(ligar('l0', 0)).rejects.toThrow();
+    await expect(ligar('l6', 6)).rejects.toThrow();
+    await ligar('l1', 3);
+    await expect(ligar('l2', 4)).rejects.toThrow();
+    const pergunta = (id: string, escala: number) => banco.consultar(`INSERT INTO talentos.perguntas_fit (${cols}, caracteristica_id, texto, escala_max) VALUES ('${id}', 1, true, now(), 'a', now(), 'a', 'k1', 'P', ${escala})`);
+    await expect(pergunta('p1', 7)).rejects.toThrow();
+    await pergunta('p2', 5);
   });
 
   it('a senha e o e-mail do candidato são sigilo sensível', async () => {

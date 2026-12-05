@@ -91,5 +91,30 @@ export const ArquivosCurriculo = definirTabela({
   sigilo: { drive_id: 'pessoal', nome_original: 'pessoal' },
 });
 
-export const TABELAS_TALENTOS = [Candidatos, TokensCandidato, Curriculos, Formacoes, Experiencias, ArquivosCurriculo] as const;
+// T2: cargos e questionário de fit cultural. Sem dado pessoal (nada aqui é de candidato).
+export const Cargos = definirTabela({
+  planilha: PLANILHA_TALENTOS,
+  aba: 'Cargos',
+  esquema: z.object({ nome: texto(), descricao: textoOpcional() }),
+});
+
+export const Caracteristicas = definirTabela({
+  planilha: PLANILHA_TALENTOS,
+  aba: 'Caracteristicas',
+  esquema: z.object({ nome: texto() }),
+});
+
+export const CaracteristicasCargo = definirTabela({
+  planilha: PLANILHA_TALENTOS,
+  aba: 'CaracteristicasCargo',
+  esquema: z.object({ cargo_id: texto(), caracteristica_id: texto(), nivel_esperado: inteiro() }),
+});
+
+export const PerguntasFit = definirTabela({
+  planilha: PLANILHA_TALENTOS,
+  aba: 'PerguntasFit',
+  esquema: z.object({ caracteristica_id: texto(), texto: texto(), escala_max: inteiro() }),
+});
+
+export const TABELAS_TALENTOS = [Candidatos, TokensCandidato, Curriculos, Formacoes, Experiencias, ArquivosCurriculo, Cargos, Caracteristicas, CaracteristicasCargo, PerguntasFit] as const;
 
