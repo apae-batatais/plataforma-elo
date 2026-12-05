@@ -75,6 +75,7 @@ export function calcularPode(v: Verificador, todos = false) {
     veiculos: v.temPermissao('requisicoes.veiculos.cadastrar'),
     dpo: v.temPermissao('core.dpo.gerenciar'),
     banco: v.temPermissao('core.banco.conferir'),
+    cargosTalentos: v.temPermissao('talentos.cargos.gerenciar'),
     projetos: v.temPermissaoAlgumEscopo('projetos.acessar'),
     decidirProjeto: v.temPermissao('projetos.decidir') || v.temPermissaoAlgumEscopo('projetos.decidir_alcada'),
     gerenciarProjeto: v.temPermissaoAlgumEscopo('projetos.gerenciar'),
@@ -1411,6 +1412,25 @@ export function montarAssuntos(ctx: {
       ),
     });
   }
+
+  if (pode.cargosTalentos) assuntos.push({
+    id: 'talentos-cargos',
+    permissoes: ['talentos.cargos.gerenciar'],
+    titulo: 'Talentos: cargos e questionário de fit cultural',
+    resumo: 'Como cadastrar um cargo, as características que ele espera, o nível de cada uma e as perguntas do questionário.',
+    atalhos: [{ rotulo: 'Cargos', href: '/admin/cargos' }, { rotulo: 'Características e perguntas', href: '/admin/cargos/caracteristicas' }],
+    conteudo: (
+      <Itens
+        itens={[
+          'Cargo: em Administração › Cargos, informe o nome (e, se quiser, uma descrição) e clique em "Adicionar cargo". O nome não se repete, mesmo com o cargo desativado.',
+          'Características do cargo: abra o cargo, escolha uma característica na lista, o nível esperado de 1 a 5 e clique em "Adicionar ao cargo". Para mudar o nível, troque o valor e clique em "Salvar nível". A mesma característica pode estar em vários cargos, cada um com o seu nível.',
+          'Perguntas: em "Características e perguntas", cadastre a característica e escreva frases para a pessoa concordar ou discordar (de 1 a 5). Característica sem pergunta não entra no questionário.',
+          'Aderência: por característica, comparamos a média das respostas com o nível do cargo. Diferença de até 1 ponto é aderência alta, até 2 é média, acima disso é baixa. A tela mostra só a faixa, nunca o número.',
+          'Desativar: cargo, característica ou pergunta desativados ficam guardados e podem ser reativados. Deixam de aparecer em questionários novos, mas quem já respondeu mantém a resposta e a aderência da época.',
+        ]}
+      />
+    ),
+  });
 
   if (pode.organizacao) assuntos.push({
     id: 'talentos-candidato',
