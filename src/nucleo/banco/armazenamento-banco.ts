@@ -80,6 +80,9 @@ const TIPOS: Record<string, Tipo> = {
   'arquivos_curriculo.tamanho_bytes': 'inteiro',
   'arquivos_curriculo.enviado_em': 'instante',
   'arquivos_curriculo.apagado_em': 'instante',
+  // Talentos, T2 (cargos e perguntas do fit cultural)
+  'caracteristicas_cargo.nivel_esperado': 'inteiro',
+  'perguntas_fit.escala_max': 'inteiro',
   // Parcerias (entrega 5)
   'termos.inicio': 'data',
   'termos.fim': 'data',
