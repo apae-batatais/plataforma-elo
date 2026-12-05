@@ -146,6 +146,28 @@ const TIPOS: Record<string, Tipo> = {
   'veiculo_usos.registrado_em': 'instante',
   'resumos_enviados.dia': 'data',
   'resumos_enviados.pessoas': 'numero',
+  // Comunicação (entrega 7)
+  'calendario.inicio': 'data',
+  'calendario.fim': 'data',
+  'pedidos.data_desejada': 'data',
+  'pedidos.urgente': 'booleano',
+  'pedidos.imagem_confirmada_em': 'instante',
+  'pedidos.enviado_em': 'instante',
+  'pedidos.agendado_para': 'instante',
+  'pedidos.destinatarios': 'json',
+  'pedidos.publicado_em': 'instante',
+  'pedidos.envio_automatico': 'booleano',
+  'pedidos.publicacao_automatica': 'booleano',
+  'publicacoes.prevista_para': 'instante',
+  'publicacoes.tentativas': 'inteiro',
+  'publicacoes.proxima_tentativa': 'instante',
+  'publicacoes.midia_vence_em': 'instante',
+  'publicacoes.alcance': 'numero',
+  'publicacoes.curtidas': 'numero',
+  'publicacoes.comentarios': 'numero',
+  'publicacoes.salvamentos': 'numero',
+  'publicacoes.metricas_em': 'instante',
+  'envios.previsto_para': 'instante',
 };
 
 interface Coluna {
