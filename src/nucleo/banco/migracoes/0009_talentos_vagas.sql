@@ -1,4 +1,4 @@
--- 0008 · Talentos, entrega T3 (ADR-042): modelos de etapas, vagas, candidaturas, respostas do fit e aderência.
+-- 0009 · Talentos, entrega T3 (ADR-042): modelos de etapas, vagas, candidaturas, respostas do fit e aderência.
 -- Mesmo schema "talentos". "area" e "servico" da vaga guardam o código do Núcleo, sem chave estrangeira.
 -- Nenhuma regra de negócio mora aqui: só integridade (NOT NULL, UNIQUE, CHECK, chave estrangeira).
 -- Não existe coluna numérica de aderência: só a faixa (decisão da Diretoria).
