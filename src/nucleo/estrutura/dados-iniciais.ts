@@ -53,4 +53,7 @@ export const PERMISSOES_INICIAIS: { perfil: string; permissao: string }[] = [
   { perfil: 'tecnico_avaliador', permissao: 'plataforma.servicos.ver' },
   // Painel de indicadores (ADR-025): só a Diretoria.
   { perfil: 'diretoria', permissao: 'plataforma.indicadores.ver' },
+  // Talentos, T2 (cargos, características e perguntas do fit cultural): RH/DP e Diretoria.
+  { perfil: 'departamento_pessoal', permissao: 'talentos.cargos.gerenciar' },
+  { perfil: 'diretoria', permissao: 'talentos.cargos.gerenciar' },
 ];
