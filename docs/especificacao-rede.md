@@ -4,6 +4,22 @@ Decisão de arquitetura: ADR-012. Este documento descreve o que muda para quem u
 "Instituição" é cada Apae ou entidade que usa o Elo, inclusive a Apae Batatais.
 "Operadora" é quem mantém o Elo: hoje a Apae Batatais; no futuro, uma empresa.
 
+> **Atualizado na entrega 11 do banco (ADR-042, 12/2026).** Os dados de cada instituição e o cadastro da
+> rede moram em bancos Postgres, não em planilhas. Onde este documento disser "planilha", "aba",
+> "Preparar estrutura" ou "IDs das planilhas", vale o resumo abaixo; o texto antigo fica como histórico.
+>
+> - **Cadastro da instituição**: nome curto, razão social, domínio, endereços, unidades iniciais,
+>   administradores iniciais, e-mail de envio e o **link da pasta** do Drive (obrigatório). Ao salvar,
+>   o Elo confere a pasta e cria a **pasta de anexos** dentro dela (fotos, vídeos, currículos).
+> - **Conferir** mostra a pasta, a pasta de anexos, a situação do banco ("Banco ainda não criado",
+>   "Banco desatualizado", "Banco em dia") e a configuração inicial (perfis e permissões).
+> - **Criar banco** cria o projeto no Neon, aplica as migrações e grava a configuração inicial. **Atualizar
+>   banco** aplica as migrações pendentes. **Aplicar atualização** (e **Aplicar atualização em todas**) grava
+>   perfis, permissões, áreas e unidades novos, sem apagar nem alterar o que existe.
+> - Sem banco criado, a instituição não abre: aparece "Banco ainda não criado". A rede só funciona com
+>   `BANCO_REDE_URL` (banco da Operadora); a variável `PLANILHAS` e os IDs de planilha não são mais usados.
+> - Auditoria da rede e da instituição continua só com colunas e contagens, nunca valores.
+
 ## Quem faz o quê
 | Quem | O que faz |
 | --- | --- |

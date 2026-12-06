@@ -1,6 +1,6 @@
 /**
  * Configuração inicial (não são dados de pessoas): unidades, áreas, perfis e
- * as permissões do Núcleo. Gravada por "Preparar estrutura" só em abas vazias.
+ * as permissões do Núcleo. Gravada por "Aplicar atualização" só em abas vazias.
  */
 /**
  * Unidades de uma instituição nova quando o cadastro dela não diz quais são.

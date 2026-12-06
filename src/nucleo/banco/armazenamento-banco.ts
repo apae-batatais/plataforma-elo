@@ -554,7 +554,7 @@ export class ArmazenamentoNucleoBanco implements Armazenamento {
     });
   }
 
-  /** As tabelas são criadas pelas migrações, não por "Preparar estrutura". */
+  /** As tabelas são criadas pelas migrações, não por "Aplicar atualização". */
   async garantirAbas(): Promise<string[]> {
     return [];
   }

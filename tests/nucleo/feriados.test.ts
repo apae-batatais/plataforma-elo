@@ -73,7 +73,7 @@ describe('cadastro de feriados', () => {
   });
 });
 
-describe('migração em "Preparar estrutura"', () => {
+describe('migração em "Aplicar atualização"', () => {
   it('copia as datas da aba antiga sem repetir e sem duplicar ao rodar de novo', async () => {
     const antigos = async () => [
       { data: '2026-11-02', nome: 'Finados' },

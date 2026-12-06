@@ -60,7 +60,7 @@ export async function tirarFeriado(p: Planilhas, quem: Autorizador, id: string, 
 }
 
 /**
- * Migração ("Preparar estrutura"): copia para o Núcleo as datas que ainda não estão
+ * Migração ("Aplicar atualização"): copia para o Núcleo as datas que ainda não estão
  * na lista. Não repete data, não apaga a origem e pode rodar quantas vezes for preciso.
  */
 export async function copiarFeriados(p: Planilhas, origem: readonly Feriado[], autor: string): Promise<number> {

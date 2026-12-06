@@ -18,12 +18,12 @@ export default async function LayoutSaude({ children }: { children: React.ReactN
     const { planilhas } = await obterAplicacao();
     await lerTabelas(planilhas, [Instrumentos, Aplicacoes, Respostas] as const);
   } catch (erro) {
-    // Aba ou coluna nova de uma versão publicada: falta rodar Preparar estrutura.
+    // Aba ou coluna nova de uma versão publicada: falta aplicar a atualização.
     if (erro instanceof ErroEstruturaAusente || (erro instanceof ErroArmazenamento && /sem as colunas/.test(erro.message))) {
       return (
         <ConfiguracaoInvalida
           titulo="Falta preparar as abas do app Saúde"
-          mensagem={`${erro.message} A administração faz isso em Preparar estrutura (na área da rede ou em Administração › Estrutura das planilhas).`}
+          mensagem={`${erro.message} A administração faz isso em Aplicar atualização (na área da rede ou em Administração › Atualização do Elo).`}
         />
       );
     }

@@ -287,10 +287,10 @@ export default async function Portal() {
     const est = await situacaoDaEstrutura();
     if (est?.desatualizada) {
       pendencias.push({
-        texto: 'Há uma atualização do Elo esperando "Preparar estrutura"',
+        texto: 'Há uma atualização do Elo esperando "Aplicar atualização"',
         detalhe: 'Até lá, perfis e permissões novos não valem e alguns itens do menu podem não aparecer para a equipe.',
         href: '/admin/estrutura',
-        acao: 'Preparar estrutura',
+        acao: 'Aplicar atualização',
       });
     }
   }

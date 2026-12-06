@@ -159,10 +159,11 @@ pessoal (a Meta só aceita conta profissional).
 
 ### Depois de cerca de 5 clientes · banco relacional (ADR-017, 07/11/2026)
 
-- [ ] Migrar o armazenamento das Google Planilhas para Postgres relacional, app por app.
-- [ ] Hospedagem e banco na região de São Paulo.
-- [ ] Decidir entre banco compartilhado e banco por cliente, com os preços da época (nova ADR).
-- [ ] Copiar os dados reais das planilhas para o banco pelo GitHub Actions, sem acesso do agente.
+- [x] Migrar o armazenamento das Google Planilhas para Postgres relacional, app por app (ADR-042, #303, entregas 1 a 11).
+- [x] Hospedagem e banco na região de São Paulo (Neon, `aws-sa-east-1`).
+- [x] Decidir entre banco compartilhado e banco por cliente: um projeto por instituição (ADR-042).
+- [x] Copiar os dados reais das planilhas para o banco: dispensado pela Diretoria (o Elo ainda não estava em uso, 02/12/2026).
+- [ ] Entrega 12 do banco: retirar do código a memória, o híbrido e o vocabulário de planilha (ver `docs/especificacao-banco-de-dados.md`).
 - [ ] Decidir onde ficam fotos e vídeos (hoje no Drive, ADR-014).
 
 ## Projetos

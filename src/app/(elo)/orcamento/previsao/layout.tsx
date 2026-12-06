@@ -20,7 +20,7 @@ export default async function LayoutPrevisao({ children }: { children: React.Rea
       return (
         <ConfiguracaoInvalida
           titulo="Falta preparar as abas da Previsão"
-          mensagem={`${erro.message} A administração da plataforma faz isso em Administração › Estrutura das planilhas › Preparar estrutura.`}
+          mensagem={`${erro.message} A administração da plataforma faz isso em Administração › Atualização do Elo › Aplicar atualização.`}
         />
       );
     }

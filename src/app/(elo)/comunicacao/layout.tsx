@@ -29,13 +29,13 @@ export default async function LayoutComunicacao({ children }: { children: React.
     await lerTabelas(planilhas, [CalendarioComunicacao] as const);
   } catch (erro) {
     const administra = usuario.autorizador.temPermissao('core.organizacao.gerenciar');
-    // Aba ou coluna nova de uma versão publicada: falta rodar Preparar estrutura.
+    // Aba ou coluna nova de uma versão publicada: falta aplicar a atualização.
     if (erro instanceof ErroEstruturaAusente || (erro instanceof ErroArmazenamento && /sem as colunas/.test(erro.message))) {
       if (!administra) return <IndisponivelParaPessoas />;
       return (
         <ConfiguracaoInvalida
           titulo="Falta preparar as abas da Comunicação"
-          mensagem={`${erro.message} A administração faz isso em Preparar estrutura (na área da rede ou em Administração › Estrutura das planilhas).`}
+          mensagem={`${erro.message} A administração faz isso em Aplicar atualização (na área da rede ou em Administração › Atualização do Elo).`}
         />
       );
     }

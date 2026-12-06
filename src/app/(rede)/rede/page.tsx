@@ -71,7 +71,7 @@ export default async function Instituicoes({ searchParams }: { searchParams: Pro
     <div className="space-y-6">
       <CabecalhoPagina
         titulo="Instituições"
-        descricao="As instituições que usam o Elo. Cada uma acessa pelo próprio endereço, entra só com e-mails do próprio domínio e guarda os dados no próprio Drive."
+        descricao="As instituições que usam o Elo. Cada uma acessa pelo próprio endereço, entra só com e-mails do próprio domínio e guarda os dados no próprio banco."
         acoes={
           <div className="flex flex-wrap gap-2">
             {painel.instituicoes.some((i) => i.situacao !== 'suspensa') && (

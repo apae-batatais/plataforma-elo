@@ -41,7 +41,7 @@ describe('primeiro uso com planilhas em branco', () => {
     await expect(carregarUsuario(semAcesso, ADMIN, { administradorInicial: true })).rejects.toThrow(/não tem acesso/);
   });
 
-  it('depois de "Preparar estrutura", a administradora entra normalmente', async () => {
+  it('depois de "Aplicar atualização", a administradora entra normalmente', async () => {
     const p = planilhasEmBranco();
     await prepararEstrutura(p);
     const u = await carregarUsuario(p, ADMIN, { administradorInicial: true });
@@ -49,7 +49,7 @@ describe('primeiro uso com planilhas em branco', () => {
     expect(u?.autorizador.temPermissao('core.acessos.gerenciar')).toBe(true);
   });
 
-  it('"Preparar estrutura" usa poucas operações (cabe no limite de tempo da hospedagem)', async () => {
+  it('"Aplicar atualização" usa poucas operações (cabe no limite de tempo da hospedagem)', async () => {
     const p = planilhasEmBranco();
     let operacoes = 0;
     const a = p.armazenamento as unknown as Record<string, (...args: unknown[]) => Promise<unknown>>;
