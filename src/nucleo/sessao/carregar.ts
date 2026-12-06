@@ -3,7 +3,7 @@
  *
  * Primeiro uso: com as planilhas em branco (sem abas), só o administrador
  * inicial consegue entrar, e com `estruturaPendente`, para que a primeira
- * coisa a fazer seja "Preparar estrutura".
+ * coisa a fazer seja "Aplicar atualização".
  */
 import { Autorizador } from '@/nucleo/acesso/autorizador';
 import { ErroEstruturaAusente } from '@/nucleo/armazenamento/armazenamento';
@@ -15,7 +15,7 @@ export interface UsuarioCarregado {
   nome: string;
   autorizador: Autorizador;
   perfis: { nome: string; escopo: string }[];
-  /** As planilhas ainda não têm as abas: só "Preparar estrutura" funciona. */
+  /** As planilhas ainda não têm as abas: só "Aplicar atualização" funciona. */
   estruturaPendente: boolean;
 }
 

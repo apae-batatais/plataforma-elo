@@ -1,26 +1,24 @@
 import 'server-only';
-import type { Armazenamento } from '@/nucleo/armazenamento/armazenamento';
+import type { Planilhas } from '@/nucleo/armazenamento/tabela';
 import type { Instituicao } from '@/nucleo/config';
+import { ErroBancoAusente, ErroBancoDesatualizado } from '@/nucleo/banco/banco';
 import { aplicacaoDa } from '@/plataforma/aplicacao';
 import { configGeral } from '@/plataforma/instituicao';
 import type { administradorDaRedeLogado } from '@/plataforma/sessao-rede';
-import { PLANILHAS_DA_INSTITUICAO } from './planilhas';
 
 type Adm = NonNullable<Awaited<ReturnType<typeof administradorDaRedeLogado>>>;
 
 /**
- * Onde ficam as planilhas de uma instituição, para conferir e preparar.
- * Na demonstração, cada instituição fictícia tem as planilhas em memória,
- * com os nomes das chaves no lugar dos IDs.
+ * O banco de uma instituição, para conferir e aplicar a atualização (ADR-042).
+ * `null` enquanto a instituição não tem banco criado ou ele está esperando "Atualizar banco". Na demonstração, cada instituição fictícia
+ * tem o próprio banco em memória.
  */
-export async function planilhasDaInstituicao(adm: Adm, inst: Instituicao): Promise<{ armazenamento: Armazenamento; inst: Instituicao }> {
-  if (!adm.demonstracao) return { armazenamento: adm.app.armazenamentoDasInstituicoes, inst };
-  const app = await aplicacaoDa(configGeral(), { ...inst, planilhas: {} });
-  // Com pasta, só as planilhas que o cadastro já tem "existem"; as outras nascem em Preparar estrutura.
-  const existentes = PLANILHAS_DA_INSTITUICAO.filter((p) => p.chave !== 'anexos' && (!inst.pasta || inst.planilhas[p.chave]));
-  const chaves = Object.fromEntries(existentes.map((p) => [p.chave, p.chave]));
-  return {
-    armazenamento: app.planilhas.armazenamento,
-    inst: { ...inst, planilhas: { ...chaves, ...(inst.planilhas.anexos ? { anexos: inst.planilhas.anexos } : {}) } },
-  };
+export async function bancoDaInstituicao(adm: Adm, inst: Instituicao): Promise<Planilhas | null> {
+  if (!adm.demonstracao && !inst.bancoConexao) return null;
+  try {
+    return (await aplicacaoDa(configGeral(), inst)).planilhas;
+  } catch (erro) {
+    if (erro instanceof ErroBancoAusente || erro instanceof ErroBancoDesatualizado) return null;
+    throw erro;
+  }
 }

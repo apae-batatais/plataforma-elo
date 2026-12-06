@@ -70,7 +70,7 @@ export function navegacaoDoUsuario(
   if (!estruturaPendente && autorizador.temPermissao('core.banco.conferir')) admin.push({ rotulo: 'Conexão com o banco', href: '/admin/banco', icone: 'planilhas' });
   if (!opcoes.comRede && autorizador.temPermissao('core.organizacao.gerenciar'))
     admin.push({
-      rotulo: 'Estrutura das planilhas',
+      rotulo: 'Atualização do Elo',
       href: '/admin/estrutura',
       icone: 'planilhas',
       alerta: opcoes.estruturaDesatualizada ? 'Atualizar' : undefined,

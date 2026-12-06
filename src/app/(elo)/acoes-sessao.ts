@@ -48,7 +48,7 @@ export async function entrarComGoogle(credencial: string): Promise<{ erro?: stri
     try {
       await registrarAuditoria(app.planilhas, { usuario: id.email, acao: 'entrada', entidade: 'sessao' });
     } catch (erro) {
-      // Primeiro uso: a aba de auditoria ainda não existe; ela é criada em "Preparar estrutura".
+      // Primeiro uso: a aba de auditoria ainda não existe; ela é criada em "Aplicar atualização".
       if (!(erro instanceof ErroEstruturaAusente)) throw erro;
     }
     return {};

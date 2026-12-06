@@ -1,5 +1,5 @@
 /**
- * "Preparar estrutura": cria as abas que faltam, com o cabeçalho, e grava a
+ * "Aplicar atualização": cria as abas que faltam, com o cabeçalho, e grava a
  * configuração inicial nas abas vazias. Pode rodar quantas vezes for preciso:
  * nunca apaga nem altera o que já existe.
  *
@@ -25,9 +25,9 @@ export interface EstruturaDosModulos {
   tabelas?: readonly DefinicaoTabela<z.ZodObject>[];
   perfis?: readonly { codigo: string; nome: string; descricao: string }[];
   permissoes?: readonly { perfil: string; permissao: string }[];
-  /** Permissões que uma versão anterior deu e que deixaram de valer: "Preparar estrutura" desativa. */
+  /** Permissões que uma versão anterior deu e que deixaram de valer: "Aplicar atualização" desativa. */
   permissoesRetiradas?: readonly { perfil: string; permissao: string }[];
-  /** Feriados que um módulo guardava por conta própria; "Preparar estrutura" copia para o Núcleo (sem repetir data). */
+  /** Feriados que um módulo guardava por conta própria; "Aplicar atualização" copia para o Núcleo (sem repetir data). */
   feriadosAntigos?: { planilha: string; ler: (p: Planilhas) => Promise<readonly { data: string; nome: string }[]> };
 }
 
@@ -90,14 +90,14 @@ export interface ConferenciaEstrutura {
   perfisFaltando: string[];
   /** Permissões ligadas a perfis que ainda não estão na aba PerfilPermissoes. */
   permissoesFaltando: number;
-  /** Há algo que só "Preparar estrutura" resolve. */
+  /** Há algo que só "Aplicar atualização" resolve. */
   desatualizada: boolean;
 }
 
 /**
  * Confere, sem gravar nada, se a configuração de perfis e permissões está em dia
  * com a versão publicada (uma leitura da planilha do Núcleo). Depois de uma
- * atualização que traz permissões novas, elas só valem após "Preparar estrutura":
+ * atualização que traz permissões novas, elas só valem após "Aplicar atualização":
  * até lá, itens de menu somem para os perfis afetados.
  */
 export async function conferirEstrutura(p: Planilhas, modulos: EstruturaDosModulos = {}): Promise<ConferenciaEstrutura> {

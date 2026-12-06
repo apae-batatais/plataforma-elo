@@ -1,21 +1,20 @@
 /**
- * Rede R4 (ADR-018): pasta única por instituição. O Elo cria as próprias
- * planilhas, sem duplicar, sem apagar e sem sair da pasta da instituição.
+ * Rede R4 (ADR-018): pasta única por instituição. O Elo cria a própria pasta de
+ * anexos, sem duplicar, sem apagar e sem sair da pasta da instituição.
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { ArmazenamentoMemoria } from '@/nucleo/armazenamento/memoria';
+import { bancoDaInstituicaoDeTeste, redeDeTeste } from '../apoio/rede-teste';
 import { idDaPasta, PastasMemoria } from '@/nucleo/armazenamento/pastas';
 import { lerTabela, type Planilhas } from '@/nucleo/armazenamento/tabela';
 import { RegistrosAuditoria } from '@/nucleo/estrutura/tabelas';
 import {
   autorizadorDaRede,
   conferirInstituicao,
-  garantirPlanilhasDaPasta,
+  garantirPastaDeAnexos,
   instituicoesCadastradas,
   painelDaRede,
   prepararEstruturaDaInstituicao,
-  prepararRede,
   salvarInstituicao,
   type DadosInstituicao,
 } from '@/nucleo/rede/rede';
@@ -23,11 +22,8 @@ import { ESTRUTURA_DOS_MODULOS } from '@/plataforma/registro-modulos';
 
 const PASTA_A = 'pastaAAAAAAAAAAAAAAAAAAAA';
 const PASTA_B = 'pastaBBBBBBBBBBBBBBBBBBBB';
-const ID_ANTIGO = '1aaaaaaaaaaaaaaaaaaaaaaaaaaAbC';
-const ID_ANTIGO2 = '1bbbbbbbbbbbbbbbbbbbbbbbbbbAbC';
 
 let rede: Planilhas;
-let planilhas: ArmazenamentoMemoria;
 let pastas: PastasMemoria;
 const operadora = () => autorizadorDaRede(rede, 'rede@operadora.org', ['rede@operadora.org']);
 
@@ -50,10 +46,8 @@ async function cadastrar(codigo = 'franca', extra: Partial<DadosInstituicao> = {
 }
 
 beforeEach(async () => {
-  planilhas = new ArmazenamentoMemoria([]);
-  rede = { armazenamento: new ArmazenamentoMemoria(['rede']), idDe: () => 'rede' };
-  await prepararRede(rede);
-  pastas = new PastasMemoria((id) => planilhas.adicionarPlanilha(id));
+  rede = await redeDeTeste();
+  pastas = new PastasMemoria(() => undefined);
   pastas.adicionarPasta(PASTA_A);
   pastas.adicionarPasta(PASTA_B);
 });
@@ -66,7 +60,7 @@ describe('link da pasta', () => {
     expect(idDaPasta('isto não é link')).toBeNull();
   });
 
-  it('o cadastro guarda só o ID, dispensa os IDs das planilhas e recusa pasta repetida ou inválida', async () => {
+  it('o cadastro guarda só o ID da pasta e recusa pasta repetida ou inválida', async () => {
     const { op, linha } = await cadastrar('franca');
     expect(linha.pasta).toBe(PASTA_A);
     expect(linha.planilhas).toEqual({});
@@ -75,143 +69,119 @@ describe('link da pasta', () => {
     await expect(salvarInstituicao(rede, op, dados('sem', { pasta: '', dominio: 's.org.br', enderecos: [] }))).rejects.toThrow(/link da pasta/);
   });
 
-  it('instituição antiga sem pasta continua válida com os IDs de Núcleo e Auditoria', async () => {
-    const op = await operadora();
-    await salvarInstituicao(rede, op, dados('antiga', { pasta: undefined, planilhas: { nucleo: ID_ANTIGO, auditoria: ID_ANTIGO2 } }));
+  it('alterar o cadastro mantém o ID da pasta de anexos já gravado', async () => {
+    const { op, linha } = await cadastrar('antiga');
+    await garantirPastaDeAnexos(rede, op, pastas, linha, linha);
+    const atual = (await painelDaRede(rede, op)).instituicoes[0];
+    const anexos = atual.planilhas.anexos;
+    expect(anexos).toBeTruthy();
+    await salvarInstituicao(rede, op, dados('antiga'), { id: atual.id, versao: atual.versao });
     const [i] = await instituicoesCadastradas(rede);
-    expect(i.pasta).toBeUndefined();
-    expect(i.planilhas.nucleo).toBe(ID_ANTIGO);
-  });
-
-  it('alterar o cadastro sem mandar IDs mantém os IDs já gravados', async () => {
-    const op = await operadora();
-    const id = await salvarInstituicao(rede, op, dados('antiga', { pasta: undefined, planilhas: { nucleo: ID_ANTIGO, auditoria: ID_ANTIGO2 } }));
-    const linha = (await painelDaRede(rede, op)).instituicoes[0];
-    await salvarInstituicao(rede, op, dados('antiga', { planilhas: undefined }), { id, versao: linha.versao });
-    const [i] = await instituicoesCadastradas(rede);
-    expect([i.pasta, i.planilhas.nucleo, i.planilhas.auditoria]).toEqual([PASTA_A, ID_ANTIGO, ID_ANTIGO2]);
+    expect([i.pasta, i.planilhas.anexos]).toEqual([PASTA_A, anexos]);
   });
 });
 
-describe('criar as planilhas na pasta', () => {
-  it('cria Núcleo, Auditoria, as dos apps e a pasta de anexos, grava os IDs e audita sem valores', async () => {
+describe('criar a pasta de anexos', () => {
+  it('cria a pasta de anexos dentro da pasta da instituição, grava o ID e audita sem valores', async () => {
     const { op, linha } = await cadastrar();
-    const r = await garantirPlanilhasDaPasta(rede, op, pastas, linha, linha, ESTRUTURA_DOS_MODULOS);
-    const chaves = r.criadas.map((x) => x.chave);
-    expect(chaves).toEqual(expect.arrayContaining(['nucleo', 'auditoria', 'orcamento', 'requisicoes', 'comunicacao', 'anexos']));
+    const r = await garantirPastaDeAnexos(rede, op, pastas, linha, linha);
+    expect(r.criadas.map((x) => x.chave)).toEqual(['anexos']);
     expect(r.jaExistiam).toEqual([]);
-    expect(r.criadas.find((x) => x.chave === 'anexos')?.tipo).toBe('pasta');
-    // Nome e lugar: tudo dentro da pasta da instituição.
+    expect(r.criadas[0].tipo).toBe('pasta');
     for (const [, item] of pastas.itens) expect(item.pasta).toBe(PASTA_A);
-    expect([...pastas.itens.values()].some((i) => i.nome === 'Elo · Apae franca · Núcleo')).toBe(true);
-    // IDs gravados no cadastro.
+    expect([...pastas.itens.values()].some((i) => i.nome === 'Elo · Apae franca · Pasta de anexos')).toBe(true);
     const [i] = await instituicoesCadastradas(rede);
-    expect(i.planilhas.nucleo).toBe(r.criadas.find((x) => x.chave === 'nucleo')!.id);
-    expect(i.planilhas.anexos).toBeTruthy();
+    expect(i.planilhas.anexos).toBe(r.criadas[0].id);
     // Auditoria: colunas e chaves, nunca IDs.
     const auditoria = (await lerTabela(rede, RegistrosAuditoria)).todos();
     const texto = JSON.stringify(auditoria);
     expect(auditoria.some((a) => a.acao === 'estrutura')).toBe(true);
     expect(texto).toContain('\\"colunas\\":[\\"planilhas\\"]');
-    for (const x of r.criadas) expect(texto).not.toContain(x.id);
+    expect(texto).not.toContain(r.criadas[0].id);
   });
 
-  it('rodar duas vezes não cria planilha duplicada', async () => {
+  it('rodar duas vezes não cria pasta duplicada', async () => {
     const { op, linha } = await cadastrar();
-    const r1 = await garantirPlanilhasDaPasta(rede, op, pastas, linha, linha, ESTRUTURA_DOS_MODULOS);
+    await garantirPastaDeAnexos(rede, op, pastas, linha, linha);
     const total = pastas.itens.size;
     const nova = (await painelDaRede(rede, op)).instituicoes[0];
-    const r2 = await garantirPlanilhasDaPasta(rede, op, pastas, nova, nova, ESTRUTURA_DOS_MODULOS);
+    const r2 = await garantirPastaDeAnexos(rede, op, pastas, nova, nova);
     expect(pastas.itens.size).toBe(total);
     expect(r2.criadas).toEqual([]);
-    expect(r2.jaExistiam).toHaveLength(r1.criadas.length);
+    expect(r2.jaExistiam).toHaveLength(1);
   });
 
   it('acha pela marca, mesmo renomeada, quando o cadastro perdeu o ID', async () => {
     const { op, linha } = await cadastrar();
-    pastas.adicionarItem('renomeada-nucleo-xxxxxxxxx', { pasta: PASTA_A, nome: 'Planilha da equipe', marca: 'franca/nucleo' });
-    const r = await garantirPlanilhasDaPasta(rede, op, pastas, linha, linha, ESTRUTURA_DOS_MODULOS);
-    expect(r.jaExistiam.find((x) => x.chave === 'nucleo')?.id).toBe('renomeada-nucleo-xxxxxxxxx');
-    expect(r.criadas.map((x) => x.chave)).not.toContain('nucleo');
+    pastas.adicionarItem('renomeada-anexos-xxxxxxxxx', { pasta: PASTA_A, nome: 'Fotos da equipe', marca: 'franca/anexos' });
+    const r = await garantirPastaDeAnexos(rede, op, pastas, linha, linha);
+    expect(r.jaExistiam.find((x) => x.chave === 'anexos')?.id).toBe('renomeada-anexos-xxxxxxxxx');
+    expect(r.criadas).toEqual([]);
   });
 
   it('nunca usa item marcado de outra instituição nem de outra pasta', async () => {
     const { op, linha } = await cadastrar();
-    pastas.adicionarItem('de-outra-pasta-xxxxxxxxxx', { pasta: PASTA_B, marca: 'franca/nucleo' });
-    pastas.adicionarItem('de-outra-inst-xxxxxxxxxxx', { pasta: PASTA_A, marca: 'batatais/auditoria' });
-    const r = await garantirPlanilhasDaPasta(rede, op, pastas, linha, linha, ESTRUTURA_DOS_MODULOS);
-    expect(r.criadas.map((x) => x.chave)).toEqual(expect.arrayContaining(['nucleo', 'auditoria']));
+    pastas.adicionarItem('de-outra-pasta-xxxxxxxxxx', { pasta: PASTA_B, marca: 'franca/anexos' });
+    pastas.adicionarItem('de-outra-inst-xxxxxxxxxxx', { pasta: PASTA_A, marca: 'batatais/anexos' });
+    const r = await garantirPastaDeAnexos(rede, op, pastas, linha, linha);
+    expect(r.criadas.map((x) => x.chave)).toEqual(['anexos']);
     expect(r.criadas.every((x) => x.id !== 'de-outra-pasta-xxxxxxxxxx' && x.id !== 'de-outra-inst-xxxxxxxxxxx')).toBe(true);
   });
 
-  it('as planilhas atuais continuam valendo (mesmo fora da pasta) e ganham a marca', async () => {
-    const op = await operadora();
-    await salvarInstituicao(rede, op, dados('antiga', { planilhas: { nucleo: ID_ANTIGO, auditoria: ID_ANTIGO2 } }));
-    pastas.adicionarItem(ID_ANTIGO);
-    pastas.adicionarItem(ID_ANTIGO2);
-    const linha = (await painelDaRede(rede, op)).instituicoes[0];
-    const r = await garantirPlanilhasDaPasta(rede, op, pastas, linha, linha, ESTRUTURA_DOS_MODULOS);
-    expect(r.jaExistiam.map((x) => x.id)).toEqual(expect.arrayContaining([ID_ANTIGO, ID_ANTIGO2]));
-    expect(r.inst.planilhas.nucleo).toBe(ID_ANTIGO);
-    expect(pastas.itens.get(ID_ANTIGO)?.marca).toBe('antiga/nucleo');
-    // Nada foi movido.
-    expect(pastas.itens.get(ID_ANTIGO)?.pasta).toBeNull();
-  });
-
-  it('planilha na lixeira não é substituída: o Elo avisa e não cria outra', async () => {
-    const op = await operadora();
-    await salvarInstituicao(rede, op, dados('antiga', { planilhas: { nucleo: ID_ANTIGO, auditoria: ID_ANTIGO2 } }));
-    pastas.adicionarItem(ID_ANTIGO, { lixeira: true });
-    pastas.adicionarItem(ID_ANTIGO2);
-    const linha = (await painelDaRede(rede, op)).instituicoes[0];
+  it('pasta de anexos na lixeira não é substituída: o Elo avisa e não cria outra', async () => {
+    const { op, linha } = await cadastrar();
+    const r1 = await garantirPastaDeAnexos(rede, op, pastas, linha, linha);
+    pastas.itens.get(r1.criadas[0].id)!.lixeira = true;
+    const nova = (await painelDaRede(rede, op)).instituicoes[0];
     const antes = pastas.itens.size;
-    await expect(garantirPlanilhasDaPasta(rede, op, pastas, linha, linha, ESTRUTURA_DOS_MODULOS)).rejects.toThrow(/Núcleo está na lixeira/);
-    const criadasNucleo = [...pastas.itens.values()].filter((i) => i.marca === 'antiga/nucleo' && i.pasta === PASTA_A);
-    expect(criadasNucleo).toEqual([]);
-    expect(pastas.itens.size).toBeGreaterThanOrEqual(antes);
+    const r2 = await garantirPastaDeAnexos(rede, op, pastas, nova, nova);
+    expect(r2.falhas[0]?.motivo).toMatch(/lixeira/);
+    expect(r2.criadas).toEqual([]);
+    expect(pastas.itens.size).toBe(antes);
   });
 
   it('pasta inexistente, fora de Drive compartilhado ou sem permissão: nada é criado e o motivo aparece', async () => {
     const { op, linha } = await cadastrar();
     pastas.adicionarPasta(PASTA_A, 'Pasta', 'A conta de serviço não pode criar arquivos na pasta: dê a ela o papel de Gerente de conteúdo.');
-    await expect(garantirPlanilhasDaPasta(rede, op, pastas, linha, linha, ESTRUTURA_DOS_MODULOS)).rejects.toThrow(/Gerente de conteúdo/);
+    await expect(garantirPastaDeAnexos(rede, op, pastas, linha, linha)).rejects.toThrow(/Gerente de conteúdo/);
     expect(pastas.itens.size).toBe(0);
     const sem = { ...linha, pasta: 'naoexisteeeeeeeeeeeeeeee' };
-    await expect(garantirPlanilhasDaPasta(rede, op, pastas, sem, linha, ESTRUTURA_DOS_MODULOS)).rejects.toThrow(/não foi encontrada/);
+    await expect(garantirPastaDeAnexos(rede, op, pastas, sem, linha)).rejects.toThrow(/não foi encontrada/);
     expect(pastas.itens.size).toBe(0);
   });
 
-  it('só a Administração da rede cria planilhas', async () => {
+  it('só a Administração da rede cria a pasta de anexos', async () => {
     const { linha } = await cadastrar();
     const estranho = await autorizadorDaRede(rede, 'x@y.org', []);
-    await expect(garantirPlanilhasDaPasta(rede, estranho, pastas, linha, linha, ESTRUTURA_DOS_MODULOS)).rejects.toBeInstanceOf(ErroPermissao);
+    await expect(garantirPastaDeAnexos(rede, estranho, pastas, linha, linha)).rejects.toBeInstanceOf(ErroPermissao);
     expect(pastas.itens.size).toBe(0);
   });
 });
 
-describe('conferir e preparar com pasta', () => {
-  it('antes: planilhas "serão criadas"; depois de preparar: criadas e estrutura em dia; apagar na lixeira é apontado', async () => {
+describe('conferir e aplicar a atualização com pasta', () => {
+  it('antes: pasta de anexos "será criada"; depois: criada e configuração em dia; pasta na lixeira é apontada', async () => {
     const { op, linha } = await cadastrar();
-    let c = await conferirInstituicao(op, planilhas, linha, ESTRUTURA_DOS_MODULOS, pastas);
+    const banco = await bancoDaInstituicaoDeTeste();
+    let c = await conferirInstituicao(op, banco, linha, ESTRUTURA_DOS_MODULOS, pastas);
     expect(c.pasta?.ok).toBe(true);
-    expect(c.planilhas.find((x) => x.chave === 'nucleo')?.situacao).toBe('sera_criada');
-    expect(c.estrutura).toBe('nao_preparada');
+    expect(c.anexos?.situacao).toBe('sera_criada');
+    expect(c.estrutura).toBe('desatualizada');
 
-    const g = await garantirPlanilhasDaPasta(rede, op, pastas, linha, linha, ESTRUTURA_DOS_MODULOS);
-    await prepararEstruturaDaInstituicao(rede, op, planilhas, g.inst, ESTRUTURA_DOS_MODULOS, linha.id);
-    c = await conferirInstituicao(op, planilhas, g.inst, ESTRUTURA_DOS_MODULOS, pastas);
-    expect(c.planilhas.every((x) => x.ok && x.situacao === 'criada')).toBe(true);
+    const g = await garantirPastaDeAnexos(rede, op, pastas, linha, linha);
+    await prepararEstruturaDaInstituicao(rede, op, banco, g.inst, ESTRUTURA_DOS_MODULOS, linha.id);
+    c = await conferirInstituicao(op, banco, g.inst, ESTRUTURA_DOS_MODULOS, pastas);
+    expect(c.anexos).toMatchObject({ ok: true, situacao: 'criada' });
     expect(c.estrutura).toBe('em_dia');
 
-    pastas.itens.get(g.inst.planilhas.requisicoes)!.lixeira = true;
-    c = await conferirInstituicao(op, planilhas, g.inst, ESTRUTURA_DOS_MODULOS, pastas);
-    expect(c.planilhas.find((x) => x.chave === 'requisicoes')).toMatchObject({ ok: false, situacao: 'lixeira' });
+    pastas.itens.get(g.inst.planilhas.anexos)!.lixeira = true;
+    c = await conferirInstituicao(op, banco, g.inst, ESTRUTURA_DOS_MODULOS, pastas);
+    expect(c.anexos).toMatchObject({ ok: false, situacao: 'lixeira' });
   });
 
   it('pasta sem permissão aparece na conferência, sem gravar nada', async () => {
     const { op, linha } = await cadastrar();
     pastas.adicionarPasta(PASTA_A, 'Pasta', 'A pasta precisa ficar num Drive compartilhado.');
-    const c = await conferirInstituicao(op, planilhas, linha, ESTRUTURA_DOS_MODULOS, pastas);
+    const c = await conferirInstituicao(op, null, linha, ESTRUTURA_DOS_MODULOS, pastas);
     expect(c.pasta).toEqual({ ok: false, mensagem: 'A pasta precisa ficar num Drive compartilhado.' });
     expect(pastas.itens.size).toBe(0);
   });

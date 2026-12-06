@@ -1,6 +1,6 @@
 /**
  * Depois de uma atualização que traz perfis ou permissões novos, eles só valem
- * após "Preparar estrutura". A conferência aponta isso sem gravar nada, e um
+ * após "Aplicar atualização". A conferência aponta isso sem gravar nada, e um
  * usuário com vários perfis recebe o menu de todos eles.
  */
 import { describe, expect, it } from 'vitest';
@@ -61,7 +61,7 @@ describe('conferência da estrutura', () => {
       await inserir(p, Atribuicoes, { usuario_email: 'diretoria@exemplo.local', perfil, escopo_tipo: 'global', escopo: null, inicio: '2020-01-01' } as never, { email: 't' });
     }
     const menu = itensDoMenu(await autorizador(p, 'diretoria@exemplo.local'));
-    expect(menu).toEqual(expect.arrayContaining(['Orçamento', 'Despesas', 'Propostas', 'Cotações', 'Lotação', 'Acessos', 'Estrutura das planilhas', 'Ajuda']));
+    expect(menu).toEqual(expect.arrayContaining(['Orçamento', 'Despesas', 'Propostas', 'Cotações', 'Lotação', 'Acessos', 'Atualização do Elo', 'Ajuda']));
   });
 
   it('planilha de antes da atualização: aponta o que falta e o menu volta depois de preparar', async () => {

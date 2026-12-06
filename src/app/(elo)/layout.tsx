@@ -4,7 +4,7 @@ import { situacaoDaEstrutura } from '@/plataforma/estrutura';
 import { configGeral, ErroInstituicao, instituicaoAtual } from '@/plataforma/instituicao';
 import { Suspense } from 'react';
 import { ErroArmazenamento } from '@/nucleo/armazenamento/armazenamento';
-import { ErroBancoDesatualizado } from '@/nucleo/banco/banco';
+import { ErroBancoAusente, ErroBancoDesatualizado } from '@/nucleo/banco/banco';
 import { ErroConfiguracao } from '@/nucleo/config';
 import { obterAplicacao } from '@/plataforma/aplicacao';
 import { navegacaoDoUsuario } from '@/plataforma/navegacao';
@@ -65,13 +65,14 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         erro.motivo === 'desconhecida'
           ? `${erro.message} Confira o endereço digitado. Se a sua instituição está chegando ao Elo agora, o endereço é ativado pela Administração da rede.`
           : erro.motivo === 'preparacao'
-            ? `${erro.message} A Administração da rede ativa o acesso assim que as planilhas estiverem conferidas.`
+            ? `${erro.message} A Administração da rede ativa o acesso assim que o banco e a configuração inicial estiverem conferidos.`
             : `${erro.message} Fale com a Administração da rede.`,
         { desconhecida: 'Endereço não cadastrado', preparacao: 'Instituição em preparação', suspensa: 'Acesso suspenso' }[erro.motivo],
       );
     }
     if (erro instanceof ErroBancoDesatualizado) return problema(erro.message, 'O Elo está sendo atualizado');
-    if (erro instanceof ErroArmazenamento) return problema(erro.message, 'A plataforma não conseguiu acessar as planilhas');
+    if (erro instanceof ErroBancoAusente) return problema(erro.message, 'Banco ainda não criado');
+    if (erro instanceof ErroArmazenamento) return problema(erro.message, 'A plataforma não conseguiu acessar o banco');
     throw erro;
   }
   const demonstracao = app.config.modo === 'demonstracao';

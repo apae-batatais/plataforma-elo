@@ -29,7 +29,7 @@ import type { Planilhas } from '@/nucleo/armazenamento/tabela';
 
 export const MODULOS: readonly Manifesto[] = [orcamento, parcerias, requisicoes, comunicacao, avaliacao, saude, educacao, projetos, conhecimento];
 
-/** Tabelas (abas) de todos os módulos ativos, usadas por "Preparar estrutura". */
+/** Tabelas (abas) de todos os módulos ativos, usadas por "Aplicar atualização". */
 export const TABELAS_DOS_MODULOS: readonly DefinicaoTabela<z.ZodObject>[] = [...TABELAS_ORCAMENTO, ...TABELAS_PARCERIAS, ...TABELAS_REQUISICOES, ...TABELAS_COMUNICACAO, ...TABELAS_AVALIACAO, ...TABELAS_SAUDE, ...TABELAS_EDUCACAO, ...TABELAS_PROJETOS, ...TABELAS_CONHECIMENTO] as DefinicaoTabela<z.ZodObject>[];
 
 /**
@@ -56,7 +56,7 @@ export const TABELAS_NO_BANCO: readonly unknown[] = [
   ...TABELAS_TALENTOS,
 ];
 
-/** Abas, perfis e permissões que os módulos acrescentam em "Preparar estrutura". */
+/** Abas, perfis e permissões que os módulos acrescentam em "Aplicar atualização". */
 export const ESTRUTURA_DOS_MODULOS: EstruturaDosModulos = {
   tabelas: TABELAS_DOS_MODULOS,
   perfis: MODULOS.flatMap((m) => m.perfis),

@@ -17,37 +17,23 @@ export async function prepararEstruturaAgora() {
   if (configGeral().rede) redirect('/admin/estrutura');
   const app = await obterAplicacao();
 
-  // Planilhas de módulos ainda sem ID no cadastro da instituição ficam para depois,
-  // sem impedir o preparo do Núcleo.
-  const faltando = new Set<string>();
-  for (const t of ESTRUTURA_DOS_MODULOS.tabelas ?? []) {
-    try {
-      app.planilhas.idDe(t.planilha);
-    } catch {
-      faltando.add(t.planilha);
-    }
-  }
-  const estrutura = { ...ESTRUTURA_DOS_MODULOS, tabelas: (ESTRUTURA_DOS_MODULOS.tabelas ?? []).filter((t) => !faltando.has(t.planilha)) };
   let r;
   try {
-    r = await prepararEstrutura(app.planilhas, estrutura, usuario.email, app.instituicao.unidades);
+    r = await prepararEstrutura(app.planilhas, ESTRUTURA_DOS_MODULOS, usuario.email, app.instituicao.unidades);
   } catch (erro) {
     if (!(erro instanceof ErroArmazenamento)) throw erro;
-    redirect(`/admin/estrutura?resultado=${encodeURIComponent(`Não foi possível preparar: ${erro.message}`)}`);
+    redirect(`/admin/estrutura?resultado=${encodeURIComponent(`Não foi possível aplicar a atualização: ${erro.message}`)}`);
   }
   await esquecerSituacaoDaEstrutura();
   await registrarAuditoria(app.planilhas, {
     usuario: usuario.email,
     acao: 'estrutura',
-    entidade: 'planilhas',
-    detalhes: { abasCriadas: r.abasCriadas, registrosIniciais: r.registrosIniciais, ajustes: r.ajustes },
+    entidade: 'configuracao',
+    detalhes: { registrosIniciais: r.registrosIniciais, ajustes: r.ajustes },
   });
-  const aviso = faltando.size
-    ? ` Atenção: as planilhas ${[...faltando].map((x) => `"${x}"`).join(', ')} ainda não têm ID no cadastro da instituição na rede; as abas delas não foram criadas.`
-    : '';
   const texto =
-    (r.abasCriadas.length === 0 && r.registrosIniciais === 0 && r.ajustes.length === 0
-      ? 'Tudo já estava preparado. Nada foi alterado.'
-      : `Abas criadas: ${r.abasCriadas.length ? r.abasCriadas.join('; ') : 'nenhuma'}. Registros iniciais: ${r.registrosIniciais}.${r.ajustes.length ? ` Ajustes: ${r.ajustes.join('; ')}.` : ''}`) + aviso;
+    r.registrosIniciais === 0 && r.ajustes.length === 0
+      ? 'Tudo já estava em dia. Nada foi alterado.'
+      : `Registros gravados: ${r.registrosIniciais}.${r.ajustes.length ? ` Ajustes: ${r.ajustes.join('; ')}.` : ''}`;
   redirect(`/admin/estrutura?resultado=${encodeURIComponent(texto)}`);
 }

@@ -168,11 +168,11 @@ export default async function Acessos({ searchParams }: { searchParams: Promise<
           titulo="Perfis ou permissões novos ainda não valem"
           acao={
             <LinkBotao href="/admin/estrutura" variante="secundario">
-              Preparar estrutura
+              Aplicar atualização
             </LinkBotao>
           }
         >
-          A versão publicada trouxe mudanças de perfis e permissões. Enquanto ninguém rodar Preparar estrutura, quem tem esses perfis pode não ver todos os
+          A versão publicada trouxe mudanças de perfis e permissões. Enquanto ninguém aplicar a atualização, quem tem esses perfis pode não ver todos os
           itens do menu, mesmo com o perfil atribuído aqui.
         </Aviso>
       )}
