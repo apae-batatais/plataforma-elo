@@ -22,7 +22,6 @@ import { ESTRUTURA_DOS_MODULOS } from '@/plataforma/registro-modulos';
 
 const PASTA_A = 'pastaAAAAAAAAAAAAAAAAAAAA';
 const PASTA_B = 'pastaBBBBBBBBBBBBBBBBBBBB';
-const ANEXOS_ANTIGA = '1aaaaaaaaaaaaaaaaaaaaaaaaaaAbC';
 
 let rede: Planilhas;
 let pastas: PastasMemoria;
