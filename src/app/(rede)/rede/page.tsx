@@ -19,8 +19,7 @@ import { TabelaDados } from '@/ui/tabela-dados';
 import { acaoAtualizarBanco, acaoCriarBanco, acaoEmailDeTeste, acaoMudarSituacao, acaoPrepararEstrutura, acaoPrepararEstruturaDeTodas, acaoSalvarInstituicao } from './acoes';
 import { avisoDeEstrutura } from './estrutura-das-instituicoes';
 import { FormularioInstituicao } from './formulario-instituicao';
-import { PLANILHAS_DA_INSTITUICAO } from './planilhas';
-import { planilhasDaInstituicao } from './planilhas-da-instituicao';
+import { bancoDaInstituicao } from './planilhas-da-instituicao';
 import { NumeroQueConta } from '@/ui/numero-que-conta';
 
 export const metadata: Metadata = { title: 'Instituições' };
@@ -32,16 +31,16 @@ const SITUACAO = {
 } as const;
 const COR = { preparacao: 'info', ativa: 'sucesso', suspensa: 'erro' } as const;
 const BANCO = {
-  sem_banco: { tipo: 'atencao', titulo: 'Banco ainda não criado', texto: 'Esta instituição ainda guarda os dados nas planilhas do Drive. Criar o banco leva alguns minutos e não apaga nada.' },
+  sem_banco: { tipo: 'atencao', titulo: 'Banco ainda não criado', texto: 'Esta instituição ainda não tem onde guardar os dados. Criar o banco leva alguns minutos; em seguida o Elo grava a configuração inicial.' },
   em_dia: { tipo: 'sucesso', titulo: 'Banco em dia', texto: 'O banco da instituição existe e tem todas as atualizações desta versão do Elo.' },
   migracao_pendente: { tipo: 'atencao', titulo: 'Banco desatualizado', texto: 'O Elo trouxe atualizações do banco que ainda não foram aplicadas. Enquanto isso, a instituição vê "O Elo está sendo atualizado".' },
   erro: { tipo: 'erro', titulo: 'Não foi possível conferir o banco', texto: 'O banco não respondeu. Tente de novo em alguns minutos; se continuar, avise o DevOps.' },
 } as const;
 const ESTRUTURA = {
   em_dia: { tipo: 'sucesso', titulo: 'Tudo certo' },
-  desatualizada: { tipo: 'atencao', titulo: 'Falta rodar Preparar estrutura' },
-  nao_preparada: { tipo: 'atencao', titulo: 'Planilhas ainda em branco' },
-  sem_acesso: { tipo: 'erro', titulo: 'Sem acesso às planilhas' },
+  desatualizada: { tipo: 'atencao', titulo: 'Falta aplicar a atualização' },
+  nao_preparada: { tipo: 'atencao', titulo: 'Banco ainda sem conferência' },
+  sem_acesso: { tipo: 'erro', titulo: 'Sem acesso ao banco' },
 } as const;
 
 export default async function Instituicoes({ searchParams }: { searchParams: Promise<{ editar?: string; conferir?: string }> }) {
@@ -53,14 +52,12 @@ export default async function Instituicoes({ searchParams }: { searchParams: Pro
   const aConferir = sp.conferir ? painel.instituicoes.find((i) => i.id === sp.conferir) : undefined;
   let conferencia: ConferenciaInstituicao | null = null;
   if (aConferir) {
-    const { armazenamento, inst } = await planilhasDaInstituicao(adm, aConferir);
-    conferencia = await conferirInstituicao(adm.autorizador, armazenamento, inst, ESTRUTURA_DOS_MODULOS, adm.app.pastas);
+    conferencia = await conferirInstituicao(adm.autorizador, await bancoDaInstituicao(adm, aConferir), aConferir, ESTRUTURA_DOS_MODULOS, adm.app.pastas);
   }
   const banco: SituacaoDoBanco | null = aConferir
     ? await situacaoDoBancoDaInstituicao(adm.app.planilhas, adm.autorizador, fabricaDeBancos(configGeral()), aConferir.id).catch(() => ({ situacao: 'erro' as const }))
     : null;
-  const podePreparar =
-    (conferencia?.planilhas.filter((x) => x.chave === 'nucleo' || x.chave === 'auditoria').every((x) => x.ok) ?? false) && (conferencia?.pasta?.ok ?? true);
+  const podePreparar = banco?.situacao === 'em_dia' && (conferencia?.pasta?.ok ?? true);
   // Aviso "Estrutura desatualizada" na lista (suspensas ficam de fora).
   const avisos = new Map(
     await Promise.all(
@@ -80,13 +77,13 @@ export default async function Instituicoes({ searchParams }: { searchParams: Pro
             {painel.instituicoes.some((i) => i.situacao !== 'suspensa') && (
               <FormularioConfirmado
                 acao={acaoPrepararEstruturaDeTodas}
-                rotulo="Preparar estrutura de todas"
+                rotulo="Aplicar atualização em todas"
                 variante="secundario"
                 pequeno
                 perigoso={false}
-                titulo="Preparar a estrutura de todas as instituições?"
-                mensagem="Cria, nas planilhas de cada instituição ativa ou em preparação, as abas e os perfis que esta versão do Elo trouxe. Nada é apagado nem alterado. Use depois de cada atualização do Elo. Pode levar alguns segundos por instituição."
-                confirmar="Preparar todas"
+                titulo="Aplicar a atualização em todas as instituições?"
+                mensagem="Grava, no banco de cada instituição ativa ou em preparação, os perfis e as permissões que esta versão do Elo trouxe. Nada é apagado nem alterado. Use depois de cada atualização do Elo. Pode levar alguns segundos por instituição."
+                confirmar="Aplicar em todas"
               />
             )}
             <JanelaFormulario
@@ -100,7 +97,7 @@ export default async function Instituicoes({ searchParams }: { searchParams: Pro
               titulo="Cadastrar instituição"
               descricao="Ela começa em preparação: ninguém entra até você ativar."
             >
-              <FormularioInstituicao acao={acaoSalvarInstituicao} planilhas={PLANILHAS_DA_INSTITUICAO} />
+              <FormularioInstituicao acao={acaoSalvarInstituicao} />
             </JanelaFormulario>
           </div>
         }
@@ -108,7 +105,7 @@ export default async function Instituicoes({ searchParams }: { searchParams: Pro
 
       {emEdicao && (
         <JanelaFormulario rotulo={null} abrirAoCarregar voltarPara="/rede" larga titulo={`Alterar ${emEdicao.nome}`}>
-          <FormularioInstituicao acao={acaoSalvarInstituicao} planilhas={PLANILHAS_DA_INSTITUICAO} instituicao={emEdicao} />
+          <FormularioInstituicao acao={acaoSalvarInstituicao} instituicao={emEdicao} />
         </JanelaFormulario>
       )}
 
@@ -117,7 +114,7 @@ export default async function Instituicoes({ searchParams }: { searchParams: Pro
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 className="text-lg font-bold">Conferência: {aConferir.nome}</h2>
-              <p className="text-sm text-texto-suave">Testa o acesso a cada planilha e a estrutura, sem ler dados e sem gravar nada.</p>
+              <p className="text-sm text-texto-suave">Confere a pasta de anexos, o banco e a configuração inicial, sem ler dados de pessoas e sem gravar nada.</p>
             </div>
             <LinkBotao href="/rede" variante="secundario" className={pequeno}>
               Fechar
@@ -131,21 +128,19 @@ export default async function Instituicoes({ searchParams }: { searchParams: Pro
               <span>{conferencia.pasta.mensagem}</span>
             </p>
           )}
-          <ul className="space-y-1.5 text-sm">
-            {conferencia.planilhas.map((x) => (
-              <li key={x.chave} className="flex flex-wrap gap-2">
-                <span aria-hidden="true" className={x.situacao === 'sera_criada' ? 'text-texto-suave' : x.ok ? 'text-sucesso' : 'text-erro'}>
-                  {x.situacao === 'sera_criada' ? '○' : x.ok ? '✓' : '✕'}
-                </span>
-                <span>{x.mensagem}</span>
-                {x.id && x.situacao === 'criada' && (
-                  <a href={ENDERECO_DO_ARQUIVO(x.id, x.tipo ?? 'planilha')} target="_blank" rel="noreferrer" className="text-destaque hover:underline">
-                    Abrir
-                  </a>
-                )}
-              </li>
-            ))}
-          </ul>
+          {conferencia.anexos && (
+            <p className="flex flex-wrap gap-2 text-sm">
+              <span aria-hidden="true" className={conferencia.anexos.situacao === 'sera_criada' ? 'text-texto-suave' : conferencia.anexos.ok ? 'text-sucesso' : 'text-erro'}>
+                {conferencia.anexos.situacao === 'sera_criada' ? '○' : conferencia.anexos.ok ? '✓' : '✕'}
+              </span>
+              <span>{conferencia.anexos.mensagem}</span>
+              {conferencia.anexos.id && conferencia.anexos.situacao === 'criada' && (
+                <a href={ENDERECO_DO_ARQUIVO(conferencia.anexos.id, 'pasta')} target="_blank" rel="noreferrer" className="text-destaque hover:underline">
+                  Abrir
+                </a>
+              )}
+            </p>
+          )}
           <Aviso tipo={ESTRUTURA[conferencia.estrutura].tipo} titulo={ESTRUTURA[conferencia.estrutura].titulo}>
             {conferencia.mensagemEstrutura}
           </Aviso>
@@ -165,12 +160,12 @@ export default async function Instituicoes({ searchParams }: { searchParams: Pro
           {podePreparar && (
             <form action={acaoPrepararEstrutura} className="flex flex-wrap items-center gap-3">
               <input type="hidden" name="id" value={aConferir.id} />
-              <BotaoEnviar variante={conferencia.estrutura === 'em_dia' ? 'secundario' : 'primario'} className={pequeno} enviando="Preparando…">
-                {aConferir.pasta && conferencia.estrutura !== 'em_dia' ? 'Tentar de novo' : 'Preparar estrutura'}
+              <BotaoEnviar variante={conferencia.estrutura === 'em_dia' ? 'secundario' : 'primario'} className={pequeno} enviando="Aplicando…">
+                {aConferir.pasta && conferencia.estrutura !== 'em_dia' ? 'Tentar de novo' : 'Aplicar atualização'}
               </BotaoEnviar>
               <span className="text-sm text-texto-suave">
-                {aConferir.pasta ? 'Cria na pasta o que falta (planilhas e pasta de anexos), as abas e ' : 'Cria as abas que faltam e '}a configuração inicial (unidades do
-                cadastro, áreas, perfis e permissões). Nada é apagado, movido nem alterado.
+                {aConferir.pasta ? 'Cria a pasta de anexos, se faltar, e grava ' : 'Grava '}a configuração inicial (unidades do cadastro, áreas, perfis e
+                permissões). Nada é apagado, movido nem alterado.
               </span>
             </form>
           )}
@@ -191,7 +186,7 @@ export default async function Instituicoes({ searchParams }: { searchParams: Pro
         <>
           {desatualizadas > 0 && (
             <Aviso tipo="atencao" titulo={`Estrutura desatualizada em ${desatualizadas} ${desatualizadas === 1 ? 'instituição' : 'instituições'}`}>
-              Falta planilha, pasta ou aba. Use <strong>Preparar estrutura de todas</strong> ou abra <strong>Conferir</strong> na instituição.
+              Falta banco, pasta de anexos ou configuração. Use <strong>Aplicar atualização em todas</strong> ou abra <strong>Conferir</strong> na instituição.
             </Aviso>
           )}
           <dl className="grid gap-3 sm:grid-cols-3">
@@ -209,12 +204,6 @@ export default async function Instituicoes({ searchParams }: { searchParams: Pro
               { chave: 'situacao', rotulo: 'Situação' },
               { chave: 'dominio', rotulo: 'Domínio' },
               { chave: 'enderecos', rotulo: 'Endereços' },
-              {
-                chave: 'planilhas',
-                rotulo: 'Planilhas',
-                tipo: 'numero',
-                secundaria: true,
-              },
               { chave: 'acoes', rotulo: '', fixa: true, largura: 'w-72' },
             ]}
             linhas={painel.instituicoes.map((i) => ({
@@ -225,7 +214,6 @@ export default async function Instituicoes({ searchParams }: { searchParams: Pro
                 situacao: SITUACAO[i.situacao],
                 dominio: i.dominio,
                 enderecos: i.enderecos.join(', ') || '—',
-                planilhas: Object.keys(i.planilhas).length,
               },
               celulas: {
                 nome: (
@@ -280,7 +268,7 @@ export default async function Instituicoes({ searchParams }: { searchParams: Pro
                         rotulo="Suspender"
                         variante="fantasma"
                         titulo={`Suspender ${i.nome}?`}
-                        mensagem="Ninguém da instituição consegue entrar até você reativar. Os dados continuam no Drive dela; nada é apagado."
+                        mensagem="Ninguém da instituição consegue entrar até você reativar. Os dados continuam no banco dela; nada é apagado."
                         confirmar="Suspender"
                       />
                     ) : (
@@ -297,7 +285,7 @@ export default async function Instituicoes({ searchParams }: { searchParams: Pro
                         titulo={`Ativar ${i.nome}?`}
                         mensagem={
                           i.situacao === 'preparacao'
-                            ? 'Use Conferir e Preparar estrutura antes. Depois de ativar, a equipe entra pelo endereço da instituição.'
+                            ? 'Use Conferir antes (banco criado e atualização aplicada). Depois de ativar, a equipe entra pelo endereço da instituição.'
                             : 'A equipe volta a entrar pelo endereço da instituição.'
                         }
                         confirmar="Ativar"
@@ -316,11 +304,12 @@ export default async function Instituicoes({ searchParams }: { searchParams: Pro
         <ol className="mt-3 list-decimal space-y-1.5 pl-5">
           <li>Cadastre a instituição aqui (ela começa em preparação).</li>
           <li>A TI da instituição cria o endereço (ex.: elo.instituicao.org.br) no DNS; a Operadora inclui o endereço na Netlify e no login do Google.</li>
-          <li>A instituição cria um Drive compartilhado “Elo · nome da instituição”, inclui a conta de serviço como Gerente de conteúdo e envia o link da pasta.</li>
-          <li>Cole o link da pasta ao cadastrar (ou em Alterar). Ao salvar, o Elo confere a pasta e cria sozinho as planilhas, a pasta de anexos e as abas.</li>
-          <li>Se algo falhar, a tela mostra o motivo; corrija e clique em Tentar de novo na conferência.</li>
-          <li>Com a estrutura em dia, clique em Ativar. O administrador inicial já entra pelo endereço da instituição com tudo pronto.</li>
-          <li>Depois de cada atualização do Elo, use Preparar estrutura de todas.</li>
+          <li>A instituição cria um Drive compartilhado “Elo · nome da instituição” (só para fotos e vídeos), inclui a conta de serviço como Gerente de conteúdo e envia o link da pasta.</li>
+          <li>Cole o link da pasta ao cadastrar (ou em Alterar). Ao salvar, o Elo confere a pasta e cria sozinho a pasta de anexos.</li>
+          <li>Abra Conferir na instituição e clique em Criar banco. O Elo cria o banco e grava a configuração inicial.</li>
+          <li>Se algo falhar, a tela mostra o motivo; corrija e tente de novo.</li>
+          <li>Com tudo em dia, clique em Ativar. O administrador inicial já entra pelo endereço da instituição com tudo pronto.</li>
+          <li>Depois de cada atualização do Elo, use Atualizar banco (se pedir) e Aplicar atualização em todas.</li>
         </ol>
       </details>
     </div>

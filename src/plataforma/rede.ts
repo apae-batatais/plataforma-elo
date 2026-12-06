@@ -1,33 +1,29 @@
 /**
- * A rede de instituições, do lado da plataforma (ADR-012): a planilha da
- * Operadora e a lista de instituições usada para descobrir a instituição pelo
+ * A rede de instituições, do lado da plataforma (ADR-012): o cadastro da
+ * Operadora (banco dela, ADR-042) e a lista de instituições usada para descobrir a instituição pelo
  * endereço. Somente servidor.
  *
- * - Produção com a variável REDE: planilha da rede no Drive da Operadora.
- * - Demonstração: rede fictícia em memória, com as duas instituições fictícias.
+ * - Produção: banco da Operadora (`BANCO_REDE_URL`); a variável REDE só diz o domínio e quem administra.
+ * - Demonstração: rede fictícia em PGlite, com as duas instituições fictícias.
  * - A lista fica guardada por 1 minuto; salvar no cadastro limpa o cache.
  * - Enquanto a rede não tem nenhuma instituição ATIVA, valem as das variáveis (R1):
  *   cadastrar a primeira (em preparação) não tira ninguém do ar antes de ativar.
  */
 import 'server-only';
-import { ArmazenamentoGooglePlanilhas } from '@/nucleo/armazenamento/google-planilhas';
-import type { Armazenamento } from '@/nucleo/armazenamento/armazenamento';
-import { ArmazenamentoMemoria } from '@/nucleo/armazenamento/memoria';
 import { idsPrevisiveis } from '@/nucleo/armazenamento/ids-previsiveis';
 import { PastasGoogleDrive, PastasMemoria, type ArmazenamentoPastas } from '@/nucleo/armazenamento/pastas';
 import { inserir, type Planilhas } from '@/nucleo/armazenamento/tabela';
 import { ArmazenamentoNucleoBanco } from '@/nucleo/banco/armazenamento-banco';
 import { aplicarMigracoes, migracoesDaRede, migracoesPendentes } from '@/nucleo/banco/migracoes';
+import { criarBancoPglite } from '@/nucleo/banco/pglite';
 import { criarBancoNeon } from '@/nucleo/banco/neon';
 import { ErroConfiguracao, INSTITUICOES_DEMONSTRACAO, type ConfigGeral, type Instituicao, type Rede } from '@/nucleo/config';
-import { instituicoesCadastradas, instituicoesEmVigor, prepararRede, TABELAS_DA_REDE } from '@/nucleo/rede/rede';
+import { instituicoesCadastradas, instituicoesEmVigor, TABELAS_DA_REDE } from '@/nucleo/rede/rede';
 import { Instituicoes } from '@/nucleo/rede/tabelas';
 
 export interface AplicacaoDaRede {
   rede: Rede;
   planilhas: Planilhas;
-  /** Acesso às planilhas das instituições (só para a conferência técnica). */
-  armazenamentoDasInstituicoes: Armazenamento;
   /** A pasta de cada instituição no Drive compartilhado, onde o Elo cria as planilhas (ADR-018). */
   pastas: ArmazenamentoPastas;
 }
@@ -59,9 +55,8 @@ export function aplicacaoDaRede(geral: ConfigGeral): Promise<AplicacaoDaRede | n
 
 async function montarRede(geral: ConfigGeral): Promise<AplicacaoDaRede | null> {
   if (geral.modo === 'demonstracao') {
-    const armazenamento = new ArmazenamentoMemoria(['rede']);
-    const planilhas: Planilhas = { armazenamento, idDe: () => 'rede', novoId: idsPrevisiveis('rede') };
-    await prepararRede(planilhas);
+    const banco = await criarBancoPglite({ migracoes: migracoesDaRede() });
+    const planilhas: Planilhas = { armazenamento: new ArmazenamentoNucleoBanco(banco, TABELAS_DA_REDE), idDe: (c) => c, novoId: idsPrevisiveis('rede') };
     const autor = { email: 'demonstracao' };
     for (const i of INSTITUICOES_DEMONSTRACAO) {
       await inserir(
@@ -74,9 +69,9 @@ async function montarRede(geral: ConfigGeral): Promise<AplicacaoDaRede | null> {
           dominio: dominioFicticio(i.codigo),
           enderecos: null,
           situacao: 'ativa',
-          // Na demonstração cada instituição usa planilhas em memória: os IDs são só ilustrativos.
+          // Na demonstração cada instituição usa um banco em memória; não há pasta no Drive.
           pasta: null,
-          planilhas: JSON.stringify({ nucleo: `demonstracao-${i.codigo}-nucleo`, auditoria: `demonstracao-${i.codigo}-auditoria` }),
+          planilhas: '{}',
           administradores_iniciais: null,
           remetente_email: `nao-responda@${dominioFicticio(i.codigo)}`,
           unidades: i.unidades.map((u) => `${u.codigo}=${u.nome}`).join('; '),
@@ -84,33 +79,24 @@ async function montarRede(geral: ConfigGeral): Promise<AplicacaoDaRede | null> {
         autor,
       );
     }
-    // Na demonstração, a conferência usa as planilhas em memória de cada instituição (ver a tela da rede).
-    return { rede: geral.rede, planilhas, armazenamentoDasInstituicoes: new ArmazenamentoMemoria([]), pastas: new PastasDaDemonstracao() };
+    return { rede: geral.rede, planilhas, pastas: new PastasDaDemonstracao() };
   }
   if (!geral.rede) return null;
+  // O cadastro da rede mora no banco da Operadora (ADR-042). O Drive só serve às pastas de anexos das instituições.
+  const urlDoBanco = (process.env.BANCO_REDE_URL ?? '').trim();
+  if (!urlDoBanco) throw new ErroConfiguracao('A hospedagem precisa da variável BANCO_REDE_URL (banco da Operadora) para a rede funcionar.');
   const { JWT } = await import('google-auth-library');
-  const cliente = new JWT({ email: geral.contaServico.client_email, key: geral.contaServico.private_key, scopes: ['https://www.googleapis.com/auth/spreadsheets', 'https://www.googleapis.com/auth/drive'] });
+  const cliente = new JWT({ email: geral.contaServico.client_email, key: geral.contaServico.private_key, scopes: ['https://www.googleapis.com/auth/drive'] });
   const token = async () => {
     const { token } = await cliente.getAccessToken();
-    if (!token) throw new Error('Não foi possível obter acesso às planilhas com a conta de serviço.');
+    if (!token) throw new Error('Não foi possível obter acesso ao Drive com a conta de serviço.');
     return token;
   };
-  const armazenamento = new ArmazenamentoGooglePlanilhas(token);
-  const rede = geral.rede;
-  // Com `BANCO_REDE_URL`, o cadastro da rede mora no banco da Operadora (ADR-042); sem ela, segue na planilha da rede.
-  const urlDoBanco = (process.env.BANCO_REDE_URL ?? '').trim();
-  if (urlDoBanco) {
-    const banco = criarBancoNeon({ aplicacao: urlDoBanco, migracao: (process.env.BANCO_REDE_MIGRACAO_URL ?? '').trim() || undefined });
-    // Aplicar migração exige a conexão de migração (BANCO_REDE_MIGRACAO_URL); sem ela, o erro diz o que falta.
-    if ((await migracoesPendentes(banco, migracoesDaRede())).length) await aplicarMigracoes(banco, migracoesDaRede());
-    const noBanco: Planilhas = { armazenamento: new ArmazenamentoNucleoBanco(banco, TABELAS_DA_REDE), idDe: (c) => c };
-    return { rede, planilhas: noBanco, armazenamentoDasInstituicoes: armazenamento, pastas: new PastasGoogleDrive(token) };
-  }
-  if (!rede.planilha) throw new ErroConfiguracao('A variável REDE precisa de "planilha" ou a hospedagem precisa da variável BANCO_REDE_URL.');
-  // A auditoria da rede fica na própria planilha da rede.
-  const planilhas: Planilhas = { armazenamento, idDe: () => rede.planilha };
-  await prepararRede(planilhas);
-  return { rede, planilhas, armazenamentoDasInstituicoes: armazenamento, pastas: new PastasGoogleDrive(token) };
+  const banco = criarBancoNeon({ aplicacao: urlDoBanco, migracao: (process.env.BANCO_REDE_MIGRACAO_URL ?? '').trim() || undefined });
+  // Aplicar migração exige a conexão de migração (BANCO_REDE_MIGRACAO_URL); sem ela, o erro diz o que falta.
+  if ((await migracoesPendentes(banco, migracoesDaRede())).length) await aplicarMigracoes(banco, migracoesDaRede());
+  const planilhas: Planilhas = { armazenamento: new ArmazenamentoNucleoBanco(banco, TABELAS_DA_REDE), idDe: (c) => c };
+  return { rede: geral.rede, planilhas, pastas: new PastasGoogleDrive(token) };
 }
 
 let lista: { em: number; valor: Promise<Instituicao[]> } | undefined;
@@ -123,7 +109,7 @@ export function instituicoesDoElo(geral: ConfigGeral): Promise<Instituicao[]> {
     if (!r) return geral.instituicoes;
     const daRede = await instituicoesCadastradas(r.planilhas);
     if (geral.modo === 'demonstracao') {
-      // Instituições fictícias cadastradas na demonstração ganham planilhas em memória como as outras.
+      // Instituições fictícias cadastradas na demonstração ganham um banco em memória como as outras.
       return daRede.map((i) => ({ ...i, planilhas: {} }));
     }
     return instituicoesEmVigor(daRede, geral.instituicoes);
