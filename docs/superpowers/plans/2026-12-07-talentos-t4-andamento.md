@@ -1,3 +1,3 @@
 # Andamento · Talentos T4
 
-- [x] 1 a 5 concluídas. Falta: verificar, build e PR.
+- [x] 1 a 6 concluídas; verificar e build verdes. PR aberto.
