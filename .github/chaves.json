@@ -32,7 +32,7 @@
   {
     "nome": "NEON_API_KEY",
     "vence": null,
-    "renovar": "No painel do Neon (console.neon.tech), gere uma chave de API nova e troque a variável de ambiente NEON_API_KEY no site da Netlify (depois, publique de novo). Sem vencimento informado pela Diretoria ainda."
+    "renovar": "Precisa ser chave da ORGANIZAÇÃO do Neon (a pessoal é recusada com erro 400 ao criar banco). No console do Neon, nas configurações da organização, em API keys, gere uma chave nova e troque a variável de ambiente NEON_API_KEY no site da Netlify (depois, publique de novo). Depois que funcionar, revogue a antiga."
   },
   {
     "nome": "BANCO_REDE_URL",

@@ -120,4 +120,27 @@ describe('API do Neon (sem rede, com resposta simulada)', () => {
     await expect(neon.criarProjeto('elo-exemplo')).rejects.toThrow(/Neon recusou o pedido \(403\)/);
     await expect(neon.criarProjeto('elo-exemplo')).rejects.not.toThrow(/chave-secreta/);
   });
+
+  it('recusa por falta de organização mostra o motivo do Neon e a dica da chave da organização', async () => {
+    const corpo = '{"code":"","message":"org_id is required, you can find it on your organization settings page"}';
+    const neon = projetosNeon('napi_chave1234', 'aws-sa-east-1', (async () => new Response(corpo, { status: 400 })) as unknown as typeof fetch);
+    const erro = await neon.criarProjeto('elo-exemplo').catch((e: Error) => e);
+    expect(erro.message).toMatch(/Neon recusou o pedido \(400\)/);
+    expect(erro.message).toMatch(/Motivo informado pelo Neon: "org_id is required/);
+    expect(erro.message).toMatch(/chave de API da organização/);
+  });
+
+  it('motivo do Neon nunca carrega chave, endereço de conexão nem token', async () => {
+    const corpo = JSON.stringify({ message: 'falhou com napi_abc123 em postgresql://dono:senha@host/bd usando chave-secreta e AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' });
+    const neon = projetosNeon('chave-secreta', 'aws-sa-east-1', (async () => new Response(corpo, { status: 400 })) as unknown as typeof fetch);
+    const erro = await neon.criarProjeto('elo-exemplo').catch((e: Error) => e);
+    expect(erro.message).toMatch(/Motivo informado pelo Neon/);
+    for (const proibido of ['chave-secreta', 'napi_abc123', 'postgresql://', 'senha', 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA']) expect(erro.message).not.toContain(proibido);
+  });
+
+  it('resposta do Neon sem JSON não quebra a mensagem', async () => {
+    const neon = projetosNeon('k', 'aws-sa-east-1', (async () => new Response('<html>erro</html>', { status: 502 })) as unknown as typeof fetch);
+    const erro = await neon.criarProjeto('elo-exemplo').catch((e: Error) => e);
+    expect(erro.message).toBe('O Neon recusou o pedido (502). Confira a chave da API e o plano; nada foi alterado no Elo.');
+  });
 });
