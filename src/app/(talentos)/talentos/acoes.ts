@@ -4,10 +4,12 @@ import { redirect } from 'next/navigation';
 import { cadastrar, confirmarEmail, entrar, ErroEmailJaCadastrado, ErroNaoConfirmado, pedirRedefinicao, redefinirSenha, reenviarConfirmacao } from '@/modulos/talentos/aplicacao/conta';
 import { candidatar, responderQuestionario } from '@/modulos/talentos/aplicacao/candidatura';
 import { salvarMeuCurriculo } from '@/modulos/talentos/aplicacao/curriculo';
+import { organizarComAgente, type EntradaDoCandidato } from '@/modulos/talentos/aplicacao/agente';
+import type { RespostaDoAssistente } from '@/modulos/talentos/telas/assistente-do-curriculo';
 import { exigirCandidato } from '@/modulos/talentos/aplicacao/base';
 import { ErroAcessoCandidato, ErroTalentos, type ExperienciaEntrada, type FormacaoEntrada } from '@/modulos/talentos/dominio/regras';
 import { ErroConflito } from '@/nucleo/armazenamento/tabela';
-import { aplicacaoDoTalentos, candidatoLogado, encerrarSessaoCandidato, enderecoDaInstituicao, iniciarSessaoCandidato } from '@/plataforma/talentos';
+import { agenteDoTalentos, aplicacaoDoTalentos, candidatoLogado, encerrarSessaoCandidato, enderecoDaInstituicao, iniciarSessaoCandidato } from '@/plataforma/talentos';
 
 const texto = (f: FormData, c: string) => String(f.get(c) ?? '');
 const para = (caminho: string, chave: 'erro' | 'ok', mensagem: string, extra = '') => redirect(`${caminho}?${chave}=${encodeURIComponent(mensagem)}${extra}`);
@@ -160,4 +162,20 @@ export async function acaoResponderQuestionario(f: FormData) {
     throw e;
   }
   para('/talentos/candidaturas', 'ok', 'Questionário enviado. A instituição acompanha a sua candidatura daqui para frente.');
+}
+
+/** Agente de preenchimento (T4): devolve um rascunho para o formulário; não grava nada. */
+export async function acaoOrganizarCurriculo(f: FormData): Promise<RespostaDoAssistente> {
+  const app = await aplicacao();
+  const c = await candidatoLogado();
+  if (!c) redirect('/talentos/entrar');
+  const arquivo = f.get('arquivo');
+  try {
+    const entrada: EntradaDoCandidato =
+      arquivo instanceof File && arquivo.size > 0 ? { arquivo: { mime: arquivo.type, dados: new Uint8Array(await arquivo.arrayBuffer()) } } : { texto: texto(f, 'texto') };
+    return await organizarComAgente(app.planilhas, { tipo: 'candidato', candidatoId: c.id }, agenteDoTalentos(app), entrada);
+  } catch (e) {
+    if (e instanceof ErroTalentos || e instanceof ErroAcessoCandidato) return { ok: false, aviso: e.message };
+    throw e;
+  }
 }

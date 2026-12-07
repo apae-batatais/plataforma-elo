@@ -1,14 +1,16 @@
 import { redirect } from 'next/navigation';
+import { usosRestantes } from '@/modulos/talentos/aplicacao/agente';
+import { AssistenteDoCurriculo } from '@/modulos/talentos/telas/assistente-do-curriculo';
 import { lerMeuCurriculo } from '@/modulos/talentos/aplicacao/curriculo';
 import { NIVEIS, ROTULO_NIVEL, ROTULO_SITUACAO, SITUACOES_FORMACAO } from '@/modulos/talentos/dominio/regras';
 import { BarraDoCandidato, Mensagens, Moldura } from '@/modulos/talentos/telas/moldura';
-import { aplicacaoDoTalentos, candidatoLogado } from '@/plataforma/talentos';
+import { agenteDoTalentos, aplicacaoDoTalentos, candidatoLogado } from '@/plataforma/talentos';
 import { BotaoEnviar } from '@/ui/botao-enviar';
 import { Botao } from '@/ui/botao';
 import { Campo, estiloEntrada } from '@/ui/campo';
 import { Aviso } from '@/ui/aviso';
 import { Indisponivel } from '../indisponivel';
-import { acaoSair, acaoSalvarCurriculo } from '../acoes';
+import { acaoOrganizarCurriculo, acaoSair, acaoSalvarCurriculo } from '../acoes';
 
 export const metadata = { title: 'Meu currículo' };
 
@@ -25,6 +27,8 @@ export default async function MeuCurriculo({ searchParams }: { searchParams: Pro
   // Sempre uma linha em branco no fim de cada lista, para adicionar sem outro botão.
   const formacoes = [...m.formacoes.map((f) => ({ ...f })), null];
   const experiencias = [...m.experiencias.map((x) => ({ ...x })), null];
+  const comAgente = !!agenteDoTalentos(app);
+  const restantes = comAgente ? await usosRestantes(app.planilhas, { tipo: 'candidato', candidatoId: c.id }) : 0;
   const vazio = !m.curriculo && m.formacoes.length === 0 && m.experiencias.length === 0;
 
   return (
@@ -44,7 +48,8 @@ export default async function MeuCurriculo({ searchParams }: { searchParams: Pro
       }
     >
       <Mensagens erro={erro} ok={ok} />
-      {vazio && <Aviso tipo="info">Comece pelo seu currículo: preencha os campos abaixo e salve. Você pode voltar e completar quando quiser.</Aviso>}
+      {vazio && <Aviso tipo="info">Comece pelo seu currículo: preencha os campos abaixo e salve{comAgente ? ', ou peça ajuda por voz, texto ou arquivo pronto' : ''}. Você pode voltar e completar quando quiser.</Aviso>}
+      {comAgente && <AssistenteDoCurriculo organizar={acaoOrganizarCurriculo} restantesInicial={restantes} />}
       <form action={acaoSalvarCurriculo} className="space-y-6">
         <input type="hidden" name="versao" value={m.curriculo?.versao ?? ''} />
         <section className={cartao} aria-labelledby="dados">

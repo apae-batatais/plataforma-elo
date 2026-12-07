@@ -43,5 +43,10 @@
     "nome": "BANCO_REDE_MIGRACAO_URL",
     "vence": null,
     "renovar": "No projeto elo-rede do Neon, gere uma senha nova para o usuário dono, copie o novo endereço em Connect e troque a variável de ambiente BANCO_REDE_MIGRACAO_URL no site da Netlify (depois, publique de novo). Ela só é usada para montar ou atualizar as tabelas da rede. Roteiro: docs/roteiro-banco-da-rede.md."
+  },
+  {
+    "nome": "ANTHROPIC_API_KEY",
+    "vence": null,
+    "renovar": "No console da Anthropic (console.anthropic.com), gere uma chave de API nova e troque a variável de ambiente ANTHROPIC_API_KEY no site da Netlify (depois, publique de novo). Ela só é usada pelo agente que ajuda o candidato a preencher o currículo no Talentos; sem ela, o agente fica desligado e o formulário continua à mão. Sem vencimento informado pela Diretoria ainda. Opcional: ANTHROPIC_MODELO troca o modelo (padrão claude-haiku-5-5)."
   }
 ]
