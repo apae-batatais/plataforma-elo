@@ -25,6 +25,10 @@ Na primeira abertura da área da rede depois da publicação, o Elo monta as tab
 
 ## Etapa 2: banco da rede
 
+A `NEON_API_KEY` precisa ser **chave da organização** do Neon (configurações da organização → API
+keys). Com chave pessoal, "Criar banco" falha com "O Neon recusou o pedido (400)" (aprendido em
+07/12/2026).
+
 1. No Neon, na mesma conta da `NEON_API_KEY`, crie o projeto `elo-rede`, região AWS São Paulo
    (`sa-east-1`).
 2. No gerenciador de senhas, gere a senha do `elo_app`: 32 caracteres, **só letras e números**.

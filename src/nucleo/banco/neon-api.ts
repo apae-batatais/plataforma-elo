@@ -30,6 +30,28 @@ export interface ProjetosDeBanco {
 
 type Busca = typeof fetch;
 
+/**
+ * Motivo da recusa como o Neon escreveu, para a tela explicar o que corrigir. Sai sem a chave, sem
+ * endereço de conexão e sem nada que pareça senha ou token; no máximo 160 caracteres.
+ */
+export function motivoDoNeon(corpo: string, chave: string): string {
+  let texto = '';
+  try {
+    const json = JSON.parse(corpo) as { message?: unknown };
+    if (typeof json.message === 'string') texto = json.message;
+  } catch {
+    return '';
+  }
+  if (chave) texto = texto.split(chave).join('•••');
+  texto = texto
+    .replace(/postgres(?:ql)?:\/\/\S+/gi, '•••')
+    .replace(/\b(?:npg|napi)_\S+/gi, '•••')
+    .replace(/\b[A-Za-z0-9_-]{32,}\b/g, '•••')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return texto.length > 160 ? `${texto.slice(0, 157)}...` : texto;
+}
+
 export function projetosNeon(chave: string, regiao: string, buscar: Busca = fetch): ProjetosDeBanco {
   async function chamar<T>(metodo: string, caminho: string, corpo?: unknown): Promise<T> {
     let r: Response;
@@ -44,7 +66,12 @@ export function projetosNeon(chave: string, regiao: string, buscar: Busca = fetc
     }
     if (!r.ok) {
       const motivo = r.status === 401 || r.status === 403 ? 'chave' : r.status === 404 ? 'nao_encontrado' : 'outro';
-      throw new ErroNeon(`O Neon recusou o pedido (${r.status}). Confira a chave da API e o plano; nada foi alterado no Elo.`, motivo);
+      const doNeon = motivoDoNeon(await r.text().catch(() => ''), chave);
+      const dica = /org_id/i.test(doNeon) ? ' Use uma chave de API da organização do Neon (não a pessoal).' : '';
+      throw new ErroNeon(
+        `O Neon recusou o pedido (${r.status}). Confira a chave da API e o plano; nada foi alterado no Elo.${doNeon ? ` Motivo informado pelo Neon: "${doNeon}".` : ''}${dica}`,
+        motivo,
+      );
     }
     return (await r.json()) as T;
   }
