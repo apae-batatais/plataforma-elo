@@ -95,7 +95,16 @@ export function projetosNeon(chave: string, regiao: string, buscar: Busca = fetc
     },
     async conexaoDoDono(projetoId) {
       const ficha = await chamar<{ project?: { default_branch_id?: string } }>('GET', `/projects/${encodeURIComponent(projetoId)}`);
-      const ramo = ficha.project?.default_branch_id;
+      let ramo = ficha.project?.default_branch_id;
+      if (!ramo) {
+        // A ficha do projeto pode não trazer o ramo principal: procura na lista de ramos.
+        const lista = await chamar<{ branches?: { id: string; name?: string; default?: boolean; primary?: boolean }[] }>(
+          'GET',
+          `/projects/${encodeURIComponent(projetoId)}/branches`,
+        );
+        const ramos = lista.branches ?? [];
+        ramo = (ramos.find((b) => b.default) ?? ramos.find((b) => b.primary) ?? (ramos.length === 1 ? ramos[0] : undefined))?.id;
+      }
       if (!ramo) throw new ErroBanco('O Neon ainda não terminou de criar o projeto. Tente de novo em alguns instantes.');
       const bancos = await chamar<{ databases?: { name: string; owner_name: string }[] }>(
         'GET',
