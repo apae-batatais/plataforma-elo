@@ -37,6 +37,11 @@
   {
     "nome": "BANCO_REDE_URL",
     "vence": null,
-    "renovar": "No projeto da rede no Neon, gere uma nova senha para o papel elo_app e troque o endereço de conexão na variável de ambiente BANCO_REDE_URL no site da Netlify (depois, publique de novo)."
+    "renovar": "Gere no gerenciador de senhas uma senha nova (32 caracteres, só letras e números). No projeto elo-rede do Neon, abra o SQL Editor e rode ALTER ROLE elo_app WITH PASSWORD 'SENHA'; com a senha nova. Depois troque a senha dentro do endereço da variável de ambiente BANCO_REDE_URL no site da Netlify (trecho elo_app:SENHA entre postgresql:// e @) e publique de novo. Roteiro: docs/roteiro-banco-da-rede.md."
+  },
+  {
+    "nome": "BANCO_REDE_MIGRACAO_URL",
+    "vence": null,
+    "renovar": "No projeto elo-rede do Neon, gere uma senha nova para o usuário dono, copie o novo endereço em Connect e troque a variável de ambiente BANCO_REDE_MIGRACAO_URL no site da Netlify (depois, publique de novo). Ela só é usada para montar ou atualizar as tabelas da rede. Roteiro: docs/roteiro-banco-da-rede.md."
   }
 ]
