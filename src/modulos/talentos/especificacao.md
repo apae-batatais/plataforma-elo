@@ -1,6 +1,6 @@
 # Especificação — Módulo Talentos
 
-- Situação: T1 (conta do candidato, currículo e banco de talentos) construída em #297; T2 a T4 pendentes
+- Situação: T1 a T3 construídas (#297, #328, #330); T4 (agente de IA) construída na entrega #300
 - Dono do produto: Diretoria
 - Proposta: #296
 
@@ -550,3 +550,17 @@ Decisões tomadas durante a construção, onde a especificação deixava margem 
 - **"Aprovar" e "Não seguir com a candidatura"** encerram a candidatura (`aprovado` / `reprovado`); só depois do questionário. Candidatura ao banco de talentos não tem fases.
 - **Coordenador** só avança dentro da própria área ou serviço; "ver todas" sem "avançar" só lê.
 - **E-mail do candidato** só aparece para quem tem `ver_todas` (RH e Diretoria); a coordenação vê o nome e o currículo.
+
+## Registro da construção da T4 (#300)
+
+Decisões da Diretoria (07/12/2026, issue #300): serviço de IA de texto da Anthropic (Claude), voz pelo reconhecimento
+do próprio navegador, 10 usos por candidato por dia. Detalhes técnicos e privacidade: ADR-044. A chave é
+`ANTHROPIC_API_KEY` (Netlify); sem ela o agente fica desligado.
+
+Decisões tomadas durante a construção (a Diretoria pode rever):
+
+- **Currículo enviado para leitura não é guardado**: é lido na hora e descartado (o envio ao Drive da T1 segue separado). Custo se estiver errado: guardar o arquivo é um passo a mais no mesmo caso de uso.
+- **Word antigo (`.doc`) não é lido** (sem biblioteca para isso); `.docx` e PDF são. O candidato é orientado a salvar em outro formato ou preencher à mão. Custo: adicionar leitura de `.doc` exige uma biblioteca nova.
+- **O agente só preenche campo vazio** e destaca o que preencheu; nunca troca o que a pessoa já escreveu.
+- **Limite diário contado na auditoria**, sem tabela nova; o dia é o de Brasília. O uso conta mesmo se o serviço falhar.
+- **Modelo padrão `claude-haiku-5-5`** (mais barato); `ANTHROPIC_MODELO` troca sem mexer no código.

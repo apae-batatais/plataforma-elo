@@ -4,6 +4,8 @@
  */
 import 'server-only';
 import { cookies, headers } from 'next/headers';
+import { AgenteAnthropic } from '@/modulos/talentos/agente/anthropic';
+import { AgenteMemoria, type AgentePreenchimento } from '@/modulos/talentos/agente/contrato';
 import { anonimizarVencidos } from '@/modulos/talentos/aplicacao/retencao';
 import { candidatoDaSessao } from '@/modulos/talentos/aplicacao/conta';
 import { assinarSessao, DURACAO_SESSAO_HORAS, lerSessao, tipoDaSessao } from '@/nucleo/sessao/token';
@@ -23,6 +25,19 @@ export async function aplicacaoDoTalentos(): Promise<Aplicacao | null> {
   } catch {
     return null;
   }
+}
+
+const agenteDaDemonstracao = new AgenteMemoria();
+
+/**
+ * Agente de preenchimento do currículo (ADR-044). Demonstração: agente simples em memória (nada sai de verdade).
+ * Produção: serviço de IA da Anthropic, só se a variável `ANTHROPIC_API_KEY` estiver cadastrada na Netlify;
+ * sem ela, o agente fica desligado e o formulário continua à mão.
+ */
+export function agenteDoTalentos(app: Aplicacao): AgentePreenchimento | null {
+  if (app.config.modo === 'demonstracao') return agenteDaDemonstracao;
+  const chave = (process.env.ANTHROPIC_API_KEY ?? '').trim();
+  return chave ? new AgenteAnthropic(chave, (process.env.ANTHROPIC_MODELO ?? '').trim() || undefined) : null;
 }
 
 /** Candidato logado nesta instituição, ou null. Sessão de colaborador ou de outra instituição não vale. */
