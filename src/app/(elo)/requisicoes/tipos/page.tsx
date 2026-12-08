@@ -131,7 +131,7 @@ export default async function TiposDeRequisicao({ searchParams }: { searchParams
 
       {t.perfis.length === 0 && (
         <Aviso tipo="atencao" titulo="Nenhum setor pode atender ainda">
-          Rode Preparar estrutura para criar o perfil Almoxarifado e atribua esse perfil às pessoas do setor em Administração › Acessos.
+          Aplique a atualização para criar o perfil Almoxarifado e atribua esse perfil às pessoas do setor em Administração › Acessos.
         </Aviso>
       )}
 

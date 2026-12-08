@@ -17,12 +17,13 @@ antes da primeira tarefa da sessão.
 
 ## Arquitetura em uma frase
 
-Navegador → camada de aplicação (Next.js na Netlify) → Google Planilhas, que são
-**só armazenamento**. Regras, permissões e auditoria ficam na camada de aplicação.
+Navegador → camada de aplicação (Next.js na Netlify) → banco Postgres (Neon, um projeto por
+instituição, ADR-042), que é **só armazenamento**. Regras, permissões e auditoria ficam na camada
+de aplicação. O Google Drive guarda só arquivos (fotos, vídeos, currículos).
 
 ```
 src/app/                    telas e ações (portal + rotas dos módulos)
-src/nucleo/armazenamento/   contrato de armazenamento, Google Planilhas, memória, tabelas
+src/nucleo/armazenamento/   contrato de armazenamento, tabelas (a memória só serve aos testes)
 src/nucleo/banco/           banco Postgres (ADR-042): contrato, PGlite, Neon, migrações (em transição)
 src/nucleo/estrutura/       tabelas (abas) do Núcleo, dados iniciais e fictícios
 src/nucleo/acesso/          Autorizador: perfis, escopos, quem vê quem
@@ -40,11 +41,11 @@ src/plataforma/             composição: módulos ativos, aplicação, sessão
 2. **Altere só a pasta do módulo da tarefa.** Núcleo, capacidades ou outro
    módulo só com pedido explícito da Diretoria.
 3. **Um módulo nunca importa outro módulo.** `npm run fronteiras` verifica.
-4. **Planilha é só armazenamento.** Nenhuma fórmula, validação ou regra de
-   negócio na planilha; tudo na camada de aplicação, com teste.
-5. **Toda aba nova é declarada com `definirTabela`** (esquema zod, `sigilo` das
-   colunas pessoais/sensíveis) e registrada para "Preparar estrutura".
-   Dados sensíveis de atendidos ficam em planilha própria do módulo/serviço.
+4. **O banco é só armazenamento.** Nenhuma regra de negócio em gatilho, função ou fórmula;
+   tudo na camada de aplicação, com teste.
+5. **Toda tabela nova é declarada com `definirTabela`** (esquema zod, `sigilo` das
+   colunas pessoais/sensíveis) e criada por uma migração SQL nova (nunca edite uma já aplicada).
+   Dados sensíveis de atendidos ficam em schema próprio do módulo/serviço.
 6. **Nada é apagado.** Registros são encerrados (`ativo = FALSE`, `fim`, `saida`).
 7. **Toda leitura para usuário passa pelo `Autorizador`**; toda gravação usa
    `inserir`/`atualizar` (com a versão lida) e chama `registrarAuditoria`

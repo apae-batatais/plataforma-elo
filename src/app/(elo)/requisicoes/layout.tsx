@@ -18,12 +18,12 @@ export default async function LayoutRequisicoes({ children }: { children: React.
     const { planilhas } = await obterAplicacao();
     await lerTabelas(planilhas, [TiposRequisicao] as const);
   } catch (erro) {
-    // Aba ou coluna nova de uma versão publicada: falta rodar Preparar estrutura.
+    // Aba ou coluna nova de uma versão publicada: falta aplicar a atualização.
     if (erro instanceof ErroEstruturaAusente || (erro instanceof ErroArmazenamento && /sem as colunas/.test(erro.message))) {
       return (
         <ConfiguracaoInvalida
           titulo="Falta preparar as abas das Requisições"
-          mensagem={`${erro.message} A administração faz isso em Preparar estrutura (na área da rede ou em Administração › Estrutura das planilhas).`}
+          mensagem={`${erro.message} A administração faz isso em Aplicar atualização (na área da rede ou em Administração › Atualização do Elo).`}
         />
       );
     }

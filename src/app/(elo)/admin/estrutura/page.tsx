@@ -9,19 +9,7 @@ import { BotaoEnviar } from '@/ui/botao-enviar';
 import { CabecalhoPagina, Secao } from '@/ui/pagina';
 import { prepararEstruturaAgora } from './acoes';
 
-export const metadata: Metadata = { title: 'Estrutura das planilhas' };
-
-const NOME_PLANILHA: Record<string, string> = {
-  nucleo: 'Núcleo (pessoas, serviços e acessos)',
-  auditoria: 'Auditoria',
-  orcamento: 'Orçamento',
-  orcamento_folha: 'Folha de pagamento',
-  orcamento_execucao: 'Orçamento — execução e tesouraria',
-  parcerias: 'Parcerias',
-  requisicoes: 'Requisições',
-  comunicacao: 'Comunicação',
-  conhecimento: 'Base de Conhecimento',
-};
+export const metadata: Metadata = { title: 'Atualização do Elo' };
 
 export default async function Estrutura({ searchParams }: { searchParams: Promise<{ resultado?: string }> }) {
   const usuario = await usuarioLogado();
@@ -38,65 +26,45 @@ export default async function Estrutura({ searchParams }: { searchParams: Promis
   return (
     <div className="max-w-3xl space-y-6">
       <CabecalhoPagina
-        trilha={[{ rotulo: 'Início', href: '/' }, { rotulo: 'Administração' }, { rotulo: 'Estrutura das planilhas' }]}
-        titulo="Estrutura das planilhas"
-        descricao="Cria no Drive as abas que ainda não existem, com o cabeçalho certo, e grava a configuração inicial. Pode ser usado quantas vezes for preciso: nada que já existe é apagado."
+        trilha={[{ rotulo: 'Início', href: '/' }, { rotulo: 'Administração' }, { rotulo: 'Atualização do Elo' }]}
+        titulo="Atualização do Elo"
+        descricao="Grava no banco da instituição os perfis, as permissões e a configuração inicial que a versão do Elo trouxe. Pode ser usado quantas vezes for preciso: nada que já existe é apagado."
       />
 
       {usuario.estruturaPendente && (
-        <Aviso tipo="atencao" titulo="Primeiro uso: as planilhas estão em branco">
-          Clique em <strong>Preparar estrutura</strong>. Depois disso, o restante da plataforma fica disponível.
+        <Aviso tipo="atencao" titulo="Primeiro uso: o banco ainda não tem a configuração inicial">
+          Clique em <strong>Aplicar atualização</strong>. Depois disso, o restante da plataforma fica disponível.
         </Aviso>
       )}
       {!usuario.estruturaPendente && est?.desatualizada && !resultado && (
         <Aviso tipo="atencao" titulo="Há uma atualização esperando por aqui">
           A versão publicada trouxe {est.perfisFaltando.length > 0 && <>perfis novos ({est.perfisFaltando.join(', ')}) e </>}
           {est.permissoesFaltando} {est.permissoesFaltando === 1 ? 'permissão nova' : 'permissões novas'}. Elas só passam a valer depois de{' '}
-          <strong>Preparar estrutura</strong>; até lá, alguns itens do menu podem não aparecer para a equipe. Depois, quem estiver usando o Elo deve sair e
+          <strong>Aplicar atualização</strong>; até lá, alguns itens do menu podem não aparecer para a equipe. Depois, quem estiver usando o Elo deve sair e
           entrar de novo.
         </Aviso>
       )}
       {resultado && (
         <Aviso
           tipo={falhou ? 'erro' : resultado.includes('Atenção') ? 'atencao' : 'sucesso'}
-          titulo={falhou ? 'A estrutura não foi preparada' : 'Estrutura conferida'}
+          titulo={falhou ? 'A atualização não foi aplicada' : 'Atualização conferida'}
         >
           {resultado}
         </Aviso>
       )}
 
       {comRede ? (
-        <Secao titulo="Quem prepara a estrutura" descricao="O Elo cria as planilhas e as abas da instituição a partir da pasta cadastrada na rede.">
+        <Secao titulo="Quem aplica a atualização" descricao="A Administração da rede cuida do banco da instituição e da pasta de anexos.">
           <p className="text-sm">
-            A estrutura das planilhas é preparada pela <strong>Administração da rede</strong>, depois de cada atualização do Elo. Se aparecer um aviso de
-            atualização esperando, peça a ela para rodar <strong>Preparar estrutura</strong> para esta instituição.
+            A atualização é aplicada pela <strong>Administração da rede</strong>, depois de cada versão nova do Elo. Se aparecer um aviso de
+            atualização esperando, peça a ela para usar <strong>Aplicar atualização</strong> para esta instituição.
           </p>
         </Secao>
       ) : (
-        <Secao titulo="Preparar estrutura" descricao="Leva alguns segundos. Você pode continuar usando a plataforma normalmente depois.">
+        <Secao titulo="Aplicar atualização" descricao="Leva alguns segundos. Você pode continuar usando a plataforma normalmente depois.">
           <form action={prepararEstruturaAgora}>
-            <BotaoEnviar enviando="Preparando as planilhas…">Preparar estrutura</BotaoEnviar>
+            <BotaoEnviar enviando="Aplicando a atualização…">Aplicar atualização</BotaoEnviar>
           </form>
-        </Secao>
-      )}
-
-      {app.config.modo === 'producao' && (
-        <Secao titulo="Planilhas ligadas à plataforma" descricao="Configuradas no cadastro da instituição na rede do Elo.">
-          <dl className="divide-y divide-borda text-sm">
-            {Object.entries(app.config.planilhas)
-              .filter(([chave]) => chave !== 'anexos')
-              .map(([chave, id]) => (
-                <div key={chave} className="grid gap-1 py-2.5 sm:grid-cols-[14rem_1fr]">
-                  <dt className="font-semibold">{NOME_PLANILHA[chave] ?? chave}</dt>
-                  <dd className="break-all text-texto-suave">
-                    <a href={`https://docs.google.com/spreadsheets/d/${id}`} target="_blank" rel="noreferrer" className="text-destaque hover:underline">
-                      Abrir no Drive
-                    </a>{' '}
-                    <span className="text-xs">({id})</span>
-                  </dd>
-                </div>
-              ))}
-          </dl>
         </Secao>
       )}
 

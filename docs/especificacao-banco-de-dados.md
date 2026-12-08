@@ -372,3 +372,18 @@ planilhas do Núcleo até a entrega 3, que cria e liga o banco de cada institui�
 **Fica para depois:** "só acordar o banco que tem tarefa" (consulta de "próxima tarefa prevista" no cadastro da rede) e a
 medição de horas de processamento; entram quando houver uso real. Na demonstração, "Criar banco" faz o caminho inteiro em
 PGlite (sem conta no Neon), mas as telas da demonstração continuam com o próprio banco de demonstração.
+
+## Entrega 11 · Limpeza do caminho de planilha (11 de 12)
+
+Feita em 06/12/2026. O que mudou:
+
+- **Produção**: instituição sem banco criado não abre ("Banco ainda não criado"); a rede exige `BANCO_REDE_URL`.
+  `google-planilhas.ts`, o armazenamento híbrido nas telas e a criação de planilhas pela rede saíram.
+- **Demonstração**: tudo em PGlite (a rede também), sem armazenamento em memória.
+- **Rede**: "Conferir" e "Aplicar atualização" trabalham sobre o banco e a pasta de anexos (ver `docs/especificacao-rede.md`).
+- **Administração**: a tela "Estrutura das planilhas" virou "Atualização do Elo" (grava perfis, permissões e configuração inicial).
+- **Documentos**: guia de adesão, termo, transferência da Operadora, especificação da rede e ADRs 011 e 042.
+
+**Fica para a entrega 12** (só código e testes, sem mudança visível): retirar `ArmazenamentoMemoria`, `ArmazenamentoHibrido`,
+`garantirAbas` e `tabela.ts` do contrato (os testes ainda usam a memória), trocar `definirTabela`/`planilha`/`aba` pelos
+nomes do banco e retirar as variáveis `PLANILHAS` e `INSTITUICOES` da configuração.

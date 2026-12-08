@@ -48,7 +48,7 @@ export default async function LayoutRede({ children }: { children: React.ReactNo
         <main className="px-4 py-12">
           <ConfiguracaoInvalida
             titulo="A rede ainda não foi configurada"
-            mensagem="Crie a planilha da rede no Drive da Operadora, compartilhe com a conta de serviço e cadastre a variável REDE na Netlify (planilha, domínio e administradores). Depois, publique de novo."
+            mensagem="Crie o banco da Operadora, cadastre a variável BANCO_REDE_URL e a variável REDE (domínio e administradores) na Netlify. Depois, publique de novo."
           />
         </main>,
       );
@@ -60,7 +60,7 @@ export default async function LayoutRede({ children }: { children: React.ReactNo
         <main className="px-4 py-12">
           <ConfiguracaoInvalida
             mensagem={erro.message}
-            titulo={erro instanceof ErroArmazenamento ? 'A rede não conseguiu acessar a planilha da rede' : undefined}
+            titulo={erro instanceof ErroArmazenamento ? 'A rede não conseguiu acessar o banco da rede' : undefined}
           />
         </main>,
       );

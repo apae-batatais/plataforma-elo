@@ -7,13 +7,13 @@
  * - Código, endereços de acesso e domínio de cada instituição são únicos na rede.
  * - Nada é apagado: instituição que sai fica "suspensa"; administrador que sai fica inativo.
  * - Toda alteração registra auditoria (colunas, nunca valores).
- * - A conferência só lê nomes de abas e a configuração de perfis; nunca pessoas,
+ * - A conferência só lê a configuração de perfis e permissões; nunca pessoas,
  *   folha ou orçamento de uma instituição.
  */
 import { z } from 'zod';
 import { Autorizador, ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { ErroArmazenamento, ErroEstruturaAusente, type Armazenamento } from '@/nucleo/armazenamento/armazenamento';
-import { atualizar, cabecalhoDe, inserir, lerTabela, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { ErroArmazenamento } from '@/nucleo/armazenamento/armazenamento';
+import { atualizar, inserir, lerTabela, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
 import { idDaPasta, type ArmazenamentoPastas } from '@/nucleo/armazenamento/pastas';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import type { Instituicao } from '@/nucleo/config';
@@ -28,19 +28,11 @@ export class ErroRede extends Error {}
 export const PERMISSAO_REDE = 'rede.instituicoes.gerenciar';
 const PERFIL_REDE = 'administrador_rede';
 
-/** Abas da planilha da rede (a auditoria da rede fica na mesma planilha). */
+/** Tabelas do banco da Operadora (a auditoria da rede fica no mesmo banco). */
 export const TABELAS_DA_REDE = [Instituicoes, AdministradoresRede, RegistrosAuditoria] as const;
 
-/** Cria as abas que faltam na planilha da rede (nunca altera o que existe). */
-export async function prepararRede(p: Planilhas): Promise<void> {
-  const porPlanilha = new Map<string, { aba: string; cabecalho: string[] }[]>();
-  for (const def of TABELAS_DA_REDE)
-    porPlanilha.set(def.planilha, [...(porPlanilha.get(def.planilha) ?? []), { aba: def.aba, cabecalho: cabecalhoDe(def as never) }]);
-  for (const [chave, abas] of porPlanilha) await p.armazenamento.garantirAbas(p.idDe(chave), abas);
-}
-
 /**
- * Quem administra a rede: os administradores ativos da planilha e os iniciais
+ * Quem administra a rede: os administradores ativos do banco e os iniciais
  * da configuração da Operadora. Usa o mesmo Autorizador das instituições.
  */
 export async function autorizadorDaRede(p: Planilhas, email: string, iniciais: readonly string[]): Promise<Autorizador> {
@@ -176,7 +168,6 @@ export async function painelDaRede(p: Planilhas, quem: Autorizador) {
   };
 }
 
-const ID_PLANILHA = /^[A-Za-z0-9_-]{20,}$/;
 const DOMINIO = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/;
 
 export const esquemaCadastro = z.object({
@@ -189,8 +180,6 @@ export const esquemaCadastro = z.object({
   nomeCompleto: z.string().trim().optional(),
   dominio: z.string().trim().toLowerCase().regex(DOMINIO, 'Informe o domínio dos e-mails, sem @ (ex.: instituicao.org.br).'),
   enderecos: z.array(z.string().trim().toLowerCase().regex(DOMINIO, 'Endereço inválido: use só o endereço, sem https:// (ex.: elo.instituicao.org.br).')),
-  /** IDs das planilhas atuais (instituições antigas). Sem a pasta, Núcleo e Auditoria são obrigatórias. */
-  planilhas: z.record(z.string(), z.string().trim()).optional(),
   /** Link da pasta no Drive compartilhado (ou o ID): o Elo cria as planilhas dentro dela (ADR-018). */
   pasta: z.string().trim().optional(),
   administradoresIniciais: z.array(z.email('E-mail de administrador inválido.')),
@@ -209,13 +198,9 @@ export async function salvarInstituicao(p: Planilhas, quem: Autorizador, dados: 
   if (d.pasta && !pasta) throw new ErroRede('O link da pasta não parece válido: abra a pasta no Drive e copie o endereço da barra do navegador (ou só o trecho depois de /folders/).');
   const tabela = await lerTabela(p, Instituicoes);
   const alvo = existente ? tabela.porId(existente.id) : undefined;
-  // Sem IDs no formulário, valem os que o cadastro já tem (o Elo os grava ao criar as planilhas).
-  const atuais = alvo ? instituicaoDoRegistro(alvo as RegInstituicao).planilhas : {};
-  const planilhas = d.planilhas ? Object.fromEntries(Object.entries(d.planilhas).filter(([, id]) => id)) : atuais;
-  if (!pasta && (!planilhas.nucleo || !planilhas.auditoria)) throw new ErroRede('Informe o link da pasta da instituição no Drive compartilhado.');
-  for (const [chave, id] of Object.entries(planilhas)) {
-    if (!ID_PLANILHA.test(id)) throw new ErroRede(`O ID da planilha "${chave}" não parece válido: copie o trecho do link entre /d/ e /edit.`);
-  }
+  // O cadastro guarda só o ID da pasta de anexos que o Elo cria (o resto vive no banco da instituição).
+  const planilhas = alvo ? instituicaoDoRegistro(alvo as RegInstituicao).planilhas : {};
+  if (!pasta) throw new ErroRede('Informe o link da pasta da instituição no Drive compartilhado.');
   for (const e of d.administradoresIniciais) {
     if (!e.toLowerCase().endsWith(`@${d.dominio}`)) throw new ErroRede(`O administrador ${e} precisa ter e-mail @${d.dominio}.`);
   }
@@ -363,257 +348,134 @@ export async function retirarAdministradorRede(p: Planilhas, quem: Autorizador, 
 // Conferência técnica de uma instituição
 // ---------------------------------------------------------------------------
 
-export interface ConferenciaPlanilha {
-  chave: string;
+export interface ConferenciaAnexos {
   ok: boolean;
   mensagem: string;
-  /** Com pasta: "criada" (já existe), "sera_criada" (nasce em Preparar estrutura) ou "lixeira". */
-  situacao?: 'criada' | 'sera_criada' | 'lixeira';
-  /** ID da planilha ou da pasta de anexos, quando já existe (para o botão Abrir). */
+  /** "criada" (já existe), "sera_criada" (nasce ao aplicar a atualização) ou "lixeira". */
+  situacao: 'criada' | 'sera_criada' | 'lixeira';
+  /** ID da pasta de anexos, quando já existe (para o botão Abrir). */
   id?: string;
-  tipo?: 'planilha' | 'pasta';
 }
 
 export interface ConferenciaInstituicao {
   /** Só quando a instituição tem pasta no cadastro. */
   pasta?: { ok: boolean; mensagem: string };
-  planilhas: ConferenciaPlanilha[];
+  /** Só quando a instituição tem pasta no cadastro. */
+  anexos?: ConferenciaAnexos;
+  /** `nao_preparada`: sem banco, ou banco ainda sem a configuração inicial. */
   estrutura: 'em_dia' | 'desatualizada' | 'nao_preparada' | 'sem_acesso';
   mensagemEstrutura: string;
 }
 
-const NOME_DA_PLANILHA: Record<string, string> = {
-  nucleo: 'Núcleo',
-  auditoria: 'Auditoria',
-  orcamento: 'Orçamento',
-  orcamento_folha: 'Folha de pagamento',
-  orcamento_execucao: 'Orçamento — execução e tesouraria',
-  parcerias: 'Parcerias',
-  requisicoes: 'Requisições',
-  avaliacao_assistencia: 'Assistência Social',
-  avaliacao_saude: 'Avaliação de Saúde',
-  avaliacao_educacao: 'Educação (avaliações)',
-  comunicacao: 'Comunicação',
-  conhecimento: 'Base de Conhecimento',
-  projetos: 'Projetos',
-  anexos: 'Pasta de anexos',
-};
-
 /**
- * Testa, sem gravar nada, se cada planilha da instituição existe e está
- * compartilhada com a conta de serviço, e se a estrutura está em dia.
- * Lê só os nomes das abas e a configuração de perfis e permissões.
+ * Testa, sem gravar nada, se a pasta de anexos existe e está compartilhada com a conta de serviço e se a
+ * configuração inicial do banco da instituição (perfis e permissões) está em dia. `p` é o banco da instituição;
+ * `null` enquanto o banco não foi criado. Lê só a configuração de perfis e permissões, nunca dados de pessoas.
  */
 export async function conferirInstituicao(
   quem: Autorizador,
-  armazenamento: Armazenamento,
+  p: Planilhas | null,
   inst: Instituicao,
   modulos: EstruturaDosModulos,
   pastas?: ArmazenamentoPastas,
 ): Promise<ConferenciaInstituicao> {
   exigir(quem);
-  const comPasta = !!(inst.pasta && pastas);
-  const esperadas = ['nucleo', 'auditoria', ...new Set((modulos.tabelas ?? []).map((t) => t.planilha)), ...(comPasta ? ['anexos'] : [])];
-  const planilhas: ConferenciaPlanilha[] = [];
   let pasta: ConferenciaInstituicao['pasta'];
-  if (comPasta) {
-    const c = await pastas!.conferirPasta(inst.pasta!);
+  let anexos: ConferenciaAnexos | undefined;
+  if (inst.pasta && pastas) {
+    const c = await pastas.conferirPasta(inst.pasta);
     pasta = c.ok ? { ok: true, mensagem: `Pasta "${c.nome}": encontrada, num Drive compartilhado, e a conta de serviço pode criar arquivos nela.` } : { ok: false, mensagem: c.motivo };
+    const id = inst.planilhas.anexos;
+    if (!id) anexos = { ok: true, situacao: 'sera_criada', mensagem: 'Pasta de anexos: será criada ao aplicar a atualização.' };
+    else if ((await pastas.situacao(id)) === 'lixeira')
+      anexos = { ok: false, situacao: 'lixeira', id, mensagem: 'Pasta de anexos: está na lixeira do Drive. Restaure a pasta (o Elo nunca apaga nem recupera sozinho).' };
+    else anexos = { ok: true, situacao: 'criada', id, mensagem: 'Pasta de anexos: criada.' };
   }
-  for (const chave of esperadas) {
-    const nome = NOME_DA_PLANILHA[chave] ?? chave;
-    const id = inst.planilhas[chave];
-    const tipo = chave === 'anexos' ? ('pasta' as const) : ('planilha' as const);
-    if (comPasta && !id) {
-      planilhas.push({ chave, ok: true, situacao: 'sera_criada', tipo, mensagem: `${nome}: será criada ao preparar a estrutura.` });
-      continue;
-    }
-    if (comPasta && id && (await pastas!.situacao(id)) === 'lixeira') {
-      planilhas.push({ chave, ok: false, situacao: 'lixeira', id, tipo, mensagem: `${nome}: está na lixeira do Drive. Restaure o arquivo (o Elo nunca apaga nem recupera sozinho).` });
-      continue;
-    }
-    if (chave === 'anexos') {
-      // A pasta de anexos é conferida pelo Drive, não pelo Google Planilhas.
-      if (id) planilhas.push({ chave, ok: true, situacao: 'criada', id, tipo, mensagem: `${nome}: criada.` });
-      continue;
-    }
-    if (!id) {
-      planilhas.push({
-        chave,
-        ok: false,
-        mensagem: `${nome}: não informada. ${chave === 'nucleo' || chave === 'auditoria' ? 'Obrigatória.' : 'Necessária para usar esse app.'}`,
-      });
-      continue;
-    }
-    try {
-      const abas = await armazenamento.listarAbas(id);
-      planilhas.push({
-        chave,
-        ok: true,
-        ...(comPasta ? { situacao: 'criada' as const, id, tipo } : {}),
-        mensagem: `${nome}: ${comPasta ? 'criada' : 'encontrada e compartilhada'} (${abas.length} ${abas.length === 1 ? 'aba' : 'abas'}).`,
-      });
-    } catch (erro) {
-      if (!(erro instanceof ErroArmazenamento)) throw erro;
-      planilhas.push({
-        chave,
-        ok: false,
-        mensagem: `${nome}: ${erro.message}`,
-      });
-    }
-  }
-
-  const nucleo = planilhas.find((x) => x.chave === 'nucleo');
-  if (nucleo?.situacao === 'sera_criada')
+  if (!p)
     return {
       pasta,
-      planilhas,
+      anexos,
       estrutura: 'nao_preparada',
-      mensagemEstrutura: 'As planilhas ainda não existem: use Preparar estrutura para o Elo criá-las na pasta, com as abas e a configuração inicial.',
-    };
-  if (!nucleo?.ok)
-    return {
-      pasta,
-      planilhas,
-      estrutura: 'sem_acesso',
-      mensagemEstrutura: 'Sem acesso à planilha Núcleo: a estrutura não pôde ser conferida.',
+      mensagemEstrutura: 'O banco da instituição ainda não pode ser conferido: crie o banco (ou use Atualizar banco) e confira de novo. Depois, aplique a atualização para gravar a configuração inicial.',
     };
   try {
-    const p: Planilhas = { armazenamento, idDe: (c) => inst.planilhas[c] ?? c };
     const est = await conferirEstrutura(p, modulos);
     return est.desatualizada
-      ? {
-          pasta,
-          planilhas,
-          estrutura: 'desatualizada',
-          mensagemEstrutura: 'Há perfis ou permissões novos nesta versão do Elo: use Preparar estrutura.',
-        }
-      : {
-          pasta,
-          planilhas,
-          estrutura: 'em_dia',
-          mensagemEstrutura: 'Estrutura em dia.',
-        };
+      ? { pasta, anexos, estrutura: 'desatualizada', mensagemEstrutura: 'Falta a configuração inicial ou há perfis e permissões novos nesta versão do Elo: use Aplicar atualização.' }
+      : { pasta, anexos, estrutura: 'em_dia', mensagemEstrutura: 'Configuração em dia.' };
   } catch (erro) {
-    if (erro instanceof ErroEstruturaAusente) {
-      return {
-        pasta,
-          planilhas,
-        estrutura: 'nao_preparada',
-        mensagemEstrutura: 'As planilhas ainda estão em branco: use Preparar estrutura para criar as abas e a configuração inicial.',
-      };
-    }
-    if (erro instanceof ErroArmazenamento)
-      return {
-        pasta,
-          planilhas,
-        estrutura: 'sem_acesso',
-        mensagemEstrutura: erro.message,
-      };
+    if (erro instanceof ErroArmazenamento) return { pasta, anexos, estrutura: 'sem_acesso', mensagemEstrutura: erro.message };
     throw erro;
   }
 }
 
 // ---------------------------------------------------------------------------
-// Preparar estrutura de uma instituição, a partir da rede
+// Aplicar a atualização do Elo em uma instituição, a partir da rede
 // ---------------------------------------------------------------------------
 
-export interface PreparacaoInstituicao extends ResultadoPreparacao {
-  /** Planilhas de apps sem ID no cadastro: as abas delas ficam para depois. */
-  planilhasPuladas: string[];
-}
+export type PreparacaoInstituicao = ResultadoPreparacao;
 
 /**
- * Cria nas planilhas da instituição as abas que faltam e a configuração
- * inicial (unidades do cadastro, áreas, perfis e permissões), igual ao botão
- * "Preparar estrutura" de dentro da instituição. Nunca apaga nem altera o que
- * já existe. Registra auditoria na rede e na própria instituição.
+ * Grava no banco da instituição a configuração inicial (unidades do cadastro, áreas, perfis e permissões),
+ * igual ao botão da Administração dentro da instituição. Nunca apaga nem altera o que já existe.
+ * Registra auditoria na rede e na própria instituição (só as contagens).
  */
 export async function prepararEstruturaDaInstituicao(
   rede: Planilhas,
   quem: Autorizador,
-  armazenamento: Armazenamento,
+  p: Planilhas,
   inst: Instituicao,
   modulos: EstruturaDosModulos,
   registroId?: string,
 ): Promise<PreparacaoInstituicao> {
   exigir(quem);
-  for (const chave of ['nucleo', 'auditoria']) {
-    if (!inst.planilhas[chave]) throw new ErroRede(`Informe o ID da planilha ${NOME_DA_PLANILHA[chave]} antes de preparar a estrutura.`);
-  }
-  const puladas = new Set((modulos.tabelas ?? []).map((t) => t.planilha).filter((c) => !inst.planilhas[c]));
-  const estrutura = {
-    ...modulos,
-    tabelas: (modulos.tabelas ?? []).filter((t) => !puladas.has(t.planilha)),
-  };
-  const p: Planilhas = { armazenamento, idDe: (c) => inst.planilhas[c] ?? c };
   let r: ResultadoPreparacao;
   try {
-    r = await prepararEstrutura(p, estrutura, quem.email, inst.unidades);
+    r = await prepararEstrutura(p, modulos, quem.email, inst.unidades);
   } catch (erro) {
-    if (erro instanceof ErroArmazenamento) throw new ErroRede(`${inst.nome}: não foi possível preparar. ${erro.message}`);
+    if (erro instanceof ErroArmazenamento) throw new ErroRede(`${inst.nome}: não foi possível aplicar a atualização. ${erro.message}`);
     throw erro;
   }
-  const detalhes = {
-    abasCriadas: r.abasCriadas.length,
-    registrosIniciais: r.registrosIniciais,
-    planilhasPuladas: [...puladas],
-  };
-  await registrarAuditoria(p, {
-    usuario: quem.email,
-    acao: 'estrutura',
-    entidade: 'planilhas',
-    detalhes: { ...detalhes, origem: 'rede' },
-  });
-  await registrarAuditoria(rede, {
-    usuario: quem.email,
-    acao: 'estrutura',
-    entidade: 'Instituicoes',
-    registroId: registroId ?? inst.codigo,
-    detalhes,
-  });
-  return {
-    ...r,
-    planilhasPuladas: [...puladas].map((c) => NOME_DA_PLANILHA[c] ?? c),
-  };
+  const detalhes = { registrosIniciais: r.registrosIniciais };
+  await registrarAuditoria(p, { usuario: quem.email, acao: 'estrutura', entidade: 'configuracao', detalhes: { ...detalhes, origem: 'rede' } });
+  await registrarAuditoria(rede, { usuario: quem.email, acao: 'estrutura', entidade: 'Instituicoes', registroId: registroId ?? inst.codigo, detalhes });
+  return r;
 }
 
 // ---------------------------------------------------------------------------
-// Criar as planilhas na pasta da instituição (ADR-018)
+// Criar a pasta de anexos na pasta da instituição (ADR-018)
 // ---------------------------------------------------------------------------
 
 export interface ItemDaPasta {
   chave: string;
   nome: string;
   id: string;
-  tipo: 'planilha' | 'pasta';
+  tipo: 'pasta';
 }
 
 export interface ResultadoDaPasta {
   criadas: ItemDaPasta[];
   jaExistiam: ItemDaPasta[];
   falhas: { chave: string; nome: string; motivo: string }[];
-  /** A instituição com os IDs gravados, para a etapa seguinte. */
+  /** A instituição com o ID da pasta de anexos gravado, para a etapa seguinte. */
   inst: Instituicao;
   versao: number;
 }
 
 /**
- * Para cada planilha necessária (Núcleo, Auditoria e as dos apps) e para a pasta
- * de anexos: usa a que o cadastro já tem; senão procura na pasta uma com a marca
- * do Elo; senão cria. Grava os IDs no cadastro, com auditoria (colunas, nunca
- * valores). Nunca apaga nem move nada, nem usa item marcado de outra instituição.
+ * Para a pasta de anexos: usa a que o cadastro já tem; senão procura na pasta da instituição uma com a marca
+ * do Elo; senão cria. Grava o ID no cadastro, com auditoria (colunas, nunca valores). Nunca apaga nem move
+ * nada, nem usa item marcado de outra instituição.
  */
-export async function garantirPlanilhasDaPasta(
+export async function garantirPastaDeAnexos(
   rede: Planilhas,
   quem: Autorizador,
   pastas: ArmazenamentoPastas,
   inst: Instituicao,
   registro: { id: string; versao: number },
-  modulos: EstruturaDosModulos,
 ): Promise<ResultadoDaPasta> {
   exigir(quem);
-  if (!inst.pasta) throw new ErroRede('Informe o link da pasta da instituição antes de preparar a estrutura.');
+  if (!inst.pasta) throw new ErroRede('Informe o link da pasta da instituição antes de aplicar a atualização.');
   let conferida;
   try {
     conferida = await pastas.conferirPasta(inst.pasta);
@@ -623,48 +485,41 @@ export async function garantirPlanilhasDaPasta(
   }
   if (!conferida.ok) throw new ErroRede(`${inst.nome}: ${conferida.motivo}`);
 
-  const chaves = ['nucleo', 'auditoria', ...new Set((modulos.tabelas ?? []).map((t) => t.planilha)), 'anexos'];
   const ids = { ...inst.planilhas };
   const criadas: ItemDaPasta[] = [];
   const jaExistiam: ItemDaPasta[] = [];
   const falhas: ResultadoDaPasta['falhas'] = [];
-  for (const chave of chaves) {
-    const nome = NOME_DA_PLANILHA[chave] ?? chave;
-    const tipo = chave === 'anexos' ? ('pasta' as const) : ('planilha' as const);
-    const marca = `${inst.codigo}/${chave}`;
-    try {
-      const atual = ids[chave];
-      if (atual) {
-        const situacao = await pastas.situacao(atual);
-        if (situacao === 'lixeira') {
-          falhas.push({ chave, nome, motivo: 'está na lixeira do Drive. Restaure o arquivo; o Elo não cria outro no lugar.' });
-          continue;
-        }
-        if (situacao === 'existe') {
-          // A marca protege contra duplicata mesmo que o arquivo seja renomeado ou movido.
-          await pastas.marcar(atual, marca).catch(() => undefined);
-          jaExistiam.push({ chave, nome, id: atual, tipo });
-          continue;
-        }
-      }
+  const chave = 'anexos';
+  const nome = 'Pasta de anexos';
+  const marca = `${inst.codigo}/${chave}`;
+  const tipo = 'pasta' as const;
+  try {
+    const atual = ids[chave];
+    const situacao = atual ? await pastas.situacao(atual) : undefined;
+    if (situacao === 'lixeira') {
+      falhas.push({ chave, nome, motivo: 'está na lixeira do Drive. Restaure a pasta; o Elo não cria outra no lugar.' });
+    } else if (atual && situacao === 'existe') {
+      // A marca protege contra duplicata mesmo que a pasta seja renomeada ou movida.
+      await pastas.marcar(atual, marca).catch(() => undefined);
+      jaExistiam.push({ chave, nome, id: atual, tipo });
+    } else {
       const achada = await pastas.procurar(inst.pasta, marca);
       if (achada) {
         ids[chave] = achada;
         jaExistiam.push({ chave, nome, id: achada, tipo });
-        continue;
+      } else {
+        const id = await pastas.criar(inst.pasta, { nome: `Elo · ${inst.nome} · ${nome}`, tipo, marca });
+        ids[chave] = id;
+        criadas.push({ chave, nome, id, tipo });
       }
-      const id = await pastas.criar(inst.pasta, { nome: `Elo · ${inst.nome} · ${nome}`, tipo, marca });
-      ids[chave] = id;
-      criadas.push({ chave, nome, id, tipo });
-    } catch (erro) {
-      if (!(erro instanceof ErroArmazenamento)) throw erro;
-      falhas.push({ chave, nome, motivo: erro.message });
     }
+  } catch (erro) {
+    if (!(erro instanceof ErroArmazenamento)) throw erro;
+    falhas.push({ chave, nome, motivo: erro.message });
   }
 
   let versao = registro.versao;
-  const mudou = chaves.some((c) => ids[c] !== inst.planilhas[c]);
-  if (mudou) {
+  if (ids[chave] !== inst.planilhas[chave]) {
     const { registro: novo, colunasAlteradas } = await atualizar(rede, Instituicoes, registro.id, registro.versao, { planilhas: JSON.stringify(ids) } as never, {
       email: quem.email,
     });
@@ -676,14 +531,7 @@ export async function garantirPlanilhasDaPasta(
     acao: 'estrutura',
     entidade: 'Instituicoes',
     registroId: registro.id,
-    detalhes: {
-      origem: 'pasta',
-      criadas: criadas.map((x) => x.chave),
-      jaExistiam: jaExistiam.map((x) => x.chave),
-      falhas: falhas.map((x) => x.chave),
-    },
+    detalhes: { origem: 'pasta', criadas: criadas.map((x) => x.chave), jaExistiam: jaExistiam.map((x) => x.chave), falhas: falhas.map((x) => x.chave) },
   });
-  const critica = falhas.filter((f) => f.chave === 'nucleo' || f.chave === 'auditoria');
-  if (critica.length) throw new ErroRede(`${inst.nome}: ${critica.map((f) => `${f.nome} ${f.motivo}`).join(' ')}`);
   return { criadas, jaExistiam, falhas, inst: { ...inst, planilhas: ids }, versao };
 }

@@ -33,3 +33,10 @@ export class ErroBancoDesatualizado extends ErroBanco {
     super('O Elo está sendo atualizado. Tente de novo em alguns minutos.');
   }
 }
+
+/** A instituição ainda não tem banco criado: a Administração da rede cria na área da rede (ADR-042). */
+export class ErroBancoAusente extends ErroBanco {
+  constructor(nome: string) {
+    super(`O banco da instituição ${nome} ainda não foi criado. Peça à Administração da rede para criar o banco dela.`);
+  }
+}

@@ -21,7 +21,7 @@ import { configGeral } from '@/plataforma/instituicao';
 import { enviadorDaInstituicao } from '@/plataforma/email';
 import { esquecerInstituicoes } from '@/plataforma/rede';
 import { administradorDaRedeLogado, aplicacaoDaRedeAtual, encerrarSessaoRede, iniciarSessaoRede } from '@/plataforma/sessao-rede';
-import { prepararInstituicao, resumoDaPreparacao } from './preparar-instituicao';
+import { prepararInstituicao, prepararPasta, resumoDaPasta, resumoDaPreparacao } from './preparar-instituicao';
 
 const texto = (f: FormData, campo: string) => String(f.get(campo) ?? '').trim();
 const linhas = (t: string) =>
@@ -98,19 +98,19 @@ export async function acaoSalvarInstituicao(
   esquecerInstituicoes();
   const salva = id ? 'Instituição atualizada.' : 'Instituição cadastrada, em preparação.';
 
-  // Com a pasta no cadastro, o Elo confere e prepara sozinho, sem outro clique (ADR-018).
+  // Com a pasta no cadastro, o Elo confere e cria a pasta de anexos sozinho, sem outro clique (ADR-018).
   const instituicao = (await painelDaRede(a.app.planilhas, a.autorizador)).instituicoes.find((x) => x.id === salvaId);
-  const pastaMudou = instituicao?.pasta && (!id || instituicao.pasta !== texto(f, 'pasta_anterior') || !instituicao.planilhas.nucleo);
+  const pastaMudou = instituicao?.pasta && (!id || instituicao.pasta !== texto(f, 'pasta_anterior') || !instituicao.planilhas.anexos);
   if (!instituicao || !pastaMudou) redirect(`/rede?ok=${encodeURIComponent(salva)}`);
   let destino: string;
   try {
-    const r = await prepararInstituicao(a, instituicao);
+    const r = await prepararPasta(a, instituicao);
     esquecerInstituicoes();
-    destino = `/rede?conferir=${encodeURIComponent(instituicao.id)}&ok=${encodeURIComponent(`${salva} ${resumoDaPreparacao(r)}`)}`;
+    destino = `/rede?conferir=${encodeURIComponent(instituicao.id)}&ok=${encodeURIComponent(`${salva} ${resumoDaPasta(r)}`)}`;
   } catch (erro) {
     if (!conhecido(erro)) throw erro;
     esquecerInstituicoes();
-    destino = `/rede?conferir=${encodeURIComponent(instituicao.id)}&erro=${encodeURIComponent(`${salva} A estrutura não foi preparada: ${(erro as Error).message}`)}`;
+    destino = `/rede?conferir=${encodeURIComponent(instituicao.id)}&erro=${encodeURIComponent(`${salva} A pasta de anexos não foi preparada: ${(erro as Error).message}`)}`;
   }
   redirect(destino);
 }
@@ -189,7 +189,7 @@ export async function acaoSairDaRede() {
   redirect('/rede/entrar');
 }
 
-/** Prepara a estrutura de uma instituição e volta para a conferência dela. */
+/** Aplica a atualização do Elo em uma instituição e volta para a conferência dela. */
 export async function acaoPrepararEstrutura(f: FormData) {
   const id = texto(f, 'id');
   let mensagem = '';
@@ -206,7 +206,7 @@ export async function acaoPrepararEstrutura(f: FormData) {
 }
 
 /**
- * Prepara a estrutura de todas as instituições ativas e em preparação (as
+ * Aplica a atualização em todas as instituições ativas e em preparação (as
  * suspensas ficam de fora). Uma que falhar não impede as outras.
  */
 export async function acaoPrepararEstruturaDeTodas() {
@@ -217,7 +217,7 @@ export async function acaoPrepararEstruturaDeTodas() {
   for (const i of instituicoes) {
     try {
       const r = await prepararInstituicao(a, i);
-      const algo = r.estrutura.abasCriadas.length || r.estrutura.registrosIniciais || r.pasta?.criadas.length;
+      const algo = r.estrutura.registrosIniciais || r.pasta?.criadas.length;
       certas.push(`${i.nome} (${algo ? 'atualizada' : 'já estava em dia'}${r.pasta?.falhas.length ? `; não deu certo: ${r.pasta.falhas.map((x) => x.nome).join(', ')}` : ''})`);
     } catch (erro) {
       if (!conhecido(erro)) throw erro;
@@ -225,7 +225,7 @@ export async function acaoPrepararEstruturaDeTodas() {
     }
   }
   const params = new URLSearchParams();
-  if (certas.length) params.set('ok', `Estrutura preparada: ${certas.join('; ')}.`);
+  if (certas.length) params.set('ok', `Atualização aplicada: ${certas.join('; ')}.`);
   if (falhas.length) params.set('erro', falhas.join(' '));
   if (!certas.length && !falhas.length) params.set('ok', 'Nenhuma instituição ativa ou em preparação.');
   redirect(`/rede?${params}`);
@@ -238,8 +238,13 @@ export async function acaoCriarBanco(f: FormData) {
     '/rede',
     '',
     async (a) => {
-      const r = await criarBancoDaInstituicaoNaRede(a.app.planilhas, a.autorizador, fabricaDeBancos(configGeral()), texto(f, 'id'));
-      mensagem = r.migracoesAplicadas.length ? 'Banco criado e pronto para uso.' : 'O banco já estava criado e em dia.';
+      const id = texto(f, 'id');
+      const r = await criarBancoDaInstituicaoNaRede(a.app.planilhas, a.autorizador, fabricaDeBancos(configGeral()), id);
+      mensagem = r.migracoesAplicadas.length ? 'Banco criado.' : 'O banco já estava criado e em dia.';
+      // Em seguida grava a configuração inicial (perfis, permissões, áreas e unidades), sem outro clique.
+      esquecerInstituicoes();
+      const i = (await painelDaRede(a.app.planilhas, a.autorizador)).instituicoes.find((x) => x.id === id);
+      if (i) mensagem += ` ${resumoDaPreparacao(await prepararInstituicao(a, i))}`;
     },
     () => mensagem,
   );

@@ -575,7 +575,7 @@ export async function analisarUsuariosEmLote(p: Planilhas, quem: Autorizador, te
     else if (!EMAIL.test(email)) erro(email ? `E-mail "${emailBruto}" inválido.` : 'Falta o e-mail.');
     else if (dominio && !email.endsWith(`@${dominio}`)) erro(`Use um e-mail institucional @${dominio}.`);
     else if (noLote.has(email)) Object.assign(linha, { situacao: 'ja_existe', problema: 'Repetido na lista: será ignorado.' });
-    else if (!perfil) erro(perfilTexto ? `Perfil "${perfilTexto}" não encontrado.` : 'Informe o perfil (o Funcionário ainda não existe: rode Preparar estrutura).');
+    else if (!perfil) erro(perfilTexto ? `Perfil "${perfilTexto}" não encontrado.` : 'Informe o perfil (o Funcionário ainda não existe: aplique a atualização).');
     else if (escopo === undefined) erro(`"${escopoTexto}" não é unidade, área nem serviço cadastrado.`);
     else if (existente) {
       const jaTem = atribuicoes

@@ -49,7 +49,7 @@ export async function acaoAnalisarHistorico(_: { erro?: string; analise?: Analis
     return { analise: await analisarHistorico(app.planilhas, usuario.autorizador, await abasDoArquivo(f), m) };
   } catch (erro) {
     if (conhecido(erro)) return { erro: (erro as Error).message };
-    if (erro instanceof ErroEstruturaAusente) return { erro: 'Esta versão do Elo trouxe uma aba nova no Orçamento. Peça à Administração para rodar Preparar estrutura e tente de novo.' };
+    if (erro instanceof ErroEstruturaAusente) return { erro: 'Esta versão do Elo trouxe uma aba nova no Orçamento. Peça à Administração para aplicar a atualização e tente de novo.' };
     if (erro instanceof SyntaxError) return { erro: 'O DE-PARA das colunas veio incompleto. Confira as escolhas e tente de novo.' };
     throw erro;
   }

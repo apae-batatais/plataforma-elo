@@ -34,6 +34,6 @@ export async function instituicaoAtual(): Promise<Instituicao> {
   const inst = acharInstituicao({ modo: g.modo, instituicoes: await instituicoesDoElo(g) }, host, escolha);
   if (!inst) throw new ErroInstituicao('Este endereço não pertence a nenhuma instituição do Elo.', 'desconhecida');
   if (inst.situacao === 'preparacao') throw new ErroInstituicao(`A ${inst.nome} ainda está em preparação no Elo.`, 'preparacao');
-  if (inst.situacao === 'suspensa') throw new ErroInstituicao(`O acesso da ${inst.nome} ao Elo está suspenso. Os dados continuam no Drive da instituição.`, 'suspensa');
+  if (inst.situacao === 'suspensa') throw new ErroInstituicao(`O acesso da ${inst.nome} ao Elo está suspenso. Os dados continuam no banco da instituição.`, 'suspensa');
   return inst;
 }
