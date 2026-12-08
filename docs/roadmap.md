@@ -378,3 +378,8 @@ migração (#303), que traz as migrações por módulo.
 - [ ] Recalcular a aderência de candidaturas antigas quando o RH mudar o nível esperado do cargo
       (hoje a aderência fica guardada como era na época).
 - [ ] Mostrar ao candidato a própria aderência ou as respostas enviadas (hoje ele não vê).
+
+## Plataforma: limpeza interna do armazenamento (#343, especificado em 08/12/2026, ADR-045)
+
+Sem prazo, em partes (testes do Núcleo, da plataforma, dos módulos; retirada da memória; nomes). Fica para
+depois, só se a Diretoria quiser: trocar o contrato de "aba e número de linha" por "tabela e id".
