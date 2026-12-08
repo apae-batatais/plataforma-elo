@@ -45,9 +45,16 @@ export async function obterAplicacao(): Promise<Aplicacao> {
   return aplicacaoDa(geral, inst, (await instituicoesDoElo(geral)).length === 1);
 }
 
+/**
+ * Chave da aplicação guardada em memória: qualquer mudança no cadastro da instituição
+ * (planilhas, banco, administradores iniciais, domínio, unidades...) monta a aplicação de novo.
+ */
+export function chaveDaAplicacao(geral: ConfigGeral, inst: Instituicao, unica: boolean): string {
+  return `${geral.modo}:${unica}:${JSON.stringify(inst)}`;
+}
+
 export function aplicacaoDa(geral: ConfigGeral, inst: Instituicao, unica = geral.instituicoes.length === 1): Promise<Aplicacao> {
-  // Mudou a configuração da instituição (ex.: planilhas no cadastro da rede)? Monta de novo.
-  const chave = `${geral.modo}:${inst.codigo}:${JSON.stringify(inst.planilhas)}:${inst.remetenteEmail ?? ''}:${unica}:${inst.bancoProjeto ?? ''}:${inst.bancoConexao ?? ''}`;
+  const chave = chaveDaAplicacao(geral, inst, unica);
   let p = porInstituicao.get(chave);
   if (!p) {
     p = montar(geral, inst, unica).catch((erro) => {
