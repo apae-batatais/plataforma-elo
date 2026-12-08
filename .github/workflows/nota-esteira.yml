@@ -1,0 +1,45 @@
+# Nota da esteira (issue #314).
+#
+# O DevOps (tarefa agendada) escreve no GitHub com o acesso da Diretoria, então todo comentário
+# dele chegava com o login dela (diretoria823) e a automação não distinguia decisão da Diretoria
+# de anotação de agente. Este workflow publica a nota com o GITHUB_TOKEN: o comentário aparece
+# como github-actions[bot] e, por usar o GITHUB_TOKEN, não aciona outros workflows (aprovacao.yml,
+# linha 14) — a nota deixa de acordar o Desenvolvedor por engano.
+#
+# Uso (pelo DevOps, em vez de comentar direto): à mão ou por script,
+#   gh workflow run nota-esteira.yml -f numero=<issue ou PR> -f texto="<comentário>"
+#
+# Pergunta que precisa de decisão da Diretoria continua como comentário com a etiqueta
+# "pergunta aberta" (ou "pendência da Diretoria"), para ela receber o e-mail do GitHub.
+
+name: Nota da esteira
+
+on:
+  workflow_dispatch:
+    inputs:
+      numero:
+        description: Número da issue ou do PR que recebe a nota
+        required: true
+      texto:
+        description: Texto do comentário
+        required: true
+
+permissions:
+  issues: write
+  pull-requests: write
+
+jobs:
+  comentar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            await github.rest.issues.createComment({
+              owner,
+              repo,
+              issue_number: Number('${{ inputs.numero }}'),
+              body: ${{ toJSON(inputs.texto) }},
+            });
