@@ -108,6 +108,50 @@ describe('API do Neon (sem rede, com resposta simulada)', () => {
     expect(chamadas.every((c) => c.auth === 'Bearer chave-secreta')).toBe(true);
   });
 
+  it('sem default_branch_id na ficha do projeto, acha o ramo principal na lista de ramos', async () => {
+    const chamadas: { metodo: string; url: string }[] = [];
+    const neon = projetosNeon(
+      'k',
+      'aws-sa-east-1',
+      simulado(
+        {
+          '/projects/p1/branches/b2/databases': { databases: [{ name: 'neondb', owner_name: 'neondb_owner' }] },
+          '/projects/p1/branches': { branches: [{ id: 'b1', name: 'outro', default: false }, { id: 'b2', name: 'main', default: true }] },
+          '/projects/p1/connection_uri': { uri: 'postgresql://neondb_owner:x@host/neondb' },
+          '/projects/p1': { project: { id: 'p1' } },
+        },
+        chamadas,
+      ),
+    );
+    expect(await neon.conexaoDoDono('p1')).toBe('postgresql://neondb_owner:x@host/neondb');
+    expect(chamadas.some((c) => c.url === '/projects/p1/branches/b2/databases')).toBe(true);
+  });
+
+  it('aceita o ramo marcado como "primary" (nome antigo) e o ramo único', async () => {
+    for (const branches of [[{ id: 'b2', primary: true }, { id: 'b3' }], [{ id: 'b2' }]]) {
+      const neon = projetosNeon(
+        'k',
+        'aws-sa-east-1',
+        simulado({
+          '/projects/p1/branches/b2/databases': { databases: [{ name: 'neondb', owner_name: 'neondb_owner' }] },
+          '/projects/p1/branches': { branches },
+          '/projects/p1/connection_uri': { uri: 'postgresql://neondb_owner:x@host/neondb' },
+          '/projects/p1': { project: { id: 'p1' } },
+        }),
+      );
+      expect(await neon.conexaoDoDono('p1')).toBe('postgresql://neondb_owner:x@host/neondb');
+    }
+  });
+
+  it('sem ramo principal identificável, pede para tentar de novo', async () => {
+    const neon = projetosNeon(
+      'k',
+      'aws-sa-east-1',
+      simulado({ '/projects/p1/branches': { branches: [{ id: 'b1' }, { id: 'b2' }] }, '/projects/p1': { project: { id: 'p1' } } }),
+    );
+    await expect(neon.conexaoDoDono('p1')).rejects.toThrow(/ainda não terminou de criar o projeto/);
+  });
+
   it('reaproveita o projeto de mesmo nome e não cria outro', async () => {
     const chamadas: { metodo: string; url: string }[] = [];
     const neon = projetosNeon('k', 'aws-sa-east-1', simulado({ '/projects?search': { projects: [{ id: 'p9', name: 'elo-exemplo' }] } }, chamadas));
@@ -119,5 +163,28 @@ describe('API do Neon (sem rede, com resposta simulada)', () => {
     const neon = projetosNeon('chave-secreta', 'aws-sa-east-1', (async () => new Response('{"message":"quota chave-secreta"}', { status: 403 })) as unknown as typeof fetch);
     await expect(neon.criarProjeto('elo-exemplo')).rejects.toThrow(/Neon recusou o pedido \(403\)/);
     await expect(neon.criarProjeto('elo-exemplo')).rejects.not.toThrow(/chave-secreta/);
+  });
+
+  it('recusa por falta de organização mostra o motivo do Neon e a dica da chave da organização', async () => {
+    const corpo = '{"code":"","message":"org_id is required, you can find it on your organization settings page"}';
+    const neon = projetosNeon('napi_chave1234', 'aws-sa-east-1', (async () => new Response(corpo, { status: 400 })) as unknown as typeof fetch);
+    const erro = await neon.criarProjeto('elo-exemplo').then(() => new Error('devia ter falhado'), (e: Error) => e);
+    expect(erro.message).toMatch(/Neon recusou o pedido \(400\)/);
+    expect(erro.message).toMatch(/Motivo informado pelo Neon: "org_id is required/);
+    expect(erro.message).toMatch(/chave de API da organização/);
+  });
+
+  it('motivo do Neon nunca carrega chave, endereço de conexão nem token', async () => {
+    const corpo = JSON.stringify({ message: 'falhou com napi_abc123 em postgresql://dono:senha@host/bd usando chave-secreta e AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' });
+    const neon = projetosNeon('chave-secreta', 'aws-sa-east-1', (async () => new Response(corpo, { status: 400 })) as unknown as typeof fetch);
+    const erro = await neon.criarProjeto('elo-exemplo').then(() => new Error('devia ter falhado'), (e: Error) => e);
+    expect(erro.message).toMatch(/Motivo informado pelo Neon/);
+    for (const proibido of ['chave-secreta', 'napi_abc123', 'postgresql://', 'senha', 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA']) expect(erro.message).not.toContain(proibido);
+  });
+
+  it('resposta do Neon sem JSON não quebra a mensagem', async () => {
+    const neon = projetosNeon('k', 'aws-sa-east-1', (async () => new Response('<html>erro</html>', { status: 502 })) as unknown as typeof fetch);
+    const erro = await neon.criarProjeto('elo-exemplo').then(() => new Error('devia ter falhado'), (e: Error) => e);
+    expect(erro.message).toBe('O Neon recusou o pedido (502). Confira a chave da API e o plano; nada foi alterado no Elo.');
   });
 });
