@@ -387,3 +387,113 @@ Feita em 06/12/2026. O que mudou:
 **Fica para a entrega 12** (só código e testes, sem mudança visível): retirar `ArmazenamentoMemoria`, `ArmazenamentoHibrido`,
 `garantirAbas` e `tabela.ts` do contrato (os testes ainda usam a memória), trocar `definirTabela`/`planilha`/`aba` pelos
 nomes do banco e retirar as variáveis `PLANILHAS` e `INSTITUICOES` da configuração.
+
+## Entrega 12 · Limpeza interna: retirar a memória, o híbrido e os nomes de planilha (proposta #343, ADR-045)
+
+Especificada em 08/12/2026. A parte 1 da entrega 12 (variáveis antigas, PR #340) já entrou e a #303 foi
+encerrada; esta limpeza tem proposta própria, **sem prazo e feita em partes**. **Nada muda para quem usa
+o Elo**: nenhuma tela, texto, permissão ou dado muda. É só código e testes (frente `regras e dados`).
+
+### Objetivo e para quem
+
+Ter uma única forma de guardar dados no código (o Postgres, via `ArmazenamentoBanco`) e testes que rodam
+no mesmo banco da produção (PGlite). Quem ganha: os agentes Desenvolvedor e DevOps. A Diretoria só confere
+que `npm run verificar` e `npm run build` seguem verdes e que a prévia se comporta como antes.
+
+### Situação de hoje (conferida no código em 08/12/2026)
+
+- `src/nucleo/armazenamento/memoria.ts` (`ArmazenamentoMemoria`) é usado por 24 arquivos, quase todos testes.
+- `ArmazenamentoHibrido` (em `src/nucleo/banco/armazenamento-banco.ts`) só serve a `tests/apoio/planilhas-teste.ts`
+  e a testes que o chamam.
+- `garantirAbas` existe no contrato, na memória, no híbrido e no banco (onde devolve lista vazia); o único
+  chamador de produção é `prepararEstrutura` (`src/nucleo/estrutura/preparar.ts`).
+- `prepararEstrutura` aparece em 75 arquivos (a maioria testes que montam o Núcleo em memória).
+- `tabela.ts` mora em `src/nucleo/armazenamento/` e é importado por cerca de 318 arquivos; ele guarda
+  `definirTabela`, os campos zod, `TabelaLida`, `inserir`, `atualizar` e a interface `Planilhas`.
+- Os nomes `planilha` e `aba` aparecem em centenas de arquivos (definição de tabela, contrato, `idDe`).
+
+### Regras (cada uma verificável)
+
+1. **Testes só com PGlite.** Nenhum teste importa `ArmazenamentoMemoria` ou `ArmazenamentoHibrido`.
+   `tests/apoio/planilhas-teste.ts` passa a montar o Núcleo e os módulos num PGlite com as migrações reais
+   (como `tests/apoio/banco-teste.ts` já faz), com a mesma assinatura que os testes usam hoje, para a troca
+   ser mecânica. Dado fictício e `popularDadosFicticios` continuam iguais.
+2. **Cada teste isolado e rápido.** Um PGlite novo por arquivo de teste (ou por `beforeEach` quando o teste
+   escreve). Se a suíte inteira ficar mais de 2 vezes mais lenta que hoje, o Desenvolvedor reaproveita um
+   banco por arquivo e limpa as tabelas entre testes; não pode afrouxar teste para ganhar tempo.
+3. **`garantirAbas`, `listarAbas` e `ErroEstruturaAusente` saem do contrato** quando não restar chamador.
+   `prepararEstrutura` deixa de criar estrutura (as migrações já fazem) e fica só com a configuração
+   inicial (perfis, permissões, unidades, áreas, feriados), mantendo "nunca apaga nem altera o que já existe".
+4. **`memoria.ts` e `ArmazenamentoHibrido` são apagados** no fim da última parte de testes.
+5. **O que a plataforma faz em produção e na demonstração não muda**: `npm run build` verde, e os testes
+   existentes (inclusive quem vê e quem altera) continuam passando sem afrouxar nenhuma conferência.
+6. **Cada parte é um PR pequeno**, que passa `verificar` e `build` sozinho; nenhuma parte deixa o repositório
+   num meio-termo que não compila.
+7. Proibido apagar teste para o PR passar. Teste que dependia de comportamento só da memória (por exemplo,
+   número de linha ou aba ausente) é reescrito para o comportamento equivalente do banco ou removido com
+   justificativa escrita no PR.
+
+### Partes (ordem de construção, uma sub-issue por parte quando a Diretoria mandar construir)
+
+| Parte | O que entra | Pronta quando |
+| --- | --- | --- |
+| 1. Testes do Núcleo | `tests/nucleo/*` e `tests/apoio/*` em PGlite; `planilhasDeTeste` passa a usar o banco | Nenhum arquivo de `tests/nucleo` e `tests/apoio` cita a memória ou o híbrido |
+| 2. Testes da plataforma | `tests/plataforma/*`, `tests/fluxo/*`, `tests/capacidades/*` | Idem para essas pastas |
+| 3. Testes dos módulos | `src/modulos/*/testes/*`, um módulo por PR (orçamento tem 31 arquivos: divide em mais de um PR); só a pasta de testes do módulo | Nenhum teste de módulo cita a memória ou o híbrido |
+| 4. Retirar a memória e o contrato de planilha | Apagar `memoria.ts` e `ArmazenamentoHibrido`; tirar `garantirAbas`, `listarAbas`, `ErroEstruturaAusente`; enxugar `prepararEstrutura` | `grep -rn "ArmazenamentoMemoria\|ArmazenamentoHibrido\|garantirAbas" src tests` não acha nada |
+| 5. Nomes do banco | Troca de nomes (abaixo) | Nenhum nome da época das planilhas fora de comentário histórico e dos documentos internos |
+
+As partes 1 a 3 só mexem em testes e apoios de teste. A parte 3 mexe na pasta de testes de cada módulo, o que
+a regra 2 do `CLAUDE.md` só permite com pedido explícito: **este PR de especificação, depois de aprovado,
+é esse pedido** para as partes 1 a 5.
+
+### Nomes (parte 5): o que entra e o que fica para depois
+
+**Entra, em renomeação mecânica sem mudar comportamento** (decisão do Arquiteto; custo se errada abaixo):
+
+| Hoje | Passa a ser |
+| --- | --- |
+| `src/nucleo/armazenamento/tabela.ts` | `src/nucleo/dados/tabela.ts` (sai da pasta do contrato de armazenamento) |
+| `definirTabela` | mantém (já é nome de banco) |
+| campo `planilha` da definição | `esquema` (o schema Postgres onde a tabela mora) |
+| campo `aba` da definição | `tabela` (nome da tabela no schema) |
+| interface `Planilhas` (com `idDe`) | `Dados` (sem `idDe`, que só traduzia chave em id de planilha) |
+| `tests/apoio/planilhas-teste.ts`, `planilhasDeTeste` | `tests/apoio/dados-teste.ts`, `dadosDeTeste` |
+
+Regras: a renomeação é feita por ferramenta (busca e troca conferida por `tsc`), um PR por pasta grande
+(Núcleo, plataforma, cada módulo); o PR que muda o nome não muda mais nada. Antes de começar a parte 5, o
+Desenvolvedor lista no PR os nomes exatos que vai trocar; o que não bater com a tabela acima não é trocado.
+
+**Fica de fora** (não entra nesta proposta):
+
+- Mudar o contrato do armazenamento de "aba e número de linha" para "tabela e id" (reescrita de
+  `ArmazenamentoBanco`, que hoje ainda traduz o número da linha). É uma mudança de desenho, não limpeza;
+  se a Diretoria quiser, vira proposta própria.
+- Qualquer mudança de tela, de texto, de permissão, de coluna ou de migração SQL.
+- A remoção de menções a planilha em documentos históricos (ADRs antigas, especificações de entrega já feitas).
+
+### Telas
+
+Nenhuma tela muda. Não há texto novo, formulário, gráfico nem estado a descrever.
+
+### Frentes
+
+`regras e dados` (testes e armazenamento). Sem `telas` e sem `infraestrutura`.
+
+### Decisões tomadas sozinho (com o custo se estiverem erradas)
+
+1. **Os nomes entram, na parte 5, e por último.** Se a Diretoria preferir deixar para depois, basta cortar a
+   parte 5; as partes 1 a 4 não dependem dela. Custo: nenhum, só o PR a menos.
+2. **`planilha`→`esquema`, `aba`→`tabela`, `Planilhas`→`Dados`, pasta `src/nucleo/dados/`.** Escolha de nomes
+   do Arquiteto. Se errada, o custo é uma segunda renomeação mecânica (um PR por pasta).
+3. **A especificação pede, uma vez, a mexida nas pastas de testes dos módulos** (regra 2 do `CLAUDE.md`),
+   para não precisar de um pedido por módulo. Se errada, a Diretoria pede "Request changes" neste PR.
+4. **Contrato "tabela e id" fica de fora.** Se a Diretoria queria isso junto, a proposta cresce de limpeza
+   para redesenho e precisa de nova especificação.
+5. **Um PGlite por arquivo de teste** como ponto de partida. Se a suíte ficar lenta, vale a regra 2.
+
+### Critérios de pronto (como a Diretoria confere)
+
+Em cada PR de parte: a descrição mostra o antes e o depois da contagem de arquivos que citam a memória; o
+quadro de verificações do PR fica verde (`verificar` e `build`); a prévia abre e navega como antes. Na
+última parte: a busca da parte 4 não acha nada e `docs/especificacao-banco-de-dados.md` marca a entrega 12 como concluída.
