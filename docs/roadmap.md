@@ -163,6 +163,7 @@ pessoal (a Meta só aceita conta profissional).
 - [x] Hospedagem e banco na região de São Paulo (Neon, `aws-sa-east-1`).
 - [x] Decidir entre banco compartilhado e banco por cliente: um projeto por instituição (ADR-042).
 - [x] Copiar os dados reais das planilhas para o banco: dispensado pela Diretoria (o Elo ainda não estava em uso, 02/12/2026).
+- [x] Compartilhamento das Google Planilhas com a conta de serviço removido pela Diretoria (08/12/2026); os arquivos continuam existindo, só sem acesso do Elo.
 - [ ] Entrega 12 do banco: retirar do código a memória, o híbrido e o vocabulário de planilha (ver `docs/especificacao-banco-de-dados.md`).
 - [ ] Decidir onde ficam fotos e vídeos (hoje no Drive, ADR-014).
 
