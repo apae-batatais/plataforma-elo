@@ -126,3 +126,20 @@ describe('dados isolados entre instituições', () => {
     expect([exemplo.instituicao.nome, modelo.instituicao.nome, exemplo.unica]).toEqual(['Instituição Exemplo A', 'Instituição Exemplo B', false]);
   });
 });
+
+describe('aplicação guardada em memória', () => {
+  it('mudar os administradores iniciais (ou outro dado do cadastro) monta a aplicação de novo', async () => {
+    const { aplicacaoDa, chaveDaAplicacao } = await import('@/plataforma/aplicacao');
+    const demo: ConfigGeral = lerConfigGeral({});
+    const antes = demo.instituicoes[0];
+    const depois = { ...antes, administradoresIniciais: ['adm@exemplo.local'] };
+    expect(chaveDaAplicacao(demo, depois, false)).not.toBe(chaveDaAplicacao(demo, antes, false));
+    expect(chaveDaAplicacao(demo, { ...antes, dominio: 'outro.local' }, false)).not.toBe(chaveDaAplicacao(demo, antes, false));
+    expect(chaveDaAplicacao(demo, { ...antes }, false)).toBe(chaveDaAplicacao(demo, antes, false));
+    const a1 = await aplicacaoDa(demo, antes, false);
+    expect(await aplicacaoDa(demo, { ...antes }, false)).toBe(a1);
+    const a2 = await aplicacaoDa(demo, depois, false);
+    expect(a2).not.toBe(a1);
+    expect(a2.instituicao.administradoresIniciais).toEqual(['adm@exemplo.local']);
+  });
+});
