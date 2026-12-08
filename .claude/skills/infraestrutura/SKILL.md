@@ -33,6 +33,7 @@ description: Hospedagem, publicação, automações do GitHub e integrações co
 | `fila.yml` | Fila de construção (ADR-031): no máximo 3 entregas em construção, sem repetir app quando há alternativa, na ordem do quadro; pausa com a etiqueta `cota: pausa` |
 | `atualizar-pr.yml` | Depois de cada merge, confere os PRs de proposta abertos e une com a main os que ficaram em conflito (também à mão, com o número do PR) |
 | `vencimentos.yml` | Aviso semanal de chave perto de vencer (`.github/chaves.json`) |
+| `nota-esteira.yml` | Comentário de esteira do DevOps (issue ou PR), publicado pelo `GITHUB_TOKEN` como `github-actions[bot]`, não com o acesso da Diretoria (issue #314) |
 
 Cuidados:
 

@@ -235,8 +235,16 @@ A partir de 14/11/2026, o DevOps roda como tarefa agendada (a cada 4h, em horár
 >   navegador.
 >
 > **Como conversar com a Diretoria:** você roda sozinho, sem ninguém acompanhando ao vivo. Resolva
-> o que for técnico e já combinado nestes documentos. Quando a decisão não for técnica (prioridade,
-> escopo, custo) ou você não souber como resolver dentro do que já está combinado, não decida:
+> o que for técnico e já combinado nestes documentos. **Nota de esteira** (o que resolveu, um
+> andamento, um aviso que não depende de decisão) vai pelo workflow `nota-esteira.yml`
+> (`gh workflow run nota-esteira.yml -f numero=<issue ou PR> -f texto="<comentário>"`), nunca
+> comentário direto seu: assim o comentário aparece como `github-actions[bot]` (não com o seu
+> acesso, que é o da Diretoria) e, por usar o `GITHUB_TOKEN`, não aciona outros workflows por
+> engano (issue #314). Pergunta que precisa de decisão da Diretoria continua como comentário seu,
+> direto (não pelo `nota-esteira.yml`), com a etiqueta `pergunta aberta` ou `pendência da
+> Diretoria`.
+> Quando a decisão não for técnica (prioridade, escopo, custo) ou você não souber como resolver
+> dentro do que já está combinado, não decida:
 > comente na issue ou no PR, numerado, com opções e a recomendada primeiro, e ponha a etiqueta
 > `pergunta aberta` (ou `pendência da Diretoria`, se for fora do fluxo de código) — isso já avisa a
 > Diretoria por e-mail do GitHub. Converse só em português, sem formalidade ("você"). Nunca invente:
