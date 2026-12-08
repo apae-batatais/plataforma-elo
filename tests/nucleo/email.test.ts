@@ -4,7 +4,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { ArmazenamentoMemoria } from '@/nucleo/armazenamento/memoria';
+import { redeDeTeste } from '../apoio/rede-teste';
 import { lerTabela, type Planilhas } from '@/nucleo/armazenamento/tabela';
 import { conferirMensagem, EnviadorGmail, EnviadorMemoria, ErroEmail, emailDoDominio, LIMITE_ANEXOS_BYTES, montarMime } from '@/nucleo/email/email';
 import { RegistrosAuditoria } from '@/nucleo/estrutura/tabelas';
@@ -13,14 +13,12 @@ import {
   enviarEmailDeTeste,
   instituicoesCadastradas,
   painelDaRede,
-  prepararRede,
   salvarInstituicao,
   type DadosInstituicao,
 } from '@/nucleo/rede/rede';
 
 vi.mock('server-only', () => ({}));
 
-const ID = (n: number) => `1${String(n).repeat(25)}AbC`;
 let rede: Planilhas;
 const operadora = () => autorizadorDaRede(rede, 'rede@operadora.org', ['rede@operadora.org']);
 const dados = (extra: Partial<DadosInstituicao> = {}): DadosInstituicao => ({
@@ -28,15 +26,14 @@ const dados = (extra: Partial<DadosInstituicao> = {}): DadosInstituicao => ({
   nome: 'Instituição A',
   dominio: 'inst-a.org.br',
   enderecos: [],
-  planilhas: { nucleo: ID(1), auditoria: ID(2) },
+  pasta: 'pastaAAAAAAAAAAAAAAAAAAAA',
   administradoresIniciais: [],
   unidades: [{ codigo: 'sede', nome: 'Sede' }],
   ...extra,
 });
 
 beforeEach(async () => {
-  rede = { armazenamento: new ArmazenamentoMemoria(['rede']), idDe: () => 'rede' };
-  await prepararRede(rede);
+  rede = await redeDeTeste();
 });
 
 describe('mensagem', () => {

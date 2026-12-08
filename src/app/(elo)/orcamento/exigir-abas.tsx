@@ -36,7 +36,7 @@ export async function ExigirAbas({
       return (
         <ConfiguracaoInvalida
           titulo={`Falta preparar as abas de ${nome}`}
-          mensagem={`${erro.message} A administração faz isso em Preparar estrutura (na área da rede ou em Administração › Estrutura das planilhas).`}
+          mensagem={`${erro.message} A administração faz isso em Aplicar atualização (na área da rede ou em Administração › Atualização do Elo).`}
         />
       );
     }

@@ -44,13 +44,13 @@ export const esquemaManifesto = z
       consome: z.array(z.string().regex(EVENTO)),
     }),
     indicadores: z.array(z.string().regex(INDICADOR)),
-    /** Perfis novos que o módulo traz (criados por "Preparar estrutura"). */
+    /** Perfis novos que o módulo traz (criados por "Aplicar atualização"). */
     perfis: z
       .array(z.object({ codigo: z.string().regex(SCHEMA), nome: z.string().min(2), descricao: z.string().min(5) }))
       .default([]),
-    /** Permissões do módulo ligadas a cada perfil, criadas por "Preparar estrutura" se ainda não existirem. */
+    /** Permissões do módulo ligadas a cada perfil, criadas por "Aplicar atualização" se ainda não existirem. */
     permissoesPorPerfil: z.record(z.string(), z.array(z.string())).default({}),
-    /** Permissões que uma versão anterior ligou a um perfil e que deixaram de valer ("Preparar estrutura" desativa). */
+    /** Permissões que uma versão anterior ligou a um perfil e que deixaram de valer ("Aplicar atualização" desativa). */
     permissoesRetiradas: z.record(z.string(), z.array(z.string())).default({}),
   })
   .superRefine((m, ctx) => {

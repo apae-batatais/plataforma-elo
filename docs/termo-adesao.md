@@ -22,7 +22,8 @@ A Instituição é **controladora** e a Operadora é **operadora**. A Operadora 
 4. **avisar a Instituição** de incidente de segurança em prazo de `[a preencher]`;
 5. **apoiar** a Instituição no atendimento aos direitos dos titulares;
 6. ao fim do contrato, **devolver ou eliminar** os dados que estejam com ela, conforme a
-   Instituição decidir (os dados principais continuam no Drive da Instituição).
+   Instituição decidir. Os dados do Elo ficam no banco da Instituição (Postgres, projeto próprio, em conta da
+   Operadora, ADR-042); só fotos, vídeos e currículos ficam no Drive da Instituição.
 
 ## 4. Segurança
 - A entrada é **somente com e-mail do domínio** da Instituição.
@@ -34,8 +35,16 @@ A Instituição é **controladora** e a Operadora é **operadora**. A Operadora 
 ## 5. Drive compartilhado com membros restritos
 A **TI da Instituição** é responsável por manter como membros do Drive compartilhado "Elo ·
 <instituição>" apenas a conta de serviço do Elo e uma ou duas pessoas da TI ou da Diretoria, e por
-revisar a lista quando alguém sair. O Elo não confere os membros. Quem é membro vê todas as
-planilhas, inclusive as de dado sensível. Ver `docs/guia-adesao-instituicao.md`.
+revisar a lista quando alguém sair. O Elo não confere os membros. Quem é membro vê os arquivos do
+Drive (fotos, vídeos e currículos). Os dados de pessoas atendidas, de folha e de orçamento ficam no banco,
+não no Drive. Ver `docs/guia-adesao-instituicao.md`.
+
+## 5b. Banco de dados na conta da Operadora
+Cada Instituição tem um projeto de banco próprio (isolamento físico), numa conta da Operadora. A Operadora
+**não lê** esses dados pelas telas do Elo (ADR-012). A cópia de segurança é o histórico de 6 horas do
+provedor (decisão da Diretoria de 02/12/2026): um erro percebido depois disso não tem volta. Se a
+Instituição sair, a Operadora entrega os dados e encerra o projeto. `[a revisar pela assessoria jurídica
+antes do primeiro dado real]`.
 
 ## 6. Transferência internacional de dados
 As funções do servidor do Elo rodam em infraestrutura fora do Brasil (Estados Unidos). Este termo

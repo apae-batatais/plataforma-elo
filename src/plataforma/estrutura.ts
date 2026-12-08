@@ -2,7 +2,7 @@
  * Situação da estrutura das planilhas de cada instituição, para os avisos à
  * Administração (tela inicial, menu, Acessos e Estrutura). Guardada por 2
  * minutos, por instituição, para não gastar leituras do Google a cada página;
- * "Preparar estrutura" limpa o cache daquela instituição.
+ * "Aplicar atualização" limpa o cache daquela instituição.
  */
 import 'server-only';
 import { conferirEstrutura, type ConferenciaEstrutura } from '@/nucleo/estrutura/preparar';

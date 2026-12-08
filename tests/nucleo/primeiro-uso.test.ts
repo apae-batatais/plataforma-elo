@@ -4,12 +4,10 @@
  * tela de login, porque a plataforma tentava ler abas que ainda não existiam.
  */
 import { describe, expect, it } from 'vitest';
-import { ErroArmazenamento, ErroEstruturaAusente } from '@/nucleo/armazenamento/armazenamento';
-import { ArmazenamentoGooglePlanilhas } from '@/nucleo/armazenamento/google-planilhas';
+import { ErroArmazenamento } from '@/nucleo/armazenamento/armazenamento';
 import { ArmazenamentoMemoria } from '@/nucleo/armazenamento/memoria';
-import { lerTabela, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { type Planilhas } from '@/nucleo/armazenamento/tabela';
 import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
-import { Usuarios } from '@/nucleo/estrutura/tabelas';
 import { carregarUsuario, podeEntrar } from '@/nucleo/sessao/carregar';
 
 const ADMIN = { email: 'diretoria@inst-a-exemplo.org.br', nome: 'Diretoria' };
@@ -43,7 +41,7 @@ describe('primeiro uso com planilhas em branco', () => {
     await expect(carregarUsuario(semAcesso, ADMIN, { administradorInicial: true })).rejects.toThrow(/não tem acesso/);
   });
 
-  it('depois de "Preparar estrutura", a administradora entra normalmente', async () => {
+  it('depois de "Aplicar atualização", a administradora entra normalmente', async () => {
     const p = planilhasEmBranco();
     await prepararEstrutura(p);
     const u = await carregarUsuario(p, ADMIN, { administradorInicial: true });
@@ -51,7 +49,7 @@ describe('primeiro uso com planilhas em branco', () => {
     expect(u?.autorizador.temPermissao('core.acessos.gerenciar')).toBe(true);
   });
 
-  it('"Preparar estrutura" usa poucas operações (cabe no limite de tempo da hospedagem)', async () => {
+  it('"Aplicar atualização" usa poucas operações (cabe no limite de tempo da hospedagem)', async () => {
     const p = planilhasEmBranco();
     let operacoes = 0;
     const a = p.armazenamento as unknown as Record<string, (...args: unknown[]) => Promise<unknown>>;
@@ -67,12 +65,5 @@ describe('primeiro uso com planilhas em branco', () => {
     expect(r.registrosIniciais).toBe(46); // 1 unidade (padrão) + 7 áreas + 7 perfis + 31 permissões
     // 2 (abas, uma por planilha) + 1 (leitura) + 4 (gravações) = 7
     expect(operacoes).toBeLessThanOrEqual(7);
-  });
-
-  it('o Google Planilhas avisa "aba inexistente" com o erro de estrutura ausente', async () => {
-    const fetchFalso = (async () =>
-      ({ ok: false, status: 400, json: async () => ({}), text: async () => "Unable to parse range: 'Usuarios'" }) as Response) as typeof fetch;
-    const p: Planilhas = { armazenamento: new ArmazenamentoGooglePlanilhas(async () => 't', fetchFalso), idDe: (c) => c };
-    await expect(lerTabela(p, Usuarios)).rejects.toBeInstanceOf(ErroEstruturaAusente);
   });
 });

@@ -13,13 +13,13 @@ import { RegistrosAuditoria } from '@/nucleo/estrutura/tabelas';
 import { atualizarBancoDaInstituicaoNaRede, criarBancoDaInstituicaoNaRede, situacaoDoBancoDaInstituicao } from '@/nucleo/rede/banco-da-instituicao';
 import { autorizadorDaRede, ErroRede, instituicoesCadastradas, mudarSituacao, painelDaRede, salvarInstituicao, TABELAS_DA_REDE } from '@/nucleo/rede/rede';
 
-const ID = (n: number) => `1${String(n).repeat(25)}AbC`;
+const ID = (n: number) => `pasta${String(n).repeat(20)}`;
 const dados = {
   codigo: 'exemplo',
   nome: 'Instituição Exemplo',
   dominio: 'exemplo.org.br',
   enderecos: ['elo.exemplo.org.br'],
-  planilhas: { nucleo: ID(1), auditoria: ID(2) },
+  pasta: ID(1),
   administradoresIniciais: ['ti@exemplo.org.br'],
   unidades: [{ codigo: 'sede', nome: 'Sede' }],
 };

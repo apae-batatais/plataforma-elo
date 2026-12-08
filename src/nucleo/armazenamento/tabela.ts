@@ -125,12 +125,12 @@ export class TabelaLida<E extends z.ZodObject> {
   /** Valida o cabeçalho e converte as linhas. Erros citam planilha, aba, linha e coluna. */
   static de<E extends z.ZodObject>(def: DefinicaoTabela<E>, linhas: Linha[]): TabelaLida<E> {
     if (linhas.length === 0) {
-      throw new ErroEstruturaAusente(`A aba "${def.aba}" (planilha ${def.planilha}) está vazia ou não existe. Rode "Preparar estrutura".`);
+      throw new ErroEstruturaAusente(`A aba "${def.aba}" (planilha ${def.planilha}) está vazia ou não existe. Rode "Aplicar atualização".`);
     }
     const cabecalho = linhas[0].map((c) => String(c ?? '').trim());
     const faltando = cabecalhoDe(def).filter((c) => !cabecalho.includes(c));
     if (faltando.length > 0) {
-      throw new ErroArmazenamento(`A aba "${def.aba}" (planilha ${def.planilha}) está sem as colunas: ${faltando.join(', ')}. Rode "Preparar estrutura" (Administração › Estrutura das planilhas) para acrescentá-las.`);
+      throw new ErroArmazenamento(`A aba "${def.aba}" (planilha ${def.planilha}) está sem as colunas: ${faltando.join(', ')}. Rode "Aplicar atualização" (Administração › Atualização do Elo) para acrescentá-las.`);
     }
     const esquema = def.modo === 'somente_inclusao' ? def.esquema : esquemaControle.extend(def.esquema.shape);
     const lidas: LinhaLida<Registro<E>>[] = [];

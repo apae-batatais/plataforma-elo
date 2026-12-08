@@ -3,7 +3,7 @@
 Documento completo, com diagramas: https://claude.ai/artifact/FuL5TfpJoxSZJA7NBo6t34
 Este arquivo é o resumo que acompanha o código. Em caso de conflito, as ADRs
 em `docs/adr/` valem sobre este resumo. A ADR-011 mudou a arquitetura:
-camada de aplicação na Netlify e armazenamento em Google Planilhas.
+camada de aplicação na Netlify; o armazenamento passou das planilhas para o banco Postgres (ADR-042).
 
 ## Objetivo
 Reunir em um só lugar os apps de cada departamento da Apae Batatais, sobre um

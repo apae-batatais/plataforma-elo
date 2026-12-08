@@ -4,7 +4,7 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { ArmazenamentoMemoria } from '@/nucleo/armazenamento/memoria';
+import { bancoDaInstituicaoDeTeste, redeDeTeste } from '../apoio/rede-teste';
 import { lerTabela, type Planilhas } from '@/nucleo/armazenamento/tabela';
 import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
 import { RegistrosAuditoria, Unidades } from '@/nucleo/estrutura/tabelas';
@@ -17,14 +17,13 @@ import {
   painelDaRede,
   instituicoesEmVigor,
   prepararEstruturaDaInstituicao,
-  prepararRede,
   retirarAdministradorRede,
   salvarInstituicao,
   type DadosInstituicao,
 } from '@/nucleo/rede/rede';
 import { ESTRUTURA_DOS_MODULOS } from '@/plataforma/registro-modulos';
 
-const ID = (n: number) => `1${String(n).repeat(25)}AbC`;
+const PASTA = (n: string) => `pasta${n.repeat(20)}`;
 let rede: Planilhas;
 const operadora = () => autorizadorDaRede(rede, 'rede@operadora.org', ['rede@operadora.org']);
 
@@ -34,18 +33,14 @@ const franca = (extra: Partial<DadosInstituicao> = {}): DadosInstituicao => ({
   nomeCompleto: 'Associação de Pais e Amigos dos Excepcionais de Franca',
   dominio: 'inst-b-exemplo.org.br',
   enderecos: ['elo.inst-b-exemplo.org.br'],
-  planilhas: { nucleo: ID(1), auditoria: ID(2) },
+  pasta: PASTA('A'),
   administradoresIniciais: ['ti@inst-b-exemplo.org.br'],
   unidades: [{ codigo: 'sede', nome: 'Apae Franca (Sede)' }],
   ...extra,
 });
 
 beforeEach(async () => {
-  rede = {
-    armazenamento: new ArmazenamentoMemoria(['rede']),
-    idDe: () => 'rede',
-  };
-  await prepararRede(rede);
+  rede = await redeDeTeste();
 });
 
 describe('quem administra a rede', () => {
@@ -84,13 +79,13 @@ describe('cadastro de instituições', () => {
       dominio: 'inst-b-exemplo.org.br',
       enderecos: ['elo.inst-b-exemplo.org.br'],
       situacao: 'preparacao',
-      planilhas: { nucleo: ID(1), auditoria: ID(2) },
+      pasta: PASTA('A'),
       administradoresIniciais: ['ti@inst-b-exemplo.org.br'],
       unidades: [{ codigo: 'sede', nome: 'Apae Franca (Sede)' }],
     });
   });
 
-  it('recusa código, domínio ou endereço repetidos, planilha faltando, ID inválido e administrador de outro domínio', async () => {
+  it('recusa código, domínio ou endereço repetidos, pasta faltando ou repetida e administrador de outro domínio', async () => {
     const op = await operadora();
     await salvarInstituicao(rede, op, franca());
     const outra = (x: Partial<DadosInstituicao>) =>
@@ -98,14 +93,15 @@ describe('cadastro de instituições', () => {
         codigo: 'apae-batatais',
         dominio: 'inst-a-exemplo.org.br',
         enderecos: ['elo.inst-a-exemplo.org.br'],
+        pasta: PASTA('B'),
         administradoresIniciais: [],
         ...x,
       });
     await expect(salvarInstituicao(rede, op, outra({ codigo: 'apae-franca' }))).rejects.toThrow(/código/);
     await expect(salvarInstituicao(rede, op, outra({ dominio: 'inst-b-exemplo.org.br' }))).rejects.toThrow(/domínio/);
     await expect(salvarInstituicao(rede, op, outra({ enderecos: ['elo.inst-b-exemplo.org.br'] }))).rejects.toThrow(/endereço/);
-    await expect(salvarInstituicao(rede, op, outra({ planilhas: { nucleo: ID(3) } }))).rejects.toThrow(/link da pasta/);
-    await expect(salvarInstituicao(rede, op, outra({ planilhas: { nucleo: 'abc', auditoria: ID(4) } }))).rejects.toThrow(/ID da planilha/);
+    await expect(salvarInstituicao(rede, op, outra({ pasta: undefined }))).rejects.toThrow(/link da pasta/);
+    await expect(salvarInstituicao(rede, op, outra({ pasta: PASTA('A') }))).rejects.toThrow(/pasta já é de outra/);
     await expect(salvarInstituicao(rede, op, outra({ administradoresIniciais: ['ti@gmail.com'] }))).rejects.toThrow(/@inst-a-exemplo.org.br/);
     await expect(salvarInstituicao(rede, op, outra({ enderecos: ['https://elo.x.org.br/'] }))).rejects.toThrow(/sem https/);
     await salvarInstituicao(rede, op, outra({}));
@@ -153,83 +149,65 @@ describe('migração das variáveis para a rede', () => {
 });
 
 describe('conferência de uma instituição', () => {
-  it('aponta planilha sem acesso, estrutura em branco e estrutura em dia, sem gravar nada', async () => {
+  it('aponta banco ainda não criado, configuração inicial pendente e configuração em dia, sem gravar nada', async () => {
     const op = await operadora();
-    const armazenamento = new ArmazenamentoMemoria([ID(1), ID(2)]);
-    const inst = {
-      ...(await instituicoesCadastradas(rede))[0],
-      ...franca(),
-      planilhas: { nucleo: ID(1), auditoria: ID(2) },
-      situacao: 'preparacao' as const,
-      nomeCompleto: 'x',
-    };
-    const em = (c: Awaited<ReturnType<typeof conferirInstituicao>>, chave: string) => c.planilhas.find((x) => x.chave === chave);
+    const banco = await bancoDaInstituicaoDeTeste();
+    const inst = { ...(await salvarEBuscar()), situacao: 'preparacao' as const };
 
-    // Planilhas em branco: encontradas, estrutura ainda não preparada; as dos módulos não informadas.
-    let c = await conferirInstituicao(op, armazenamento, inst as never, ESTRUTURA_DOS_MODULOS);
-    expect([em(c, 'nucleo')?.ok, em(c, 'auditoria')?.ok, em(c, 'orcamento')?.ok, c.estrutura]).toEqual([true, true, false, 'nao_preparada']);
+    // Sem banco: nada a conferir ainda.
+    let c = await conferirInstituicao(op, null, inst, ESTRUTURA_DOS_MODULOS);
+    expect(c.estrutura).toBe('nao_preparada');
 
-    // Depois de "Preparar estrutura" da instituição: em dia.
-    await prepararEstrutura({ armazenamento, idDe: (k) => (k === 'nucleo' ? ID(1) : ID(2)) }, { tabelas: [] });
-    c = await conferirInstituicao(op, armazenamento, inst as never, {
-      perfis: [],
-      permissoes: [],
-    });
+    // Banco criado, mas sem a configuração inicial (perfis e permissões).
+    c = await conferirInstituicao(op, banco, inst, ESTRUTURA_DOS_MODULOS);
+    expect(c.estrutura).toBe('desatualizada');
+    expect((await lerTabela(banco, Unidades)).todos()).toHaveLength(0);
+
+    // Depois de aplicar a atualização: em dia.
+    await prepararEstrutura(banco, ESTRUTURA_DOS_MODULOS);
+    c = await conferirInstituicao(op, banco, inst, ESTRUTURA_DOS_MODULOS);
     expect(c.estrutura).toBe('em_dia');
 
-    // Planilha que a conta de serviço não alcança.
-    c = await conferirInstituicao(op, armazenamento, { ...inst, planilhas: { nucleo: ID(9), auditoria: ID(2) } } as never, { perfis: [], permissoes: [] });
-    expect([em(c, 'nucleo')?.ok, c.estrutura]).toEqual([false, 'sem_acesso']);
-
     // Só a Administração da rede confere.
-    await expect(conferirInstituicao(await autorizadorDaRede(rede, 'x@y.org', []), armazenamento, inst as never, {})).rejects.toBeInstanceOf(ErroPermissao);
+    await expect(conferirInstituicao(await autorizadorDaRede(rede, 'x@y.org', []), banco, inst, {})).rejects.toBeInstanceOf(ErroPermissao);
   });
 });
 
-describe('preparar estrutura pela rede', () => {
-  it('cria abas e configuração inicial com as unidades do cadastro, pula apps sem planilha, repete sem mudar nada e audita nos dois lados', async () => {
+async function salvarEBuscar() {
+  const op = await operadora();
+  await salvarInstituicao(rede, op, franca());
+  return (await instituicoesCadastradas(rede))[0];
+}
+
+describe('aplicar a atualização pela rede', () => {
+  it('grava a configuração inicial com as unidades do cadastro, repete sem mudar nada e audita nos dois lados', async () => {
     const op = await operadora();
     const id = await salvarInstituicao(rede, op, franca());
     const inst = (await instituicoesCadastradas(rede))[0];
-    const armazenamento = new ArmazenamentoMemoria([ID(1), ID(2)]);
-    const pInst: Planilhas = {
-      armazenamento,
-      idDe: (k) => (k === 'nucleo' ? ID(1) : ID(2)),
-    };
+    const banco = await bancoDaInstituicaoDeTeste();
 
-    const r = await prepararEstruturaDaInstituicao(rede, op, armazenamento, inst, ESTRUTURA_DOS_MODULOS, id);
-    expect(r.abasCriadas.length).toBeGreaterThan(0);
-    expect(r.planilhasPuladas).toContain('Orçamento');
-    expect((await lerTabela(pInst, Unidades)).ativos().map((u) => u.nome)).toEqual(['Apae Franca (Sede)']);
-    expect(
-      (
-        await conferirInstituicao(op, armazenamento, inst, {
-          ...ESTRUTURA_DOS_MODULOS,
-          tabelas: [],
-        })
-      ).estrutura,
-    ).toBe('em_dia');
+    const r = await prepararEstruturaDaInstituicao(rede, op, banco, inst, ESTRUTURA_DOS_MODULOS, id);
+    expect(r.registrosIniciais).toBeGreaterThan(0);
+    expect((await lerTabela(banco, Unidades)).ativos().map((u) => u.nome)).toEqual(['Apae Franca (Sede)']);
+    expect((await conferirInstituicao(op, banco, inst, ESTRUTURA_DOS_MODULOS)).estrutura).toBe('em_dia');
 
-    // Rodar de novo não cria nem altera nada.
-    const de_novo = await prepararEstruturaDaInstituicao(rede, op, armazenamento, inst, ESTRUTURA_DOS_MODULOS, id);
-    expect([de_novo.abasCriadas.length, de_novo.registrosIniciais]).toEqual([0, 0]);
+    // Rodar de novo não grava nem altera nada.
+    const deNovo = await prepararEstruturaDaInstituicao(rede, op, banco, inst, ESTRUTURA_DOS_MODULOS, id);
+    expect(deNovo.registrosIniciais).toBe(0);
 
     // Auditoria na rede (com o registro da instituição) e na instituição, sem valores.
     const naRede = (await lerTabela(rede, RegistrosAuditoria)).todos().filter((a) => a.acao === 'estrutura');
     expect(naRede.map((a) => a.registro_id)).toEqual([id, id]);
-    const naInstituicao = (await lerTabela(pInst, RegistrosAuditoria)).todos().filter((a) => a.acao === 'estrutura');
+    const naInstituicao = (await lerTabela(banco, RegistrosAuditoria)).todos().filter((a) => a.acao === 'estrutura');
     expect(naInstituicao).toHaveLength(2);
     expect(naInstituicao.some((a) => (a.detalhes ?? '').includes('Apae Franca'))).toBe(false);
   });
 
-  it('só a Administração da rede prepara; planilha sem acesso é explicada', async () => {
+  it('só a Administração da rede aplica a atualização', async () => {
     const op = await operadora();
     await salvarInstituicao(rede, op, franca());
     const inst = (await instituicoesCadastradas(rede))[0];
     const estranho = await autorizadorDaRede(rede, 'x@y.org', []);
-    await expect(prepararEstruturaDaInstituicao(rede, estranho, new ArmazenamentoMemoria([ID(1), ID(2)]), inst, {})).rejects.toBeInstanceOf(ErroPermissao);
-    await expect(prepararEstruturaDaInstituicao(rede, op, new ArmazenamentoMemoria([ID(2)]), inst, {})).rejects.toThrow(
-      /Apae Franca: não foi possível preparar/,
-    );
+    await expect(prepararEstruturaDaInstituicao(rede, estranho, await bancoDaInstituicaoDeTeste(), inst, {})).rejects.toBeInstanceOf(ErroPermissao);
   });
 });

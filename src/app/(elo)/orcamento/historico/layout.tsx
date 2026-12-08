@@ -30,7 +30,7 @@ export default async function LayoutHistorico({ children }: { children: React.Re
       return (
         <ConfiguracaoInvalida
           titulo="Falta preparar as abas do Histórico"
-          mensagem={`${erro.message} A administração faz isso em Preparar estrutura (na área da rede ou em Administração › Estrutura das planilhas).`}
+          mensagem={`${erro.message} A administração faz isso em Aplicar atualização (na área da rede ou em Administração › Atualização do Elo).`}
         />
       );
     }

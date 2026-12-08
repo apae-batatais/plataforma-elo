@@ -31,5 +31,5 @@ export interface Armazenamento {
 /** Erro de armazenamento com mensagem em português para a Diretoria. */
 export class ErroArmazenamento extends Error {}
 
-/** A aba procurada ainda não existe (planilha nova): é preciso rodar "Preparar estrutura". */
+/** A aba procurada ainda não existe (planilha nova): é preciso aplicar a atualização. */
 export class ErroEstruturaAusente extends ErroArmazenamento {}

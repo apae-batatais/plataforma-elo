@@ -16,11 +16,9 @@ type Acao = (estado: Estado, f: FormData) => Promise<Estado>;
 
 export function FormularioInstituicao({
   acao,
-  planilhas,
   instituicao,
 }: {
   acao: Acao;
-  planilhas: { chave: string; nome: string; obrigatoria: boolean }[];
   instituicao?: LinhaInstituicao;
 }) {
   const [estado, enviar] = useActionState(acao, {});
@@ -69,7 +67,7 @@ export function FormularioInstituicao({
         </div>
         <Campo
           rotulo="Administradores iniciais"
-          dica="E-mails do domínio da instituição, um por linha. Entram mesmo com as planilhas em branco, para rodar Preparar estrutura."
+          dica="E-mails do domínio da instituição, um por linha. Entram mesmo antes da configuração inicial, para aplicar a atualização."
         >
           <textarea
             name="administradoresIniciais"
@@ -104,50 +102,36 @@ export function FormularioInstituicao({
         <legend className="font-semibold">Pasta no Drive da instituição</legend>
         <p className="text-sm text-texto-suave">
           A instituição cria um Drive compartilhado, inclui a conta de serviço do Elo como <strong>Gerente de conteúdo</strong> e envia o link da pasta. Cole-o
-          aqui: ao salvar, o Elo confere a pasta e cria sozinho as planilhas, a pasta de anexos e as abas.
+          aqui: ao salvar, o Elo confere a pasta e cria sozinho a pasta de anexos (fotos e vídeos). Os dados da instituição ficam no banco, não no Drive.
         </p>
         <input type="hidden" name="pasta_anterior" value={i?.pasta ?? ''} />
-        <Campo rotulo="Link da pasta" obrigatorio={!i || !!i.pasta || !i.planilhas.nucleo} dica="Pode colar o link copiado do Drive ou só o ID da pasta.">
+        <Campo rotulo="Link da pasta" obrigatorio dica="Pode colar o link copiado do Drive ou só o ID da pasta.">
           <input
             name="pasta"
-            required={!i || !!i.pasta || !i.planilhas.nucleo}
+            required
             defaultValue={v('pasta', i?.pasta)}
             placeholder="https://drive.google.com/drive/folders/…"
             className={`${estiloEntrada} font-mono text-xs`}
           />
         </Campo>
         {i && (
-          <ul className="space-y-1.5 text-sm" aria-label="Planilhas do Elo nesta instituição">
-            {planilhas.map((p) => {
-              const id = i.planilhas[p.chave];
-              return (
-                <li key={p.chave} className="flex flex-wrap items-center gap-2">
-                  <span aria-hidden="true" className={id ? 'text-sucesso' : 'text-texto-suave'}>
-                    {id ? '✓' : '○'}
-                  </span>
-                  <span>
-                    {p.nome}: {id ? 'criada' : 'será criada ao preparar a estrutura'}
-                  </span>
-                  {id && (
-                    <a
-                      href={ENDERECO_DO_ARQUIVO(id, p.chave === 'anexos' ? 'pasta' : 'planilha')}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-destaque hover:underline"
-                    >
-                      Abrir
-                    </a>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+          <p className="flex flex-wrap items-center gap-2 text-sm">
+            <span aria-hidden="true" className={i.planilhas.anexos ? 'text-sucesso' : 'text-texto-suave'}>
+              {i.planilhas.anexos ? '✓' : '○'}
+            </span>
+            <span>Pasta de anexos: {i.planilhas.anexos ? 'criada' : 'será criada ao aplicar a atualização'}</span>
+            {i.planilhas.anexos && (
+              <a href={ENDERECO_DO_ARQUIVO(i.planilhas.anexos, 'pasta')} target="_blank" rel="noreferrer" className="text-destaque hover:underline">
+                Abrir
+              </a>
+            )}
+          </p>
         )}
       </fieldset>
 
       <Campo
         rotulo="Unidades iniciais"
-        dica="Uma por linha, no formato codigo=Nome (ex.: sede=Sede). Usadas só quando a aba de unidades está vazia."
+        dica="Uma por linha, no formato codigo=Nome (ex.: sede=Sede). Usadas só na configuração inicial, quando a instituição ainda não tem unidades."
       >
         <textarea
           name="unidades"

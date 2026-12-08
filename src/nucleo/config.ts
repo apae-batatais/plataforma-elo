@@ -54,7 +54,7 @@ export interface Instituicao {
   administradoresIniciais: string[];
   /** E-mail institucional de envio ("não-responda@"), do domínio da instituição (ADR-027). Sem ele, o Elo não envia e-mail. */
   remetenteEmail?: string;
-  /** Unidades gravadas por "Preparar estrutura" quando a aba está vazia. */
+  /** Unidades gravadas por "Aplicar atualização" quando a aba está vazia. */
   unidades: readonly { codigo: string; nome: string }[];
   /** Projeto do banco da instituição no Neon (ADR-042); ausente enquanto o banco não foi criado. */
   bancoProjeto?: string;
