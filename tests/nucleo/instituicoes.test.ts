@@ -4,7 +4,7 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import { inserir, lerTabela } from '@/nucleo/armazenamento/tabela';
-import { acharInstituicao, lerConfigGeral, lerConfig, ErroConfiguracao, type ConfigGeral } from '@/nucleo/config';
+import { acharInstituicao, lerConfigGeral, type ConfigGeral } from '@/nucleo/config';
 import { Unidades, Usuarios } from '@/nucleo/estrutura/tabelas';
 import { assinarSessao, lerSessao, sessaoValeNa } from '@/nucleo/sessao/token';
 
@@ -15,52 +15,13 @@ const CREDENCIAIS = {
   GOOGLE_CLIENT_ID: '123-abc.apps.googleusercontent.com',
   SESSAO_SEGREDO: 'x'.repeat(40),
 };
-const plan = (n: number) => ({ nucleo: `1Nucleo${n}xxxxxx`, auditoria: `1Auditoria${n}xxxx` });
-const DUAS = JSON.stringify([
-  { codigo: 'batatais', nome: 'Apae Batatais', dominio: 'inst-a-exemplo.org.br', enderecos: ['elo.inst-a-exemplo.org.br'], planilhas: plan(1) },
-  { codigo: 'franca', nome: 'Apae Franca', nomeCompleto: 'Apae de Franca', dominio: 'inst-b-exemplo.org.br', enderecos: ['https://Elo.inst-b-exemplo.org.br/'], planilhas: plan(2), administradoresIniciais: ['TI@inst-b-exemplo.org.br'] },
-]);
-
-describe('configuração das instituições', () => {
-  it('uma instituição só, com as variáveis de antes; nada da Apae Batatais fixo no código', () => {
-    const c = lerConfigGeral({ ...CREDENCIAIS, PLANILHAS: JSON.stringify(plan(1)), DOMINIO: 'apaeexemplo.org.br', INSTITUICAO_NOME: 'Apae Exemplo' });
-    expect(c.instituicoes).toHaveLength(1);
-    expect(c.instituicoes[0]).toMatchObject({ nome: 'Apae Exemplo', dominio: 'apaeexemplo.org.br', unidades: [{ codigo: 'sede', nome: 'Sede' }] });
-    // Sem nome, usa o domínio; sem DOMINIO, explica o que falta.
-    expect(lerConfigGeral({ ...CREDENCIAIS, PLANILHAS: JSON.stringify(plan(1)), DOMINIO: 'x.org.br' }).instituicoes[0].nome).toBe('x.org.br');
-    expect(() => lerConfigGeral({ ...CREDENCIAIS, PLANILHAS: JSON.stringify(plan(1)) })).toThrow(/DOMINIO/);
-  });
-
-  it('várias instituições pela variável INSTITUICOES; endereços normalizados', () => {
-    const c = lerConfigGeral({ ...CREDENCIAIS, INSTITUICOES: DUAS });
-    expect(c.instituicoes.map((i) => i.codigo)).toEqual(['batatais', 'franca']);
-    expect(c.instituicoes[1]).toMatchObject({ enderecos: ['elo.inst-b-exemplo.org.br'], administradoresIniciais: ['ti@inst-b-exemplo.org.br'], nomeCompleto: 'Apae de Franca' });
-    // O atalho lerConfig devolve a visão da primeira, no formato usado pelas telas.
-    expect(lerConfig({ ...CREDENCIAIS, INSTITUICOES: DUAS })).toMatchObject({ modo: 'producao', dominio: 'inst-a-exemplo.org.br' });
-  });
-
-  it('recusa código repetido, endereço em duas instituições e instituição sem endereço', () => {
-    const base = JSON.parse(DUAS);
-    const comErro = (lista: unknown) => () => lerConfigGeral({ ...CREDENCIAIS, INSTITUICOES: JSON.stringify(lista) });
-    expect(comErro([base[0], { ...base[1], codigo: 'batatais' }])).toThrow(/mais de uma vez/);
-    expect(comErro([base[0], { ...base[1], enderecos: ['elo.inst-a-exemplo.org.br'] }])).toThrow(/mais de uma instituição/);
-    expect(comErro([base[0], { ...base[1], enderecos: [] }])).toThrow(/endereço de acesso/);
-    expect(comErro('nada')).toThrow(ErroConfiguracao);
-  });
-});
-
 describe('configuração da Operadora (REDE)', () => {
   const REDE = JSON.stringify({ planilha: '1RedeXXXXXXXXXXXXXXXX', dominio: 'Operadora.org', enderecos: ['https://rede.operadora.org/'], administradores: ['Ana@operadora.org'] });
 
-  it('lê a rede; sem DOMINIO nem INSTITUICOES, as instituições vêm só da planilha da rede', () => {
+  it('lê a rede; as instituições vêm só do cadastro da rede', () => {
     const c = lerConfigGeral({ ...CREDENCIAIS, REDE });
     expect(c.modo === 'producao' && c.rede).toEqual({ planilha: '1RedeXXXXXXXXXXXXXXXX', dominio: 'operadora.org', enderecos: ['rede.operadora.org'], administradores: ['ana@operadora.org'] });
     expect(c.instituicoes).toEqual([]);
-  });
-
-  it('com a rede e as variáveis antigas, as antigas ficam de reserva enquanto a rede está vazia', () => {
-    const c = lerConfigGeral({ ...CREDENCIAIS, REDE, DOMINIO: 'apaeexemplo.org.br', PLANILHAS: JSON.stringify(plan(1)) });
-    expect(c.instituicoes.map((i) => i.dominio)).toEqual(['apaeexemplo.org.br']);
   });
 
   it('rede incompleta é explicada; a demonstração tem uma Operadora fictícia', () => {
@@ -70,7 +31,14 @@ describe('configuração da Operadora (REDE)', () => {
 });
 
 describe('descoberta da instituição pelo endereço', () => {
-  const duas = lerConfigGeral({ ...CREDENCIAIS, INSTITUICOES: DUAS });
+  const base = { situacao: 'ativa' as const, planilhas: {}, administradoresIniciais: [], unidades: [] };
+  const duas = {
+    modo: 'producao' as const,
+    instituicoes: [
+      { ...base, codigo: 'batatais', nome: 'A', nomeCompleto: 'A', dominio: 'inst-a-exemplo.org.br', enderecos: ['elo.inst-a-exemplo.org.br'] },
+      { ...base, codigo: 'franca', nome: 'B', nomeCompleto: 'B', dominio: 'inst-b-exemplo.org.br', enderecos: ['elo.inst-b-exemplo.org.br'] },
+    ],
+  };
 
   it('acha pelo endereço (sem diferenciar maiúsculas, com ou sem porta); endereço desconhecido não acha nada', () => {
     expect(acharInstituicao(duas, 'elo.inst-b-exemplo.org.br')?.codigo).toBe('franca');
@@ -80,8 +48,8 @@ describe('descoberta da instituição pelo endereço', () => {
   });
 
   it('com uma instituição só, qualquer endereço serve (como antes)', () => {
-    const uma = lerConfigGeral({ ...CREDENCIAIS, PLANILHAS: JSON.stringify(plan(1)), DOMINIO: 'apaeexemplo.org.br' });
-    expect(acharInstituicao(uma, 'plataforma-elo.netlify.app')?.dominio).toBe('apaeexemplo.org.br');
+    const uma = { modo: 'producao' as const, instituicoes: [duas.instituicoes[0]] };
+    expect(acharInstituicao(uma, 'plataforma-elo.netlify.app')?.dominio).toBe('inst-a-exemplo.org.br');
   });
 
   it('demonstração: duas instituições fictícias; vale a escolha da pessoa', () => {

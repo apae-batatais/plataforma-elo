@@ -54,11 +54,10 @@ A Diretoria não instala nada no computador (ADR-010).
 | --- | --- |
 | `GOOGLE_CONTA_SERVICO` | conteúdo do JSON da conta de serviço |
 | `GOOGLE_CLIENT_ID` | ID do cliente OAuth |
-| `PLANILHAS` | `{"nucleo":"<id>","auditoria":"<id>","orcamento_folha":"<id>"}` |
+| `REDE` | cadastro da Operadora (ver `docs/especificacao-rede.md`) |
+| `BANCO_REDE_URL` | conexão do banco da Operadora |
 | `SESSAO_SEGREDO` | texto aleatório com 40+ caracteres |
-| `ADMINISTRADORES_INICIAIS` | e-mails que configuram a plataforma |
 
-Depois: entrar como administrador inicial → **Estrutura das planilhas →
-Preparar estrutura** → cadastrar usuários e atribuições.
+Depois: cadastrar as instituições na área da rede (domínio, endereços e administradores iniciais ficam no cadastro, no banco).
 
 Sem essas variáveis, a plataforma roda em **demonstração** (dados fictícios).
