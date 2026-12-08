@@ -18,7 +18,7 @@ import { aplicarMigracoes, migracoesDaRede, migracoesPendentes } from '@/nucleo/
 import { criarBancoPglite } from '@/nucleo/banco/pglite';
 import { criarBancoNeon } from '@/nucleo/banco/neon';
 import { ErroConfiguracao, INSTITUICOES_DEMONSTRACAO, type ConfigGeral, type Instituicao, type Rede } from '@/nucleo/config';
-import { instituicoesCadastradas, instituicoesEmVigor, TABELAS_DA_REDE } from '@/nucleo/rede/rede';
+import { instituicoesCadastradas, TABELAS_DA_REDE } from '@/nucleo/rede/rede';
 import { Instituicoes } from '@/nucleo/rede/tabelas';
 
 export interface AplicacaoDaRede {
@@ -101,18 +101,18 @@ async function montarRede(geral: ConfigGeral): Promise<AplicacaoDaRede | null> {
 
 let lista: { em: number; valor: Promise<Instituicao[]> } | undefined;
 
-/** As instituições do Elo: as da rede ou, enquanto ela está vazia, as das variáveis. */
+/** As instituições do Elo: as cadastradas na rede (banco da Operadora). */
 export function instituicoesDoElo(geral: ConfigGeral): Promise<Instituicao[]> {
   if (lista && Date.now() - lista.em < 60_000) return lista.valor;
   const valor = (async () => {
     const r = await aplicacaoDaRede(geral);
-    if (!r) return geral.instituicoes;
+    if (!r) return [];
     const daRede = await instituicoesCadastradas(r.planilhas);
     if (geral.modo === 'demonstracao') {
       // Instituições fictícias cadastradas na demonstração ganham um banco em memória como as outras.
       return daRede.map((i) => ({ ...i, planilhas: {} }));
     }
-    return instituicoesEmVigor(daRede, geral.instituicoes);
+    return daRede;
   })();
   lista = { em: Date.now(), valor };
   valor.catch(() => (lista = undefined));

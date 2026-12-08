@@ -85,16 +85,9 @@ leva "Apae"):
 Valem só para a demonstração e as prévias; as instituições reais não mudam.
 
 ## Configuração na hospedagem (R1)
-Até a R2, as instituições ficam nas variáveis da Netlify (contas da Operadora):
-
-- **Uma instituição** (como hoje): `DOMINIO` (obrigatório), `PLANILHAS`,
-  `ADMINISTRADORES_INICIAIS`, `INSTITUICAO_NOME` e `INSTITUICAO_RAZAO_SOCIAL`.
-  Atende qualquer endereço.
-- **Várias**: `INSTITUICOES`, uma lista em JSON. Cada item: `codigo`, `nome`,
-  `nomeCompleto`, `dominio`, `enderecos` (ex.: `["elo.apaefranca.org.br"]`),
-  `planilhas` (`nucleo`, `auditoria` e as dos módulos), `administradoresIniciais`,
-  `unidades` (opcional) e `situacao` (`ativa`, `preparacao` ou `suspensa`).
-  Endereço que não está na lista mostra "Endereço não cadastrado".
+As instituições ficam só no cadastro da rede, no banco da Operadora. As variáveis `DOMINIO`, `PLANILHAS`,
+`ADMINISTRADORES_INICIAIS`, `INSTITUICOES`, `INSTITUICAO_NOME` e `INSTITUICAO_RAZAO_SOCIAL` foram retiradas do código
+(entrega 12 da migração para o banco): se ainda existirem na Netlify, são ignoradas e podem ser apagadas.
 
 As credenciais (`GOOGLE_CONTA_SERVICO`, `GOOGLE_CLIENT_ID`, `SESSAO_SEGREDO`)
 são da Operadora e valem para todas. Na R2, a lista sai das variáveis e passa
@@ -113,8 +106,7 @@ com a conta de serviço e cadastra na Netlify a variável `REDE`:
 - `administradores`: entram sempre, para a rede nunca ficar sem quem a administre;
   outros são incluídos na tela Administradores.
 - As abas da planilha da rede (Instituicoes, Administradores, Registros) são criadas sozinhas no primeiro acesso.
-- Enquanto a rede não tem instituições, valem as das variáveis da R1 (`DOMINIO`/`PLANILHAS` ou `INSTITUICOES`).
-  Depois de cadastrar e ativar as instituições na rede, essas variáveis podem sair.
+- As instituições vêm só do cadastro da rede (as variáveis da R1 não são mais lidas).
 - Instituição "em preparação" ou "suspensa": ninguém entra pelo endereço dela; a página explica.
 
 ## Organização no Google Drive
