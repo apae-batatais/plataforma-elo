@@ -1,8 +1,9 @@
 # Aprovação da Diretoria (docs/metodologia.md, ADR-019).
 #
-# - "Approve" da Diretoria num PR: confere o tipo do PR (etiqueta "PR: especificação" ou
-#   "PR: entrega", conferida com a referência à issue), faz o merge, move o cartão e, se for
-#   especificação ou entrega, chama a Fila de construção (que chama o Desenvolvedor quando há vaga). Depois do merge de uma entrega, chama o Verificar na main. Tipo que não combina: não faz o merge e explica no PR.
+# - "Approve" da Diretoria num PR: lê o tipo do PR na linha "Especifica #n" ou "Entrega #n" (fonte
+#   única, #316), faz o merge, move o cartão e, se for especificação ou entrega, chama a Fila de
+#   construção (que chama o Desenvolvedor quando há vaga). Depois do merge de uma entrega, chama o
+#   Verificar na main. PR que se diz especificação e entrega ao mesmo tempo: não faz o merge e explica no PR.
 # - Depois de cada merge, chama "Atualizar PR" para conferir os outros PRs abertos. Se o merge
 #   falhar (problema técnico), não chama a Diretoria: com conflito, chama a atualização do PR;
 #   com outro motivo, marca "falha de agente". O DevOps conclui o merge da aprovação já dada.

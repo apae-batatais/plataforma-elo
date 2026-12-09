@@ -41,7 +41,7 @@ jobs:
     # manutenção) ou PR de fork não muda vaga nenhuma e pularia sem chamar ninguém, então nem roda.
     if: >-
       github.event_name != 'pull_request' ||
-      (contains(github.event.pull_request.labels.*.name, 'PR: entrega') &&
+      ((contains(github.event.pull_request.body, 'Entrega #') || contains(github.event.pull_request.labels.*.name, 'PR: entrega')) &&
         github.event.pull_request.head.repo.full_name == github.repository)
     steps:
       - uses: actions/checkout@v5

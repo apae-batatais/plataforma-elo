@@ -110,13 +110,14 @@ repositório: habilidades da conta da Diretoria no Claude não vão junto.
   e não há sub-issues, o PR de entrega traz "(k de m)" no título (por exemplo, "(1 de 3)"). Ao
   entrar uma entrega que não é a última, a proposta volta para "Pronta para construir" e a fila
   chama a próxima; só a última entrega aprova e fecha a proposta.
-- **Tipo do PR pela etiqueta**, que a Diretoria vê na lista de PRs:
-  - especificação: etiqueta `PR: especificação` e o texto começando com a linha `Especifica #12`;
-  - construção: etiqueta `PR: entrega` e o texto começando com a linha `Entrega #12`;
-  - manutenção da esteira ou da documentação: sem etiqueta de tipo e sem referência.
+- **Tipo do PR pela referência à issue** (fonte única, #316):
+  - especificação: o texto começa uma linha com `Especifica #12`;
+  - construção: o texto começa uma linha com `Entrega #12`;
+  - manutenção da esteira ou da documentação: sem referência.
 
-  A automação decide pela etiqueta. A conferência "Tipo do PR" fica vermelha quando a etiqueta e a
-  referência não combinam, e a aprovação não faz o merge nesse caso (explica no PR o que corrigir).
+  O Fluxo põe sozinho a etiqueta `PR: especificação` ou `PR: entrega` a partir dessa linha, só para a
+  Diretoria ver na lista de PRs. PR que se diz especificação e entrega ao mesmo tempo não é mesclado
+  (a aprovação explica no PR o que corrigir).
 - **Etiquetas de app**: `app: orçamento`, `app: requisições`, `app: avaliação`,
   `app: comunicação`, `app: rede`, `app: plataforma`, `app: novo`. O Product Owner põe a do app.
 - **Pendências da Diretoria** fora do código (por exemplo, definir o DPO) são issues com a

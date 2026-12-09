@@ -80,35 +80,38 @@ export function comentarioDeAgente(corpo = '') {
 }
 
 /**
- * Tipo do PR pela etiqueta, conferido com a referência à issue.
- * - "PR: especificação" + linha "Especifica #n" → especificação;
- * - "PR: entrega" + linha "Entrega #n" → entrega;
- * - sem etiqueta e sem referência → PR de manutenção (não move proposta);
- * - qualquer outra combinação → erro, com a explicação para quem abriu o PR.
+ * Tipo do PR pela referência à issue, a fonte única (#316):
+ * - linha "Especifica #n" → especificação;
+ * - linha "Entrega #n" → entrega;
+ * - sem referência → PR de manutenção (não move proposta);
+ * - as duas ao mesmo tempo → erro, com a explicação para quem abriu o PR.
+ * A etiqueta ("PR: especificação" / "PR: entrega") é posta pelo Fluxo a partir daqui e serve só
+ * para a Diretoria ver na lista de PRs; `etiquetas` é aceito por compatibilidade e ignorado.
  * @param {{ etiquetas?: (string | { name: string })[], texto?: string }} pr
  * @returns {{ tipo: 'especificacao' | 'entrega' | null, issues: number[], erro: string | null }}
  */
-export function tipoDoPR({ etiquetas = [], texto = '' }) {
-  const nomes = etiquetas.map((e) => (typeof e === 'string' ? e : e.name));
-  const ehEspecificacao = nomes.includes(ETIQUETA_ESPECIFICACAO);
-  const ehEntrega = nomes.includes(ETIQUETA_ENTREGA);
+export function tipoDoPR({ texto = '' }) {
   const ref = referencias(texto);
-  const falha = (/** @type {string} */ erro) => ({ tipo: null, issues: [], erro });
-
-  if (ehEspecificacao && ehEntrega) return falha(`O PR tem as duas etiquetas ("${ETIQUETA_ESPECIFICACAO}" e "${ETIQUETA_ENTREGA}"); deixe só uma.`);
   if (ref.especifica.length && ref.entrega.length)
-    return falha('O PR se diz especificação e entrega ao mesmo tempo; abra um PR para cada.');
-  if (ehEspecificacao) {
-    if (!ref.especifica.length) return falha(`Com a etiqueta "${ETIQUETA_ESPECIFICACAO}", o texto do PR precisa começar uma linha com "Especifica #n".`);
-    return { tipo: 'especificacao', issues: ref.especifica, erro: null };
-  }
-  if (ehEntrega) {
-    if (!ref.entrega.length) return falha(`Com a etiqueta "${ETIQUETA_ENTREGA}", o texto do PR precisa começar uma linha com "Entrega #n".`);
-    return { tipo: 'entrega', issues: ref.entrega, erro: null };
-  }
-  if (ref.especifica.length) return falha(`O PR cita "Especifica #${ref.especifica[0]}", mas falta a etiqueta "${ETIQUETA_ESPECIFICACAO}".`);
-  if (ref.entrega.length) return falha(`O PR cita "Entrega #${ref.entrega[0]}", mas falta a etiqueta "${ETIQUETA_ENTREGA}".`);
+    return { tipo: null, issues: [], erro: 'O PR se diz especificação e entrega ao mesmo tempo; abra um PR para cada.' };
+  if (ref.especifica.length) return { tipo: 'especificacao', issues: ref.especifica, erro: null };
+  if (ref.entrega.length) return { tipo: 'entrega', issues: ref.entrega, erro: null };
   return { tipo: null, issues: [], erro: null };
+}
+
+/**
+ * Etiquetas de tipo a pôr e a tirar num PR, derivadas da referência (#316).
+ * @param {{ etiquetas?: (string | { name: string })[], texto?: string }} pr
+ * @returns {{ adicionar: string | null, remover: string[] }}
+ */
+export function etiquetasDoTipo({ etiquetas = [], texto = '' }) {
+  const nomes = etiquetas.map((e) => (typeof e === 'string' ? e : e.name));
+  const { tipo } = tipoDoPR({ texto });
+  const certa = tipo === 'especificacao' ? ETIQUETA_ESPECIFICACAO : tipo === 'entrega' ? ETIQUETA_ENTREGA : null;
+  return {
+    adicionar: certa && !nomes.includes(certa) ? certa : null,
+    remover: [ETIQUETA_ESPECIFICACAO, ETIQUETA_ENTREGA].filter((e) => e !== certa && nomes.includes(e)),
+  };
 }
 
 /**
@@ -243,6 +246,19 @@ export async function executar({ github, context, core, tokenQuadro, numeroQuadr
   } else if (nome === 'pull_request') {
     const texto = `${p.pull_request.title}\n${p.pull_request.body ?? ''}`;
     const etiquetas = (p.pull_request.labels ?? []).map((l) => l.name);
+    if (p.pull_request.state === 'open') {
+      // A etiqueta de tipo segue a linha "Entrega #n" / "Especifica #n" (#316); feita com o
+      // GITHUB_TOKEN, não dispara o Fluxo de novo.
+      const t = etiquetasDoTipo({ etiquetas, texto });
+      for (const e of t.remover) {
+        try {
+          await github.rest.issues.removeLabel({ owner, repo, issue_number: p.pull_request.number, name: e });
+        } catch (erro) {
+          if (erro?.status !== 404) throw erro;
+        }
+      }
+      if (t.adicionar) await github.rest.issues.addLabels({ owner, repo, issue_number: p.pull_request.number, labels: [t.adicionar] });
+    }
     if (p.action === 'closed') {
       lista = mudancas({ tipo: p.pull_request.merged ? 'pr_merge' : 'pr_fechado', texto, etiquetas });
     } else if (p.pull_request.state === 'open') {

@@ -27,7 +27,6 @@ description: Hospedagem, publicação, automações do GitHub e integrações co
 | `fluxo.yml` | Etapa da proposta (etiqueta `etapa: …`) e cartão no quadro |
 | `claude-arquiteto.yml` | Claude Code especifica quando a proposta é aberta |
 | `aprovacao.yml` | "Approve" da Diretoria: confere o tipo do PR, merge, cartão e chamada do Desenvolvedor; "Request changes": ajuste |
-| `tipo-do-pr.yml` | Confere a etiqueta "PR: especificação" ou "PR: entrega" com a referência à issue |
 | `claude-desenvolvedor.yml` | Claude Code constrói a proposta com especificação aprovada |
 | `claude.yml` | Pedido livre com "@claude" num comentário |
 | `fila.yml` | Fila de construção (ADR-031): no máximo 3 entregas em construção, sem repetir app quando há alternativa, na ordem do quadro; pausa com a etiqueta `cota: pausa` |
