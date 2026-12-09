@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { chamarProximas, escolherProximas, LIMITE_EM_CONSTRUCAO, ocupaVaga } from '../../.github/scripts/fila.mjs';
+import { chamarProximas, escolherProximas, LIMITE_EM_CONSTRUCAO, ocupaVaga, prioridadeDe } from '../../.github/scripts/fila.mjs';
 
 const issue = (number: number, ...labels: string[]) => ({ number, state: 'open', labels: labels.map((name) => ({ name })) });
 const EM = 'etapa: em construção';
 const PRONTA = 'etapa: pronta para construir';
+const ALTA = 'prioridade: alta';
+const BAIXA = 'prioridade: baixa';
 
 describe('fila de construção', () => {
   it('ocupa vaga quem está em construção, exceto quem espera resposta da Diretoria', () => {
@@ -16,17 +18,25 @@ describe('fila de construção', () => {
     const mae = (number: number, ...labels: string[]) => ({ ...issue(number, ...labels), sub_issues_summary: { total: 5, completed: 1 } });
     expect(ocupaVaga(mae(1, EM))).toBe(false);
     const abertas = [mae(1, EM), mae(2, EM), issue(3, EM), mae(4, PRONTA), issue(5, PRONTA), issue(6, PRONTA)];
-    expect(escolherProximas({ abertas, ordem: [4, 5, 6] }).chamar).toEqual([5, 6]);
+    expect(escolherProximas({ abertas }).chamar).toEqual([5, 6]);
   });
 
   it('o limite é de 3 em construção (revisão de 20/11/2026)', () => {
     expect(LIMITE_EM_CONSTRUCAO).toBe(3);
   });
 
-  it('chama só até completar o limite, na ordem do quadro', () => {
-    const abertas = [issue(10, EM), issue(20, PRONTA), issue(30, PRONTA), issue(40, PRONTA)];
-    expect(escolherProximas({ abertas, ordem: [40, 20, 30], limite: 2 }).chamar).toEqual([40]);
-    expect(escolherProximas({ abertas, ordem: [40, 20, 30] }).chamar).toEqual([40, 20]);
+  it('chama só até completar o limite, na ordem da prioridade (#317)', () => {
+    const abertas = [issue(10, EM), issue(20, PRONTA), issue(30, PRONTA, BAIXA), issue(40, PRONTA, ALTA)];
+    expect(escolherProximas({ abertas, limite: 2 }).chamar).toEqual([40]);
+    expect(escolherProximas({ abertas }).chamar).toEqual([40, 20]);
+  });
+
+  it('prioridade: sem etiqueta conta como média; com duas, vale a mais alta', () => {
+    expect(prioridadeDe(issue(1, ALTA))).toBe(0);
+    expect(prioridadeDe(issue(1))).toBe(1);
+    expect(prioridadeDe(issue(1, 'prioridade: média'))).toBe(1);
+    expect(prioridadeDe(issue(1, BAIXA))).toBe(2);
+    expect(prioridadeDe(issue(1, BAIXA, ALTA))).toBe(0);
   });
 
   it('controle de conflitos: evita duas do mesmo app ao mesmo tempo, mas não deixa vaga parada', () => {
@@ -34,10 +44,10 @@ describe('fila de construção', () => {
     const COM = 'app: comunicação';
     // Orçamento já em construção: pula a 2ª do Orçamento e chama a de outro app, mesmo depois na ordem.
     let abertas = [issue(1, EM, ORC), issue(2, PRONTA, ORC), issue(3, PRONTA, COM)];
-    expect(escolherProximas({ abertas, ordem: [2, 3], limite: 2 }).chamar).toEqual([3]);
+    expect(escolherProximas({ abertas, limite: 2 }).chamar).toEqual([3]);
     // Duas prontas do mesmo app e nada em construção: chama só uma delas e a de outro app.
-    abertas = [issue(2, PRONTA, ORC), issue(4, PRONTA, ORC), issue(3, PRONTA, COM)];
-    expect(escolherProximas({ abertas, ordem: [2, 4, 3], limite: 2 }).chamar).toEqual([2, 3]);
+    abertas = [issue(2, PRONTA, ORC), issue(4, PRONTA, ORC, ALTA), issue(3, PRONTA, COM)];
+    expect(escolherProximas({ abertas, limite: 2 }).chamar).toEqual([4, 3]);
     // Sem alternativa de outro app: completa a vaga mesmo repetindo o app.
     abertas = [issue(1, EM, ORC), issue(2, PRONTA, ORC)];
     expect(escolherProximas({ abertas, limite: 2 }).chamar).toEqual([2]);
@@ -46,14 +56,14 @@ describe('fila de construção', () => {
     expect(escolherProximas({ abertas, limite: 2 }).chamar).toEqual([2]);
   });
 
-  it('sem ordem do quadro, vale a proposta mais antiga', () => {
+  it('mesma prioridade: vale a proposta mais antiga', () => {
     const abertas = [issue(30, PRONTA), issue(20, PRONTA)];
     expect(escolherProximas({ abertas }).chamar).toEqual([20, 30]);
   });
 
-  it('proposta fora do quadro vai para o fim da fila', () => {
-    const abertas = [issue(5, PRONTA), issue(9, PRONTA)];
-    expect(escolherProximas({ abertas, ordem: [9] }).chamar).toEqual([9, 5]);
+  it('prioridade baixa vai para o fim da fila, mesmo sendo mais antiga', () => {
+    const abertas = [issue(5, PRONTA, BAIXA), issue(9, PRONTA)];
+    expect(escolherProximas({ abertas }).chamar).toEqual([9, 5]);
   });
 
   it('não chama ninguém com 2 em construção, nem com a pausa por cota', () => {

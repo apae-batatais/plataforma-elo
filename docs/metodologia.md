@@ -60,8 +60,11 @@ etiqueta e o fluxo da Aprovação funcionam do mesmo jeito.
 
 ## Quadro (backlog)
 
-O backlog é o quadro "Elo" no GitHub Projects. Cada cartão é uma issue (proposta). A ordem dentro
-de cada coluna é a prioridade, decidida pela Diretoria.
+O backlog é o quadro "Elo" no GitHub Projects. Cada cartão é uma issue (proposta). O quadro serve
+para olhar: a ordem dos cartões não é lida pela automação. A prioridade, decidida pela Diretoria, é a
+etiqueta `prioridade: alta`, `prioridade: média` ou `prioridade: baixa` (sem etiqueta conta como
+média); a fila de construção chama nessa ordem e, no empate, a proposta mais antiga (#317). O Product
+Owner põe a etiqueta ao registrar a proposta; a Diretoria pode trocar a qualquer momento.
 
 | Coluna | Quando o cartão chega | Quem age |
 | --- | --- | --- |

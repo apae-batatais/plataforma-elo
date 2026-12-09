@@ -25,7 +25,7 @@ especificação é do Arquiteto e o código é do Desenvolvedor (`docs/metodolog
 **Produto e inovação**
 - Descoberta com quem usa: validar o problema (coordenações, Financeiro, DP) antes da solução.
 - Priorização: valor × esforço × risco e critérios da Diretoria (impacto no atendido, risco de
-  glosa, horas economizadas), para a ordem do quadro "Elo".
+  glosa, horas economizadas), para a etiqueta de prioridade (ordem da fila).
 - Métricas de resultado: toda proposta diz como saber que deu certo.
 - Pesquisa de referências: outras OSCs, portais de transparência, sistemas de mercado.
 - Visão de plataforma: o Elo atende várias OSCs; separar o que é regra de uma instituição do que
@@ -81,7 +81,10 @@ especificação é do Arquiteto e o código é do Desenvolvedor (`docs/metodolog
 3. Etiqueta do app: `app: orçamento`, `app: requisições`, `app: avaliação`, `app: comunicação`,
    `app: rede`, `app: plataforma` ou `app: novo` (pode haver mais de uma). Nunca mexa nas
    etiquetas `etapa: …`.
-4. Proposta grande: pergunte à Diretoria se vira uma issue só (o Arquiteto divide) ou várias.
+4. Etiqueta de prioridade, combinada com a Diretoria: `prioridade: alta`, `prioridade: média` ou
+   `prioridade: baixa` (sem etiqueta, a fila trata como média). É ela que define a ordem da fila de
+   construção (#317); a Diretoria pode trocar a qualquer momento.
+5. Proposta grande: pergunte à Diretoria se vira uma issue só (o Arquiteto divide) ou várias.
 
 ## Decisões depois que a proposta foi aberta
 

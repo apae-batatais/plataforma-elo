@@ -24,7 +24,8 @@ Depois da fase inicial, a tendência é estabilizar e trabalhar com prazos. A Di
    `main`, publicar, Fluxo, correções).
 3. **No máximo 2 entregas em construção.** Especificação aprovada entra na fila ("Pronta para
    construir"); entrega aprovada abre vaga. O workflow **Fila** (`fila.yml`, chamado pela
-   Aprovação) chama o Desenvolvedor das próximas, na ordem do quadro (sem quadro, a mais antiga).
+   Aprovação) chama o Desenvolvedor das próximas, na ordem das etiquetas de prioridade e, no empate,
+   a mais antiga (desde 09/12/2026, #317; antes era a ordem do quadro).
    Issue em construção com "pergunta aberta" não ocupa vaga.
 4. **Faixas de consumo.** Acima de 70% da cota: o DevOps avisa a Diretoria no raio-x. Acima de
    85%: o DevOps abre uma "pendência da Diretoria" com a etiqueta `cota: pausa`; enquanto ela
@@ -38,8 +39,9 @@ Depois da fase inicial, a tendência é estabilizar e trabalhar com prazos. A Di
 - Menos conflitos entre PRs e menos minutos gastos com atualizações.
 - Entregas esperam mais na fila em semanas de muitas aprovações; furar a fila é pedido da Diretoria
   ao DevOps (chamar o Desenvolvedor à mão).
-- A leitura da ordem do quadro não pôde ser testada contra o quadro real na criação (sem a chave do
-  quadro no ambiente do DevOps); se falhar, a Fila avisa no log e usa a proposta mais antiga.
+- Desde 09/12/2026 (#317) a Fila não lê mais a ordem do quadro: a prioridade é a etiqueta
+  `prioridade: …`. O espelho das etapas no quadro continua, então `QUADRO_TOKEN` e o aviso de
+  vencimento (`vencimentos.yml`) continuam necessários.
 - O saldo estimado pode diferir um pouco do oficial; as faixas têm folga para isso.
 
 ## Revisão de 20/11/2026
