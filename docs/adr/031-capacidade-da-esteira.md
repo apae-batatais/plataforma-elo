@@ -15,8 +15,9 @@ Depois da fase inicial, a tendência é estabilizar e trabalhar com prazos. A Di
 
 ## Decisão
 
-1. **Planejamento semanal**, alinhado com a publicação de sexta: o Scrum Master fecha com a
-   Diretoria o que entra na semana seguinte e em que ordem (a ordem é a do quadro "Elo").
+1. **Planejamento semanal**, alinhado com a publicação de sexta: uma linha do raio-x do DevOps de
+   sexta com o que entra na semana seguinte e em que ordem; a prioridade é decidida pela Diretoria.
+   (Até 09/12/2026 era fechado pelo Scrum Master, papel retirado da metodologia, issue #315.)
 2. **Capacidade = minutos do mês.** O DevOps estima o gasto pelas execuções registradas
    (`.github/scripts/consumo.mjs`; o número oficial está só na página de cobrança, que só a
    Diretoria vê) e mede o custo de cada entrega. Reserva fixa para o que roda sempre (verificar a
@@ -25,7 +26,7 @@ Depois da fase inicial, a tendência é estabilizar e trabalhar com prazos. A Di
    construir"); entrega aprovada abre vaga. O workflow **Fila** (`fila.yml`, chamado pela
    Aprovação) chama o Desenvolvedor das próximas, na ordem do quadro (sem quadro, a mais antiga).
    Issue em construção com "pergunta aberta" não ocupa vaga.
-4. **Faixas de consumo.** Acima de 70% da cota: o DevOps avisa o Scrum Master no raio-x. Acima de
+4. **Faixas de consumo.** Acima de 70% da cota: o DevOps avisa a Diretoria no raio-x. Acima de
    85%: o DevOps abre uma "pendência da Diretoria" com a etiqueta `cota: pausa`; enquanto ela
    estiver aberta, nenhuma entrega nova começa (as em construção terminam). Com o "pode seguir" da
    Diretoria, o DevOps fecha a pendência e chama a Fila.

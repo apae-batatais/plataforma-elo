@@ -27,7 +27,7 @@ export function minutosEstimados(execucoes, desde) {
 }
 
 /**
- * Faixa do mês: até 70% segue normal; acima de 70%, aviso ao Scrum Master; acima de 85%, pausa
+ * Faixa do mês: até 70% segue normal; acima de 70%, aviso à Diretoria no raio-x; acima de 85%, pausa
  * (nenhuma entrega nova começa sem o "pode seguir" da Diretoria).
  * @returns {'normal' | 'aviso' | 'pausa'}
  */

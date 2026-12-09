@@ -1,7 +1,7 @@
 // Cuidados com os agentes (Arquiteto, Desenvolvedor, ajustes e pedidos "@claude").
 //
 // Falha de agente é assunto técnico: quem resolve é o DevOps, nunca a Diretoria
-// (docs/metodologia.md, "Scrum Master e DevOps: quem resolve o quê").
+// (docs/metodologia.md, "DevOps: o que resolve e o que leva à Diretoria").
 // 1. Marca de falha: quando um agente falha, a issue ou o PR recebe a etiqueta "falha de agente",
 //    sem comentário (não chama a Diretoria). O DevOps acha a marca no raio-x, lê o registro e
 //    roda de novo ou corrige; ao resolver, tira a etiqueta.
