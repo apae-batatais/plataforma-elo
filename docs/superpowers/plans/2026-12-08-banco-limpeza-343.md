@@ -15,5 +15,5 @@ Retoma a parte 1 do plano anterior (`2026-12-08-banco-entrega-12.md`, superado):
 4. Retirada: apagar `ArmazenamentoMemoria`, `ArmazenamentoHibrido`, `garantirAbas` e `tabela.ts` do
    contrato de armazenamento, já que nada mais os usa.
 5. Nomes da época das planilhas (`planilha`→`esquema`, `aba`→`tabela`, `Planilhas`→`Dados`, pasta
-   `src/nucleo/dados/`) — só depois das partes 1 a 4; é a parte que a especificação já marca como
-   "provável fica para depois".
+   `src/nucleo/dados/`): **entra**, só depois das partes 1 a 4, conforme a seção "Nomes (parte 5)" de
+   `docs/especificacao-banco-de-dados.md` (lista os nomes no PR antes de trocar; um PR por pasta grande).
