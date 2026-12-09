@@ -37,11 +37,12 @@ jobs:
   chamar:
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    # Do PR só importa a abertura de uma entrega (é o que libera a vaga); outro PR (especificação,
+    # Do PR só importa a abertura de uma entrega (é o que libera a vaga): corpo começando com
+    # "Entrega #n" ou etiqueta já posta (#316); citar o texto no meio do corpo não conta. Outro PR (especificação,
     # manutenção) ou PR de fork não muda vaga nenhuma e pularia sem chamar ninguém, então nem roda.
     if: >-
       github.event_name != 'pull_request' ||
-      ((contains(github.event.pull_request.body, 'Entrega #') || contains(github.event.pull_request.labels.*.name, 'PR: entrega')) &&
+      ((startsWith(github.event.pull_request.body, 'Entrega #') || contains(github.event.pull_request.labels.*.name, 'PR: entrega')) &&
         github.event.pull_request.head.repo.full_name == github.repository)
     steps:
       - uses: actions/checkout@v5
