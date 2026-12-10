@@ -28,57 +28,43 @@ ou no próprio PR, a Aprovação não faz o merge, mesmo com "Approve".
 | Arquiteto de Soluções | Claude Code no GitHub, sozinho quando a issue é aberta | Lê a proposta, o código e os documentos; pergunta na issue o que não souber; escreve a especificação (e a ADR, se houver decisão de arquitetura); aponta melhorias | PR de especificação |
 | Desenvolvedor | Claude Code no GitHub, sozinho quando a especificação é aprovada | Constrói seguindo o `CLAUDE.md`, com testes, verificação e prévia | PR de entrega |
 | Automação | GitHub Actions | Move os cartões, faz o merge depois da aprovação e publica toda semana | — |
-| Scrum Master | Conversa "Scrum Master" no Claude | Acompanha o fluxo com a Diretoria, identifica impedimento (técnico ou de processo) e traz o que precisa de decisão; decide e comunica a ordem das especificações prontas para construir e da fila (ADR-031); toda semana planeja com a Diretoria o que entra, conforme o saldo de minutos; não mexe no repositório nem aciona a fila (isso é do DevOps); nunca pede aprovação de entrega construída | Raio-x, ordem da fila e plano da semana |
 | DevOps | Tarefa agendada do Claude Code, a cada 4h em horário comercial (dias úteis), apontada para o repositório | Cuida da esteira: acompanha falhas, resolve o que for técnico e já combinado, corrige e melhora as automações e os agentes, controla custos, chaves e segurança; não constrói funcionalidade | PRs de infraestrutura e raio-x da esteira |
 
-### Scrum Master e DevOps: quem resolve o quê
+### DevOps: o que resolve e o que leva à Diretoria
 
-Os dois cuidam da esteira, nunca do código dos apps, mas em momentos diferentes:
+O DevOps cuida da esteira, nunca do código dos apps. Já resolve o que for técnico e previsível:
+conflito de merge (mantendo os dois lados), falha de automação com causa conhecida, aprovação da
+Diretoria já registrada no GitHub que não resultou em merge (pode mesclar direto, avisando a decisão
+e o custo se estiver errada). Quando não é só técnico (prioridade, escopo, custo ou qualquer dúvida
+real sobre o que fazer), não decide: comenta na issue ou no PR com a pergunta (numerada, com opções)
+e põe a etiqueta `pergunta aberta` ou `pendência da Diretoria`, o que já avisa a Diretoria por
+e-mail do GitHub. Na conversa DevOps, a Diretoria pede o raio-x, entende um impedimento e decide
+prioridade quando vários itens competem pela atenção.
 
-- **DevOps resolve.** Roda sozinho, de 4 em 4 horas, e já tenta resolver o que for técnico e
-  previsível: conflito de merge (mantendo os dois lados), falha de automação com causa conhecida,
-  aprovação da Diretoria já registrada no GitHub que não resultou em merge (pode mesclar direto,
-  avisando a decisão e o custo se estiver errada). Quando não é só técnico — prioridade, escopo,
-  custo, ou qualquer dúvida real sobre o que fazer — não decide: comenta na issue ou no PR com a
-  pergunta (numerada, com opções) e põe a etiqueta `pergunta aberta` ou `pendência da Diretoria`.
-  Isso já avisa a Diretoria por e-mail do GitHub, sem precisar da conversa Scrum Master no meio.
-- **Scrum Master acompanha.** Não resolve nada no repositório. Serve para a Diretoria conversar
-  sobre o andamento, pedir um raio-x, entender um impedimento que apareceu, e decidir prioridade
-  quando vários itens competem pela atenção. Quando a Diretoria trouxer aqui algo técnico, o
-  encaminhamento é para o DevOps (comentário na issue/PR), nunca uma correção direta nesta
-  conversa.
-
-### Quem pede aprovação da Diretoria, em cada conversa
-
-Cada conversa só traz à Diretoria a aprovação que é sua (20/11/2026):
-
-- **Product Owner** só pede aprovação da especificação de uma proposta que ela mesma registrou
-  como issue — nunca de entrega construída.
-- **Scrum Master** nunca pede aprovação de entrega construída, nem aciona a fila. Só decide e
-  comunica a ordem das especificações prontas para construir e o que entra na fila (ADR-031).
-- **DevOps** é quem pede aprovação das entregas prontas para publicar (PR de entrega), depois que a
-  fila constrói.
-
-Se uma entrega construída aparecer em qualquer outra conversa, a Diretoria responde lá mesmo
-("aprovado") — a etiqueta e o fluxo da Aprovação funcionam do mesmo jeito —, mas o combinado é que
-isso não deveria acontecer fora da conversa DevOps.
+Aprovações: o Product Owner só pede aprovação da especificação de uma proposta que ele mesmo
+registrou; o DevOps pede aprovação das entregas prontas e dos próprios PRs de manutenção. Se uma
+entrega construída aparecer em outra conversa, a Diretoria responde lá mesmo ("aprovado"); a
+etiqueta e o fluxo da Aprovação funcionam do mesmo jeito.
 
 ### Capacidade: plano da semana e fila de construção (ADR-031)
 
-- **Plano semanal**, junto com a publicação de sexta: o Scrum Master fecha com a Diretoria o que
-  entra na semana seguinte e em que ordem (a ordem dos cartões no quadro "Elo").
+- **Plano semanal**, junto com a publicação de sexta: uma linha do raio-x do DevOps de sexta com o
+  que entra na semana seguinte e em que ordem; a prioridade é decidida pela Diretoria.
 - **Capacidade** = minutos do GitHub Actions do mês (2.000; renovam no dia 1º). O DevOps mostra no
   raio-x o gasto estimado, o custo médio por entrega e quantas entregas ainda cabem.
 - **No máximo 3 entregas em construção** (eram 2 até 20/11/2026), evitando duas do mesmo app ao mesmo tempo. Especificação aprovada entra na fila; entrega aprovada
   abre vaga e a esteira chama a próxima. Quem espera resposta da Diretoria não ocupa vaga.
-- **Acima de 70%** do mês: aviso ao Scrum Master. **Acima de 85%**: pendência da Diretoria com a
+- **Acima de 70%** do mês: aviso à Diretoria no raio-x do DevOps. **Acima de 85%**: pendência da Diretoria com a
   etiqueta `cota: pausa`; nenhuma entrega nova começa até o "pode seguir" (as em construção
   terminam).
 
 ## Quadro (backlog)
 
-O backlog é o quadro "Elo" no GitHub Projects. Cada cartão é uma issue (proposta). A ordem dentro
-de cada coluna é a prioridade, decidida pela Diretoria.
+O backlog é o quadro "Elo" no GitHub Projects. Cada cartão é uma issue (proposta). O quadro serve
+para olhar: a ordem dos cartões não é lida pela automação. A prioridade, decidida pela Diretoria, é a
+etiqueta `prioridade: alta`, `prioridade: média` ou `prioridade: baixa` (sem etiqueta conta como
+média); a fila de construção chama nessa ordem e, no empate, a proposta mais antiga (#317). O Product
+Owner põe a etiqueta ao registrar a proposta; a Diretoria pode trocar a qualquer momento.
 
 | Coluna | Quando o cartão chega | Quem age |
 | --- | --- | --- |
@@ -127,13 +113,14 @@ repositório: habilidades da conta da Diretoria no Claude não vão junto.
   e não há sub-issues, o PR de entrega traz "(k de m)" no título (por exemplo, "(1 de 3)"). Ao
   entrar uma entrega que não é a última, a proposta volta para "Pronta para construir" e a fila
   chama a próxima; só a última entrega aprova e fecha a proposta.
-- **Tipo do PR pela etiqueta**, que a Diretoria vê na lista de PRs:
-  - especificação: etiqueta `PR: especificação` e o texto começando com a linha `Especifica #12`;
-  - construção: etiqueta `PR: entrega` e o texto começando com a linha `Entrega #12`;
-  - manutenção da esteira ou da documentação: sem etiqueta de tipo e sem referência.
+- **Tipo do PR pela referência à issue** (fonte única, #316):
+  - especificação: o texto começa uma linha com `Especifica #12`;
+  - construção: o texto começa uma linha com `Entrega #12`;
+  - manutenção da esteira ou da documentação: sem referência.
 
-  A automação decide pela etiqueta. A conferência "Tipo do PR" fica vermelha quando a etiqueta e a
-  referência não combinam, e a aprovação não faz o merge nesse caso (explica no PR o que corrigir).
+  O Fluxo põe sozinho a etiqueta `PR: especificação` ou `PR: entrega` a partir dessa linha, só para a
+  Diretoria ver na lista de PRs. PR que se diz especificação e entrega ao mesmo tempo não é mesclado
+  (a aprovação explica no PR o que corrigir).
 - **Etiquetas de app**: `app: orçamento`, `app: requisições`, `app: avaliação`,
   `app: comunicação`, `app: rede`, `app: plataforma`, `app: novo`. O Product Owner põe a do app.
 - **Pendências da Diretoria** fora do código (por exemplo, definir o DPO) são issues com a

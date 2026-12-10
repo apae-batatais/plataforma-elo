@@ -133,7 +133,7 @@ jobs:
                "Revisão de usabilidade" da habilidade telas na demonstração e leve o resultado ao PR.
                Se a entrega cria ou muda tela, atualize no mesmo PR a Ajuda (`src/app/(elo)/ajuda/`),
                com o passo a passo filtrado pelo perfil; é a fonte única do manual.
-            8. Abra o PR com `gh pr create --base main --label "PR: entrega"`: corpo em português começando com a linha
+            8. Abra o PR com `gh pr create --base main` (a etiqueta "PR: entrega" é posta pela automação): corpo em português começando com a linha
                "Entrega #${{ env.ISSUE }}", o que mudou, roteiro de conferência na prévia e as decisões
                tomadas sozinho (com o custo se estiverem erradas). A prévia é publicada sozinha.
                Se a especificação divide a proposta em entregas, construa uma por vez e ponha no título

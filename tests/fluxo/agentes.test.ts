@@ -10,6 +10,8 @@ type PR = {
   state?: string;
   draft?: boolean;
   labels?: { name: string }[];
+  title?: string;
+  body?: string;
   base?: { ref: string };
   head?: { repo: { full_name: string } };
 };
@@ -20,6 +22,8 @@ function pr(number: number, extra: Partial<PR> = {}): PR {
     state: 'open',
     draft: false,
     labels: [{ name: 'PR: entrega' }],
+    title: 'Entrega: carteira',
+    body: `Entrega #${number}`,
     base: { ref: 'main' },
     head: { repo: { full_name: REPO } },
     ...extra,
@@ -38,8 +42,9 @@ describe('falha de agente', () => {
 describe('atualização dos PRs em conflito', () => {
   it('só atualiza PR de proposta, aberto, fora de rascunho, do próprio repositório e contra a main', () => {
     expect(candidatoAAtualizar(pr(1), REPO)).toBe(true);
-    expect(candidatoAAtualizar(pr(2, { labels: [{ name: 'PR: especificação' }] }), REPO)).toBe(true);
-    expect(candidatoAAtualizar(pr(3, { labels: [] }), REPO)).toBe(false); // manutenção
+    expect(candidatoAAtualizar(pr(2, { labels: [], body: 'Especifica #2' }), REPO)).toBe(true); // tipo pela linha, sem etiqueta (#316)
+    expect(candidatoAAtualizar(pr(3, { labels: [], title: 'Manutenção: x', body: 'texto' }), REPO)).toBe(false); // manutenção
+    expect(candidatoAAtualizar(pr(8, { labels: [{ name: 'PR: entrega' }], title: 'x', body: 'sem referência' }), REPO)).toBe(false); // etiqueta sozinha não conta
     expect(candidatoAAtualizar(pr(4, { draft: true }), REPO)).toBe(false);
     expect(candidatoAAtualizar(pr(5, { head: { repo: { full_name: 'outro/elo' } } }), REPO)).toBe(false);
     expect(candidatoAAtualizar(pr(6, { base: { ref: 'outro' } }), REPO)).toBe(false);
@@ -65,7 +70,7 @@ describe('atualização dos PRs em conflito', () => {
       11: [{ mergeable: true }], // sem conflito
       12: [{ mergeable: null }, { mergeable: null }, { mergeable: null }], // GitHub não respondeu
     };
-    const abertos = [pr(10), pr(11), pr(12), pr(13, { labels: [] })];
+    const abertos = [pr(10), pr(11), pr(12), pr(13, { labels: [], title: 'Manutenção: x', body: 'texto' })];
     const github = {
       paginate: vi.fn(async () => abertos),
       rest: {
