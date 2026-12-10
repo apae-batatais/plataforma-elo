@@ -92,6 +92,7 @@ jobs:
             });
 
       - uses: anthropics/claude-code-action@v1
+        id: claude
         if: steps.conferir.outputs.pode == 'true'
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -142,6 +143,50 @@ jobs:
             Para textos longos em comentários e PRs, grave o texto num arquivo e use `--body-file`
             (evita barras invertidas antes das aspas). Nunca passe o caminho do arquivo em
             `--body`: isso grava o caminho como texto do comentário, não o conteúdo (issue #313).
+
+      # Registro do agente para o DevOps (decisão da Diretoria de 10/12/2026): quando a rodada termina
+      # sem PR de entrega aberto para a issue, guarda o registro completo da sessão por 3 dias, para
+      # achar a causa das rodadas que terminam "com sucesso" sem deixar nada. O repositório é público:
+      # antes de guardar, troca por marcadores tudo o que parece chave, senha ou endereço de banco.
+      - name: Conferir se a rodada deixou PR
+        id: rastro
+        if: always() && steps.conferir.outputs.pode == 'true'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const prs = await github.paginate(github.rest.pulls.list, { owner, repo, state: 'open', per_page: 100 });
+            const linha = new RegExp(`^[ \\t]*entrega\\s+#${process.env.ISSUE}\\b`, 'im');
+            const tem = prs.some((p) => linha.test(p.body ?? ''));
+            core.setOutput('sem_pr', String(!tem));
+            if (!tem) core.notice(`Rodada sem PR de entrega para a issue #${process.env.ISSUE}: registro guardado por 3 dias.`);
+
+      - name: Limpar o registro (sem chaves)
+        if: always() && steps.rastro.outputs.sem_pr == 'true'
+        env:
+          ARQUIVO: ${{ steps.claude.outputs.execution_file }}
+        run: |
+          F="${ARQUIVO:-$RUNNER_TEMP/claude-execution-output.json}"
+          [ -f "$F" ] || F="$RUNNER_TEMP/claude-execution-output.json"
+          mkdir -p "$RUNNER_TEMP/registro"
+          if [ ! -f "$F" ]; then echo "Sem registro da sessão." > "$RUNNER_TEMP/registro/sem-registro.txt"; exit 0; fi
+          sed -E \
+            -e 's/(gh[pousr]_|github_pat_)[A-Za-z0-9_]{20,}/[chave]/g' \
+            -e 's/sk-ant-[A-Za-z0-9_-]{20,}/[chave]/g' \
+            -e 's/(napi_|npg_)[A-Za-z0-9_]{8,}/[chave]/g' \
+            -e 's#postgres(ql)?://[^" ]+#[conexao]#g' \
+            -e 's#-----BEGIN[^-]*-----[^"]*-----END[^-]*-----#[chave privada]#g' \
+            -e 's/[A-Za-z0-9+/_=-]{48,}/[longo]/g' \
+            "$F" > "$RUNNER_TEMP/registro/sessao-desenvolvedor-${ISSUE}.json"
+
+      - name: Guardar o registro (3 dias)
+        if: always() && steps.rastro.outputs.sem_pr == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: registro-desenvolvedor-${{ env.ISSUE }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/registro/
+          retention-days: 3
+          if-no-files-found: ignore
 
       # Fim da construção: a issue não fica parada em "Em construção" segurando vaga (agentes.mjs).
       # O agente pode ter deixado outro ramo no lugar: as funções da esteira vêm da main.
