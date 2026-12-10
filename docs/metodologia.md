@@ -50,13 +50,17 @@ etiqueta e o fluxo da Aprovação funcionam do mesmo jeito.
 
 - **Plano semanal**, junto com a publicação de sexta: uma linha do raio-x do DevOps de sexta com o
   que entra na semana seguinte e em que ordem; a prioridade é decidida pela Diretoria.
-- **Capacidade** = minutos do GitHub Actions do mês (2.000; renovam no dia 1º). O DevOps mostra no
-  raio-x o gasto estimado, o custo médio por entrega e quantas entregas ainda cabem.
+- **Capacidade**: até o repositório ficar público, era medida pelos minutos do GitHub Actions do
+  mês (2.000; renovavam no dia 1º), com aviso à Diretoria no raio-x acima de 70% e pendência da
+  Diretoria (etiqueta `cota: pausa`, pausando entregas novas) acima de 85%. **Desde o repositório
+  público (ADR-032, 17/11/2026), os minutos do Actions deixaram de ser cota limitante** (revisão de
+  20/11/2026 da ADR-031): o raio-x não calcula mais esse percentual nem abre pendência por ele. A
+  etiqueta `cota: pausa` continua existindo para o mecanismo da Fila, só que agora por pedido da
+  Diretoria ou por limite de uso da assinatura do Claude (ver abaixo), nunca por minutos do Actions.
 - **No máximo 3 entregas em construção** (eram 2 até 20/11/2026), evitando duas do mesmo app ao mesmo tempo. Especificação aprovada entra na fila; entrega aprovada
-  abre vaga e a esteira chama a próxima. Quem espera resposta da Diretoria não ocupa vaga.
-- **Acima de 70%** do mês: aviso à Diretoria no raio-x do DevOps. **Acima de 85%**: pendência da Diretoria com a
-  etiqueta `cota: pausa`; nenhuma entrega nova começa até o "pode seguir" (as em construção
-  terminam).
+  abre vaga e a esteira chama a próxima. Quem espera resposta da Diretoria não ocupa vaga. Se
+  aparecerem falhas por limite de uso da assinatura do Claude, o DevOps volta para 2 em construção
+  e avisa.
 
 ## Quadro (backlog)
 
