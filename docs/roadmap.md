@@ -384,3 +384,11 @@ migração (#303), que traz as migrações por módulo.
 
 Sem prazo, em partes (testes do Núcleo, da plataforma, dos módulos; retirada da memória; nomes). Fica para
 depois, só se a Diretoria quiser: trocar o contrato de "aba e número de linha" por "tabela e id".
+
+## Núcleo: mais de um papel por pessoa (issue #348, especificação em `docs/especificacao-pessoas-e-vinculos.md`)
+
+Especificada em 10/12/2026. Ficou para depois:
+
+- [ ] Corrigir início ou fim de um papel já gravado, pela tela.
+- [ ] Motivo ao encerrar papel (exige coluna nova em `Papeis`).
+- [ ] Etiquetas de todos os papéis ao lado do nome na lista de Pessoas (sugestão).
