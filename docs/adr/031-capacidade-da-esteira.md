@@ -51,3 +51,8 @@ para **3 entregas em construção** e pediu controle de conflitos: a Fila evita 
 do mesmo app ao mesmo tempo (etiqueta "app: …"; "app: novo" não conta) e só repete o app quando não
 há alternativa, para a vaga não ficar parada. Se aparecerem falhas por limite de uso da assinatura
 do Claude, o DevOps volta para 2 e avisa.
+
+## Revisão de 10/12/2026
+
+O repositório voltou a privado (ADR-046): a cota de 2.000 minutos por mês volta a limitar, e as faixas
+de consumo (aviso aos 70%, pausa aos 85%) voltam a valer, com o consumo no raio-x do DevOps.
