@@ -183,3 +183,109 @@ janelas na tela de Pessoas e manual. Arquivos prováveis: `src/nucleo/pessoas/gr
   Custo: mais linhas na aba de auditoria.
 - **Data de entrada pode ser passada**, para lançar quem já é atendido. Custo: histórico lançado por
   engano; corrigir exige Administração na planilha nesta entrega.
+
+## UF e CEP no endereço da pessoa (issue #349)
+
+Especificada em 10/12/2026. Mudança pequena no Núcleo, pedida pela proposta: o cadastro guarda
+cidade e bairro, mas não UF nem CEP.
+
+### Objetivo e para quem
+
+Endereço completo da pessoa. Quem usa: quem cadastra ou corrige dados (Coordenação de serviço e
+Diretoria), com as permissões que já existem. Ninguém ganha nem perde permissão.
+
+### Entidades
+
+`Pessoas` (`nucleo.pessoas`) ganha duas colunas de texto, opcionais:
+
+| Coluna | Tipo | `sigilo` | Observação |
+| --- | --- | --- | --- |
+| `uf` | texto (2 letras) | `pessoal` | sigla do estado, sempre maiúscula |
+| `cep` | texto | `pessoal` | texto livre, como a pessoa digitou (só tira espaços nas pontas) |
+
+- Migração nova `src/nucleo/banco/migracoes/0013_pessoas_uf_cep.sql` (a última aplicada é a 0012;
+  nunca editar a 0002): `ALTER TABLE nucleo.pessoas ADD COLUMN uf text, ADD COLUMN cep text;` mais
+  `COMMENT ON COLUMN ... IS 'sigilo: pessoal'` para as duas. Registros antigos ficam com as colunas
+  vazias (nulas); nada é preenchido ou apagado.
+- `src/nucleo/estrutura/tabelas.ts`: `uf: textoOpcional()`, `cep: textoOpcional()` e as duas no `sigilo`
+  (`pessoal`). Acompanhar na `docs/especificacao-banco-de-dados.md` (linha de `nucleo.pessoas`).
+- Dados fictícios (`dados-ficticios.ts`): preencher UF e CEP inventados (nunca CEP real de
+  instituição ou endereço conhecido).
+
+### Regras de negócio (com teste)
+
+1. `uf` é opcional. Se vier preenchida, é gravada em maiúsculas e precisa ser uma das 27 siglas
+   (AC, AL, AP, AM, BA, CE, DF, ES, GO, MA, MT, MS, MG, PA, PB, PR, PE, PI, RJ, RN, RS, RO, RR, SC,
+   SP, SE, TO). Fora disso: "UF inválida. Escolha uma das siglas da lista." (`ErroValidacao`).
+2. `cep` é texto livre e opcional, sem máscara, sem validação de formato e sem busca automática de
+   cidade ou UF (decisão da Diretoria, 09/12/2026). Só se tiram os espaços das pontas; vazio vira nulo.
+3. Cadastrar e corrigir dados (`conferirDadosDaPessoa`, `COLUNAS` em `gravacao.ts`) tratam os dois
+   campos como os demais; a auditoria registra só os nomes das colunas alteradas (`uf`, `cep`), nunca
+   os valores. Corrigir só o CEP não mexe nas outras colunas.
+4. Quem vê e quem altera: igual a cidade e bairro (`podeVerPessoa` para ver; quem tem permissão de
+   corrigir dados altera). Quem não vê a pessoa não vê UF nem CEP. Leitura individual na janela
+   "Abrir pessoa" já registra auditoria como hoje; os campos novos entram na mesma leitura.
+5. Testes em `tests/nucleo/pessoas-gravacao.test.ts`: cadastrar com UF e CEP; UF minúscula vira
+   maiúscula; UF inválida recusada; CEP livre aceito; correção só de UF/CEP com versão e auditoria
+   só com nomes de coluna; pessoa sem UF/CEP continua válida; usuário fora do escopo não consegue ler
+   nem corrigir; `sigilo` de `uf` e `cep` é `pessoal`.
+
+### Telas
+
+Tela existente (Pessoas): janelas **Cadastrar pessoa**, **Corrigir dados** e **Abrir pessoa**. Nenhum
+componente novo de `src/ui/`; usa `Campo` e o estilo de entrada dos campos vizinhos.
+
+1. **Formulário (`campos-pessoa.tsx`, usado no cadastro e na correção):** dentro de "Mais dados"
+   (recolhido por padrão), na ordem `Cidade`, `UF`, `Bairro`, `CEP`.
+   - `UF`: lista de escolha com a opção vazia "Selecione" e as 27 siglas (evita erro de digitação;
+     no celular abre a lista nativa). Opcional.
+   - `CEP`: campo de texto, dica "Pode digitar com ou sem traço." Opcional; no celular, teclado
+     numérico não é forçado porque o texto é livre.
+   - "Mais dados" abre sozinho se qualquer dos campos (incluindo UF e CEP) já tiver valor
+     (`maisDadosAberto` em `formulario-cadastro.tsx`).
+2. **Janela "Abrir pessoa" (`page.tsx`):** a lista de dados ganha as linhas `UF` e `CEP` depois de
+   `Cidade` e `Bairro`; vazio aparece como o traço que as outras linhas já usam.
+3. **Estados:** erro de UF inválida aparece acima dos campos com o texto da regra 1, e o formulário
+   continua aberto com tudo o que foi digitado. Gravou: "Dados corrigidos." / "Pessoa cadastrada." (os
+   avisos atuais). Sem permissão e conflito de versão: iguais aos de hoje.
+4. **Ação sem volta:** nenhuma. **Teclado:** a ordem segue a ordem visual. **Gráficos:** nenhum.
+5. **Ações (`acoes.ts`):** ler `uf` e `cep` do formulário e repassar aos casos de uso.
+6. **Sugestão de melhoria (a Diretoria decide):** com a contratação futura de um serviço de busca de
+   CEP, preencher cidade, bairro e UF sozinho (hoje fora, ver roadmap).
+
+### Fica de fora
+
+Busca automática por CEP; validação de formato do CEP; logradouro, número e complemento; mudar o
+`sigilo` de `cidade` (hoje sem sigilo, ver decisões); preencher UF e CEP dos cadastros antigos.
+
+### Frentes
+
+- **regras e dados:** migração 0013, `tabelas.ts`, `gravacao.ts`, dados fictícios, testes.
+- **telas:** `campos-pessoa.tsx`, `formulario-cadastro.tsx`, `acoes.ts`, `page.tsx` e manual.
+- **infraestrutura:** nenhuma. Sem ADR: a mudança é uma coluna a mais no padrão já decidido (ADR-042).
+
+### Entregas
+
+Uma só. Arquivos prováveis: `src/nucleo/banco/migracoes/0013_pessoas_uf_cep.sql`,
+`src/nucleo/estrutura/tabelas.ts`, `src/nucleo/estrutura/dados-ficticios.ts`,
+`src/nucleo/pessoas/gravacao.ts`, `src/app/(elo)/nucleo/pessoas/*`, `docs/especificacao-banco-de-dados.md`,
+`tests/nucleo/pessoas-gravacao.test.ts`, manual da tela de Pessoas.
+
+### Critérios de pronto (conferência na prévia)
+
+1. Em **Cadastrar pessoa** > "Mais dados" aparecem Cidade, UF, Bairro e CEP; cadastrar com UF e CEP
+   preenchidos e abrir a pessoa mostra os dois.
+2. Em **Corrigir dados**, alterar só o CEP grava e mostra "Dados corrigidos."; a UF escolhida volta
+   selecionada ao reabrir.
+3. Pessoa antiga (sem UF e CEP) abre normalmente, com os dois em branco.
+4. Quem não tem permissão não vê a pessoa nem os campos.
+
+### Decisões tomadas sozinho (e o custo se estiverem erradas)
+
+- **UF como lista de 27 siglas, e não texto livre.** Se a Diretoria quiser texto livre, é trocar o
+  campo e tirar a regra 1; custo baixo. Se o endereço for de fora do Brasil, a lista não serve (custo: nova proposta).
+- **`uf` e `cep` com sigilo `pessoal`**, como pedido. Observação: hoje `cidade` não tem sigilo e
+  `bairro` tem. Não mudei `cidade` (fora do pedido); se a Diretoria quiser `cidade` também `pessoal`,
+  é uma migração de comentário e uma linha em `tabelas.ts`.
+- **Sem ADR**, por ser só coluna nova no padrão existente.
+- **Posição dos campos** (Cidade, UF, Bairro, CEP): só ordem de tela; trocar é trivial.
