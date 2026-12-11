@@ -146,7 +146,7 @@ jobs:
 
       # Registro do agente para o DevOps (decisão da Diretoria de 10/12/2026): quando a rodada termina
       # sem PR de entrega aberto para a issue, guarda o registro completo da sessão por 3 dias, para
-      # achar a causa das rodadas que terminam "com sucesso" sem deixar nada. O repositório é público:
+      # achar a causa das rodadas que terminam "com sucesso" sem deixar nada. Mesmo com o repositório privado (ADR-046),
       # antes de guardar, troca por marcadores tudo o que parece chave, senha ou endereço de banco.
       - name: Conferir se a rodada deixou PR
         id: rastro
