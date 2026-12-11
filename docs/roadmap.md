@@ -384,3 +384,13 @@ migração (#303), que traz as migrações por módulo.
 
 Sem prazo, em partes (testes do Núcleo, da plataforma, dos módulos; retirada da memória; nomes). Fica para
 depois, só se a Diretoria quiser: trocar o contrato de "aba e número de linha" por "tabela e id".
+
+## Rede: assinatura, planos e pagamento (#357, especificado em 11/12/2026, ADR-048)
+
+Especificação: seção "Assinatura, planos e controle de pagamento" em `docs/especificacao-rede.md`.
+
+- [ ] Gateway de pagamento (Pix, boleto, cartão) e baixa automática; hoje a Administração da rede marca "pago".
+- [ ] Preços de plano e de complemento dentro do Elo (hoje a Diretoria confirma por fora).
+- [ ] Autoatendimento: a instituição escolher ou trocar o plano sozinha.
+- [ ] Aviso 7 dias antes do vencimento e relatório de receita prevista (sugestões, a Diretoria decide).
+- [ ] Limites por plano (usuários, armazenamento) e cobrança proporcional na troca de plano.
