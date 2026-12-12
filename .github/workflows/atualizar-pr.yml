@@ -89,7 +89,7 @@ jobs:
           allowed_bots: github-actions
           claude_args: >-
             --max-turns 100
-            --allowedTools "Read,Write,Edit,Glob,Grep,Skill,Bash"
+            --allowedTools "Read,Write,Edit,Glob,Grep,Skill,Bash,Monitor"
           prompt: |
             O PR #${{ env.PR }} ficou em conflito com a main. Trabalhe sozinho, sem esperar resposta.
             Sua tarefa é só atualizar o ramo com a main; não mude o que a entrega faz.
