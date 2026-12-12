@@ -139,7 +139,7 @@ jobs:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           claude_args: >-
             --max-turns 150
-            --allowedTools "Read,Write,Edit,Glob,Grep,Skill,Bash"
+            --allowedTools "Read,Write,Edit,Glob,Grep,Skill,Bash,Monitor"
           prompt: |
             A Diretoria pediu ajustes no PR #${{ github.event.pull_request.number }}. Trabalhe sozinho.
 

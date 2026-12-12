@@ -64,6 +64,14 @@ Cuidados:
   procura essa etiqueta, lê o registro, roda de novo a execução que falhou (re-run dos jobs que
   falharam) ou corrige, e tira a etiqueta. Só leva à Diretoria o que for prioridade, escopo ou custo
   (ou falta de crédito, permissão ou chave, que só ela resolve).
+- **Ferramentas dos agentes.** Quem roda `npm run verificar` (Desenvolvedor, Aprovação, Atualizar PR)
+  precisa do `Monitor` em `--allowedTools`: os testes passam de 10 min (limite do Bash) e, sem a
+  espera em segundo plano, a rodada termina "com sucesso" sem PR (#343). Ferramenta fora da lista é
+  recusada sem aviso, porque ninguém aprova nada durante a rodada.
+- **Rodada sem PR.** O Desenvolvedor salva no fim todo ramo local com commits novos (nunca força;
+  ramo divergente ou commit na `main` vão para `salvo/<ramo>-<rodada>`) e guarda o registro da
+  sessão por 3 dias. O artefato fica num endereço que a rede da sessão do DevOps pode recusar: se não
+  baixar, peça à Diretoria para abrir pelo navegador o trecho `permission_denials` e o `result`.
 - **Merge recusado depois do "Approve"** (conflito ou outro motivo técnico): a Aprovação chama a
   atualização ou marca "falha de agente"; o DevOps conclui o merge, porque a aprovação já foi dada.
 
