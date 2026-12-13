@@ -64,10 +64,12 @@ Cuidados:
   procura essa etiqueta, lê o registro, roda de novo a execução que falhou (re-run dos jobs que
   falharam) ou corrige, e tira a etiqueta. Só leva à Diretoria o que for prioridade, escopo ou custo
   (ou falta de crédito, permissão ou chave, que só ela resolve).
-- **Ferramentas dos agentes.** Quem roda `npm run verificar` (Desenvolvedor, Aprovação, Atualizar PR)
-  precisa do `Monitor` em `--allowedTools`: os testes passam de 10 min (limite do Bash) e, sem a
-  espera em segundo plano, a rodada termina "com sucesso" sem PR (#343). Ferramenta fora da lista é
-  recusada sem aviso, porque ninguém aprova nada durante a rodada.
+- **Espera dentro da rodada.** Nas automações do GitHub, quando o agente encerra a resposta a rodada
+  acaba: ninguém volta para continuar, e o aviso do `Monitor` nunca chega (#343: "Aguardando o fim dos
+  testes; sigo quando o monitor avisar" e fim). Quem roda `npm run verificar` (Desenvolvedor, Aprovação,
+  Atualizar PR) inicia os testes em segundo plano e espera em primeiro plano, com chamadas do Bash de
+  até 9 min, sem encerrar a resposta (o prompt de cada workflow traz o comando). O `Monitor` segue em
+  `--allowedTools` só para não ser recusado; ferramenta fora da lista é recusada sem aviso.
 - **Rodada sem PR.** O Desenvolvedor salva no fim todo ramo local com commits novos (nunca força;
   ramo divergente ou commit na `main` vão para `salvo/<ramo>-<rodada>`) e guarda o registro da
   sessão por 3 dias. O artefato fica num endereço que a rede da sessão do DevOps pode recusar: se não

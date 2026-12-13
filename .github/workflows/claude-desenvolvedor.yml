@@ -99,8 +99,9 @@ jobs:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # O workflow Aprovação chama o Desenvolvedor pela automação do GitHub (github-actions).
           allowed_bots: github-actions
-          # Monitor: espera em segundo plano pela verificação, que passa de 10 min (limite do Bash).
-          # Sem ele, a rodada terminava "com sucesso" sem PR por não conseguir confirmar a verificação (#343).
+          # A espera pela verificação é feita em primeiro plano, sem encerrar a resposta (o prompt explica):
+          # aqui, encerrar a resposta encerra a rodada, e o aviso do Monitor nunca chega (#343, 12/12/2026).
+          # O Monitor segue liberado só para não ser recusado se o agente tentar usá-lo.
           claude_args: >-
             --max-turns 250
             --allowedTools "Read,Write,Edit,Glob,Grep,Skill,Bash,Monitor"
@@ -133,11 +134,16 @@ jobs:
                mexem (`gh api "repos/{owner}/{repo}/pulls?state=open&per_page=50"` e `.../pulls/<n>/files`).
             7. Atualize o ramo com a main (`git fetch origin main` e `git merge origin/main`) antes de
                verificar e de novo antes de abrir o PR, seguindo "Atualizar o ramo com a main" do CLAUDE.md.
-               Rode `npm run verificar` e `npm run build` até tudo passar. Os testes passam de 10 min:
-               rode-os em segundo plano (Bash com `run_in_background`, saída num arquivo) e espere o fim
-               com a ferramenta Monitor, nunca com `sleep` em primeiro plano. Se não conseguir confirmar
-               a verificação, comente na issue o que foi feito e o que falta; nunca termine a rodada
-               calado. Se houver tela, faça também a
+               Rode `npm run verificar` e `npm run build` até tudo passar.
+               Nesta automação, encerrar a resposta encerra a rodada: ninguém volta para continuar.
+               Nunca termine a resposta para esperar algo (nem com o Monitor). Os testes passam de 10 min:
+               inicie-os com o Bash em segundo plano (`run_in_background`), com este comando:
+                 rm -f /tmp/v.fim; npm run verificar > /tmp/v.log 2>&1; echo $? > /tmp/v.fim
+               e espere em primeiro plano, com chamadas do Bash de até 9 min (timeout 600000), repetindo
+               até o arquivo /tmp/v.fim existir:
+                 timeout 540 bash -c 'until [ -f /tmp/v.fim ]; do sleep 10; done'; cat /tmp/v.fim; tail -c 3000 /tmp/v.log
+               Se não conseguir confirmar a verificação, comente na issue o que foi feito e o que falta;
+               nunca termine a rodada calado. Se houver tela, faça também a
                "Revisão de usabilidade" da habilidade telas na demonstração e leve o resultado ao PR.
                Se a entrega cria ou muda tela, atualize no mesmo PR a Ajuda (`src/app/(elo)/ajuda/`),
                com o passo a passo filtrado pelo perfil; é a fonte única do manual.
