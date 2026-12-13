@@ -1,14 +1,19 @@
-# Hospedagem na Netlify (ADR-011).
+# Hospedagem na Netlify (ADR-011; publicação semanal pela ADR-019).
 #
 # O site NÃO é ligado ao GitHub na Netlify (o plano gratuito não aceita
 # repositórios privados de organizações). A publicação é feita pelo GitHub
 # Actions com a CLI da Netlify (.github/workflows/publicar.yml):
-# - versão oficial: botão "Run workflow" em Actions → Publicar;
+# - versão oficial: sozinha toda sexta-feira às 18h (Brasília), só se houver
+#   mudança desde a última; fora da agenda, só correção urgente, com o motivo
+#   e a palavra PUBLICAR (#291);
 # - prévias: automáticas a cada Pull Request.
 #
-# Sem as credenciais do Google, a plataforma roda em DEMONSTRAÇÃO (dados
-# fictícios). Cadastre as variáveis do Google no painel da Netlify só para o
-# contexto "Production": assim as prévias continuam em demonstração.
+# Sem a conta de serviço do Google (GOOGLE_CONTA_SERVICO), ou com
+# MODO_DEMONSTRACAO=1, a plataforma roda em DEMONSTRAÇÃO (dados fictícios no
+# PGlite). Em produção ela também precisa do segredo da sessão, do login Google
+# e do banco da rede (BANCO_REDE_URL, ADR-042), de onde vêm as instituições.
+# Cadastre essas variáveis no painel da Netlify só para o contexto
+# "Production": assim as prévias continuam em demonstração.
 
 [build]
   command = "npm run build"
