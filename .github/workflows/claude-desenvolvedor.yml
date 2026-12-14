@@ -134,7 +134,14 @@ jobs:
                mexem (`gh api "repos/{owner}/{repo}/pulls?state=open&per_page=50"` e `.../pulls/<n>/files`).
             7. Atualize o ramo com a main (`git fetch origin main` e `git merge origin/main`) antes de
                verificar e de novo antes de abrir o PR, seguindo "Atualizar o ramo com a main" do CLAUDE.md.
-               Rode `npm run verificar` e `npm run build` até tudo passar.
+               **Rodada curta:** o acesso ao GitHub (push, `gh`) vale só 1 hora a partir do início
+               da rodada, e a suíte completa leva cerca de 30 min aqui. Durante o trabalho, rode só os
+               testes do que você alterou (`npx vitest run <arquivos ou pastas>`) e `npm run typecheck`.
+               A suíte completa (`npm run verificar`) roda **uma vez, no fim**, seguida de `npm run build`;
+               repita só se algo falhar, e então só depois de corrigir. Faça push a cada commit.
+               Se o push ou o `gh` responder "Bad credentials", o acesso venceu: não insista. Grave o
+               texto completo do PR (título na primeira linha) em `/tmp/pr-${{ env.ISSUE }}.md` e termine
+               com o resumo; a automação salva o ramo e avisa o DevOps na issue para abrir o PR.
                Nesta automação, encerrar a resposta encerra a rodada: ninguém volta para continuar.
                Nunca termine a resposta para esperar algo (nem com o Monitor). Os testes passam de 10 min:
                inicie-os com o Bash em segundo plano (`run_in_background`), com este comando:
@@ -210,6 +217,54 @@ jobs:
             const tem = prs.some((p) => linha.test(p.body ?? ''));
             core.setOutput('sem_pr', String(!tem));
             if (!tem) core.notice(`Rodada sem PR de entrega para a issue #${process.env.ISSUE}: registro guardado por 3 dias.`);
+
+      # Plano B (decisão da Diretoria de 14/12/2026): o acesso do agente ao GitHub vale 1 hora, e numa
+      # rodada longa ele vence antes do PR (#343, 13/12). Se a rodada termina sem PR mas com commits
+      # salvos, comenta na issue os ramos e o texto do PR que o agente deixou, para o DevOps abrir o PR.
+      # Comentário com o token da rodada: não dispara outros workflows nem acorda o Desenvolvedor.
+      - name: Plano B - avisar o DevOps na issue
+        if: always() && steps.rastro.outputs.sem_pr == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARQUIVO: ${{ steps.claude.outputs.execution_file }}
+        run: |
+          base=refs/remotes/salvar/main
+          git rev-parse -q --verify "$base" >/dev/null || exit 0
+          ramos=""
+          for b in $(git for-each-ref --format='%(refname:short)' refs/heads/); do
+            [ "$b" = main ] && continue
+            n=$(git rev-list --count "$base..$b" 2>/dev/null || echo 0)
+            [ "$n" -gt 0 ] && ramos="${ramos}- \`$b\`: $n commit(s) além da main"$'\n'
+          done
+          [ -z "$ramos" ] && exit 0
+          C="$RUNNER_TEMP/plano-b.md"
+          {
+            echo "**Plano B: a rodada [${GITHUB_RUN_ID}](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}) terminou sem PR, mas com trabalho salvo no GitHub.**"
+            echo
+            echo "Ramos (se o ramo do GitHub tiver andado, a cópia está em \`salvo/<ramo>-${GITHUB_RUN_ID}\`):"
+            echo
+            printf '%s\n' "$ramos"
+            echo "DevOps: confira, atualize com a \`main\`, verifique e abra o PR a partir do ramo."
+            echo
+            P="/tmp/pr-${ISSUE}.md"
+            F="${ARQUIVO:-$RUNNER_TEMP/claude-execution-output.json}"
+            if [ -s "$P" ]; then
+              echo "<details><summary>Texto do PR deixado pelo agente</summary>"; echo
+              head -c 50000 "$P"; echo; echo "</details>"
+            elif [ -f "$F" ]; then
+              echo "<details><summary>Mensagem final do agente</summary>"; echo
+              jq -r '[.[] | select(.type == "result")] | last | .result // "(sem mensagem)"' "$F" 2>/dev/null | head -c 50000
+              echo; echo "</details>"
+            fi
+          } | sed -E \
+            -e 's/(gh[pousr]_|github_pat_)[A-Za-z0-9_]{20,}/[chave]/g' \
+            -e 's/sk-ant-[A-Za-z0-9_-]{20,}/[chave]/g' \
+            -e 's/(napi_|npg_)[A-Za-z0-9_]{8,}/[chave]/g' \
+            -e 's#postgres(ql)?://[^" ]+#[conexao]#g' > "$C"
+          gh api "repos/${GITHUB_REPOSITORY}/issues/${ISSUE}/comments" -F body=@"$C" --silent \
+            && echo "::warning::Rodada sem PR com commits salvos: DevOps avisado na issue #${ISSUE}." \
+            || echo "::warning::Não consegui comentar o plano B na issue #${ISSUE}."
+          exit 0
 
       - name: Limpar o registro (sem chaves)
         if: always() && steps.rastro.outputs.sem_pr == 'true'
