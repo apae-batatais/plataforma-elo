@@ -385,7 +385,7 @@ migração (#303), que traz as migrações por módulo.
 Sem prazo, em partes (testes do Núcleo, da plataforma, dos módulos; retirada da memória; nomes). Fica para
 depois, só se a Diretoria quiser: trocar o contrato de "aba e número de linha" por "tabela e id".
 
-## Núcleo: cadastro de pessoas em lote (#350, especificado em 10/12/2026, ADR-046)
+## Núcleo: cadastro de pessoas em lote (#350, especificado em 10/12/2026, ADR-047)
 
 Depende da #349 (UF e CEP). Ficou para depois, se a Diretoria quiser: planilha de exemplo para baixar,
 baixar as linhas com problema, escolher um serviço para vincular todo mundo no fim, atualizar quem já

@@ -1,4 +1,4 @@
-# ADR-046 · Leitura de planilha e DE-PARA de colunas disponíveis ao Núcleo
+# ADR-047 · Leitura de planilha e DE-PARA de colunas disponíveis ao Núcleo
 
 - Situação: proposta (vale ao aprovar a especificação)
 - Data: 10/12/2026 · Proposta: #350

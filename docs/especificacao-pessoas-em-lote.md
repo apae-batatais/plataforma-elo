@@ -1,6 +1,6 @@
 # Especificação · Cadastro de pessoas em lote (issue #350)
 
-Especificada em 10 de dezembro de 2026 · Decisão de arquitetura: ADR-046 · App: Núcleo (plataforma)
+Especificada em 10 de dezembro de 2026 · Decisão de arquitetura: ADR-047 · App: Núcleo (plataforma)
 
 ## Objetivo e para quem
 
@@ -164,14 +164,14 @@ Uma página nova, `/nucleo/pessoas/importar`, e um botão na tela de Pessoas.
 Papel e vínculo com serviço na importação (decisão de 09/12/2026); atualizar ou unir quem já existe;
 importar CSV, ODS ou texto colado; foto e documentos; vínculos familiares; mais de 500 pessoas por
 arquivo; guardar o arquivo enviado; consulta de quem é a pessoa duplicada; desfazer uma importação em lote;
-mudar a importação da folha do Orçamento (ela continua com o motor próprio, ver ADR-046).
+mudar a importação da folha do Orçamento (ela continua com o motor próprio, ver ADR-047).
 
 ## Frentes
 
 - **regras e dados**: casos de uso em `src/nucleo/pessoas/importacao.ts` (analisar e importar) reaproveitando
   `conferirDadosDaPessoa` e a conferência de duplicidade, que sai de `cadastrarPessoa` para uma função
   comum em `gravacao.ts`; leitura genérica de .xlsx e sugestão de colunas em `src/nucleo/importacao/`
-  (ADR-046); testes em `tests/nucleo/` com PGlite e um .xlsx montado no teste (como os do Orçamento).
+  (ADR-047); testes em `tests/nucleo/` com PGlite e um .xlsx montado no teste (como os do Orçamento).
 - **telas**: página `src/app/(elo)/nucleo/pessoas/importar/` (página, `acoes.ts`, formulários dos três
   passos) e o botão na página de Pessoas. A entrega atualiza a **Ajuda** e o manual com o passo a passo
   (decisão de 21/11/2026), sem nome de instituição, unidade ou cidade reais nos exemplos.
@@ -221,5 +221,5 @@ e na página de Pessoas; por isso a ordem é #349 primeiro, e esta entrega parte
 - **Importação reenviada é segura** (idempotente por CPF) e não existe "desfazer lote". Custo: importação
   com coluna ligada errada precisa de correção pessoa a pessoa; por isso o relatório mostra amostras e a
   confirmação avisa. A sugestão (b) e um futuro "desfazer" ficam para a Diretoria decidir.
-- **Motor de leitura de planilha novo no Núcleo, sem tocar no Orçamento** (ADR-046). Custo: um pouco de
+- **Motor de leitura de planilha novo no Núcleo, sem tocar no Orçamento** (ADR-047). Custo: um pouco de
   código parecido nos dois lugares até a Diretoria pedir para unificá-los.
