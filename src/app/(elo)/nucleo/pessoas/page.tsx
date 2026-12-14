@@ -194,7 +194,9 @@ function PessoaAbertaConteudo({ pessoa, servicos, erro }: { pessoa: PessoaAberta
     ['E-mail', d.email],
     ['Telefone', d.telefone],
     ['Cidade', d.cidade],
+    ['UF', d.uf],
     ['Bairro', d.bairro],
+    ['CEP', d.cep],
   ];
   const ativos = pessoa.vinculos.filter((v) => !v.saida).map((v) => v.servico);
   const livres = servicos.filter((s) => !ativos.includes(s.codigo));

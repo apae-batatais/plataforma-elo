@@ -319,7 +319,7 @@ Os arquivos estão em `src/nucleo/banco/migracoes/0002_nucleo.sql`.
 | `nucleo.unidades` (Unidades) | Unidades da instituição | `codigo` único | — |
 | `nucleo.areas` (Areas) | Áreas de atuação | `codigo` único | — |
 | `nucleo.servicos` (Servicos) | Serviços, com unidade, área, vagas, início e fim | `codigo` único; `eixo` só aceita os três eixos (campo antigo, vazio) | — |
-| `nucleo.pessoas` (Pessoas) | Cadastro Único | — | `data_nascimento`, `cpf`, `nis`, `telefone`, `bairro`: pessoal |
+| `nucleo.pessoas` (Pessoas) | Cadastro Único | — | `data_nascimento`, `cpf`, `nis`, `telefone`, `bairro`, `uf`, `cep`: pessoal |
 | `nucleo.papeis` (Papeis) | Papéis da pessoa (atendido, familiar…) | `pessoa_id` → `pessoas.id`; `papel` só aceita os seis papéis | — |
 | `nucleo.vinculos_familiares` | Parentesco entre duas pessoas | `pessoa_id` e `relacionado_id` → `pessoas.id` | — |
 | `nucleo.vinculos_servico` | Entrada e saída da pessoa num serviço | `pessoa_id` → `pessoas.id`; `servico` guarda o código | — |

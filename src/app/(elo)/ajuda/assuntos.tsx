@@ -1314,7 +1314,7 @@ export function montarAssuntos(ctx: {
               <Sub>Cadastrar</Sub>
               <Passos
                 itens={[
-                  'Clique em Cadastrar pessoa. Só o nome completo é obrigatório; CPF, NIS, contato e endereço ficam em Mais dados.',
+                  'Clique em Cadastrar pessoa. Só o nome completo é obrigatório; CPF, NIS, contato e endereço (cidade, UF, bairro e CEP) ficam em Mais dados.',
                   'Escolha o papel e, se for atendido, o serviço e a data de entrada. Sem serviço, o atendido não aparece para avaliar.',
                   'Clique em Cadastrar e vincular. Se já existir alguém com o mesmo nome, o Elo avisa; se for outra pessoa mesmo, clique em É outra pessoa, cadastrar.',
                 ]}

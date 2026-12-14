@@ -142,6 +142,30 @@ describe('corrigir dados', () => {
     await expect(corrigirPessoa(p, q, r.pessoa.id, r.pessoa.versao, { nome: 'Carlos D.' }, AGORA)).rejects.toThrow(ErroConflito);
   });
 
+  it('UF e CEP: UF minúscula vira maiúscula, CEP é livre e a correção só audita os nomes das colunas', async () => {
+    const q = await como('coord.ur@teste.org');
+    const r = await cadastrarPessoa(p, q, { nome: 'Dora Lima', servico: 'ur', uf: ' sp ', cep: ' 00000-000 ' }, AGORA);
+    const [cadastrada] = await pessoasPorNome('Dora Lima');
+    expect(cadastrada).toMatchObject({ uf: 'SP', cep: '00000-000' });
+    const { colunasAlteradas } = await corrigirPessoa(p, q, r.pessoa.id, r.pessoa.versao, { nome: 'Dora Lima', uf: 'SP', cep: '11111 222' }, AGORA);
+    expect(colunasAlteradas).toEqual(['cep']);
+    const aud = (await lerTabela(p, RegistrosAuditoria)).todos().filter((x) => x.acao === 'alteracao');
+    expect(JSON.stringify(aud[0].detalhes)).toContain('cep');
+    expect(JSON.stringify(aud[0].detalhes)).not.toContain('11111');
+  });
+
+  it('UF inválida é recusada e pessoa sem UF e CEP continua válida', async () => {
+    const q = await como('diretora@teste.org');
+    await expect(cadastrarPessoa(p, q, { nome: 'Eva Reis', uf: 'XX' }, AGORA)).rejects.toThrow(/UF inválida/);
+    expect(await pessoasPorNome('Eva Reis')).toHaveLength(0);
+    await cadastrarPessoa(p, q, { nome: 'Eva Reis', uf: '', cep: '  ' }, AGORA);
+    expect((await pessoasPorNome('Eva Reis'))[0]).toMatchObject({ uf: null, cep: null });
+  });
+
+  it('uf e cep têm sigilo pessoal', () => {
+    expect(Pessoas.sigilo).toMatchObject({ uf: 'pessoal', cep: 'pessoal' });
+  });
+
   it('recusa CPF de outra pessoa e quem não pode editar ou ver', async () => {
     const dir = await como('diretora@teste.org');
     await cadastrarPessoa(p, dir, { nome: 'Rita Alves', cpf: CPF_A }, AGORA);

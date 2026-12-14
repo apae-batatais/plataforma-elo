@@ -43,7 +43,9 @@ function dadosDaPessoa(f: FormData): DadosDaPessoa {
     email: texto(f, 'email'),
     telefone: texto(f, 'telefone'),
     cidade: texto(f, 'cidade'),
+    uf: texto(f, 'uf'),
     bairro: texto(f, 'bairro'),
+    cep: texto(f, 'cep'),
   };
 }
 
