@@ -40,9 +40,10 @@ Cuidados:
   arredondando para cima, no mínimo 1 minuto): job pulado por `if` não gasta; PR só de `.md` não roda
   Verificar nem prévia; no PR o build fica só na prévia; `node_modules` em cache. Ao criar workflow,
   filtre no `if` do job os eventos que não fazem nada.
-- **Repositório público desde 17/11/2026 (ADR-032):** Actions sem cota; tudo no repositório,
-  issues, PRs, comentários e anexos é público. Gatilho por issue, comentário ou revisão sempre
-  confere o autor (`diretoria823` ou automação); PR de fork nunca recebe Secrets.
+- **Repositório privado de novo desde 10/12/2026 (ADR-046; foi público de 17/11 a 10/12, ADR-032):**
+  cota de 2.000 minutos por mês, gasto em US$ 0; consumo no raio-x e trava da ADR-031 valendo.
+  Gatilho por issue, comentário ou revisão continua conferindo o autor (`diretoria823` ou automação);
+  PR de fork nunca recebe Secrets. Na `main`, o Verificar pula o que já passou no PR com o mesmo conteúdo.
 - **Cota acabou em 16/11/2026** (organização com limite de gasto US$ 0: tudo para até o dia 1º).
   Consumo estimado de 1º a 16/11: Verificar ~580 min, Publicar (prévias) ~390, Desenvolvedor ~350,
   Arquiteto ~150, Atualizar PR ~150; Tipo do PR e Fluxo ~1 min por execução, mas centenas de
@@ -63,6 +64,16 @@ Cuidados:
   procura essa etiqueta, lê o registro, roda de novo a execução que falhou (re-run dos jobs que
   falharam) ou corrige, e tira a etiqueta. Só leva à Diretoria o que for prioridade, escopo ou custo
   (ou falta de crédito, permissão ou chave, que só ela resolve).
+- **Espera dentro da rodada.** Nas automações do GitHub, quando o agente encerra a resposta a rodada
+  acaba: ninguém volta para continuar, e o aviso do `Monitor` nunca chega (#343: "Aguardando o fim dos
+  testes; sigo quando o monitor avisar" e fim). Quem roda `npm run verificar` (Desenvolvedor, Aprovação,
+  Atualizar PR) inicia os testes em segundo plano e espera em primeiro plano, com chamadas do Bash de
+  até 9 min, sem encerrar a resposta (o prompt de cada workflow traz o comando). O `Monitor` segue em
+  `--allowedTools` só para não ser recusado; ferramenta fora da lista é recusada sem aviso.
+- **Rodada sem PR.** O Desenvolvedor salva no fim todo ramo local com commits novos (nunca força;
+  ramo divergente ou commit na `main` vão para `salvo/<ramo>-<rodada>`) e guarda o registro da
+  sessão por 3 dias. O artefato fica num endereço que a rede da sessão do DevOps pode recusar: se não
+  baixar, peça à Diretoria para abrir pelo navegador o trecho `permission_denials` e o `result`.
 - **Merge recusado depois do "Approve"** (conflito ou outro motivo técnico): a Aprovação chama a
   atualização ou marca "falha de agente"; o DevOps conclui o merge, porque a aprovação já foi dada.
 
