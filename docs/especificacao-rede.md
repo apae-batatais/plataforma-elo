@@ -383,3 +383,193 @@ Uma só, pequena: três arquivos em `docs/`, ligados a partir deste documento. O
 - `docs/guia-adesao-instituicao.md` — guia "Como trazer uma instituição para o Elo".
 - `docs/termo-adesao.md` — modelo do termo de adesão (LGPD).
 - `docs/transferencia-operadora.md` — roteiro de transferência da Operadora.
+
+## Assinatura, planos e controle de pagamento (proposta #357, especificado em 11/12/2026)
+
+Decisão de arquitetura: ADR-048. Decisões da Diretoria de 11/12/2026 (na issue #357): sem gateway de
+pagamento (a cobrança é feita por fora e a Administração da rede marca "pago" no Elo); sem período
+grátis (a adesão exige o primeiro ciclo pago antes de ativar); público-alvo é qualquer OSC; tolerância
+de 5 dias; preços a confirmar (não entram no Elo nesta fase).
+
+**Objetivo**: a Rede passa a ter "plano" no cadastro da instituição: plano, ciclo, complementos,
+vencimento e situação do pagamento. Marcar o pagamento calcula o próximo vencimento; passado o
+vencimento sem pagamento, o Elo avisa e, depois da tolerância, suspende sozinho.
+**Para quem**: Administração da rede (cadastra, marca pago, acompanha) e administradores da
+instituição (veem o plano e o aviso de vencimento).
+
+### Planos e apps
+
+| Plano | Apps incluídos |
+| --- | --- |
+| Básico | Núcleo (sempre) + Requisições + Comunicação + Conhecimento |
+| Intermediário | Básico + Orçamento |
+| Avançado | Intermediário + Projetos + Parcerias + Talentos |
+| Complementos (qualquer plano) | Avaliação, Educação, Saúde — cada um ligado e pago à parte |
+
+O catálogo (plano → apps; apps setoriais) fica em código, em `src/nucleo/rede/planos.ts` (mudança
+no Núcleo, pedida pela proposta). Preço **não** entra no catálogo nem no Elo (a confirmar pela Diretoria).
+
+### Usuários e permissões
+| Quem | O que pode |
+| --- | --- |
+| Administração da rede | Cadastra e altera a assinatura de cada instituição, marca pagamento, vê vencimentos e histórico. Permissão nova `rede.assinaturas.gerenciar`, só do perfil da Administração da rede |
+| Administração da plataforma da instituição | Vê só o plano da própria instituição, o vencimento e o aviso (tela "Plano" na Administração); não altera nada nem vê pagamentos de outras |
+| Demais perfis | Veem só a faixa de aviso quando o vencimento passou (sem valores) |
+| Sistema (rotina) | Envia avisos e suspende; registra auditoria com usuário `sistema` |
+
+A Administração da rede continua sem ver dados das instituições (regra 4 da Rede): a assinatura é
+cadastro da Operadora, não dado de pessoa atendida.
+
+### Entidades (banco da rede, migração nova `0002_assinaturas` em `migracoes-rede`)
+Declaradas com `definirTabela`, schema `rede`. Nada é apagado.
+
+1. **`Assinaturas`** (uma ativa por instituição):
+   `instituicao` (código), `plano` (`basico` | `intermediario` | `avancado`), `ciclo` (`mensal` |
+   `anual`), `complementos` (lista de ids: `avaliacao`, `educacao`, `saude`), `vencimento` (data;
+   vazio até o primeiro pagamento), `contato_cobranca` (e-mail, `sigilo: pessoal`),
+   `suspensa_por_falta_de_pagamento` (sim/não), `aviso_vencimento_em` e `aviso_suspensao_em`
+   (datas dos avisos já enviados, para não repetir), `observacao` (texto livre, sem dados pessoais).
+2. **`Pagamentos`** (só inclusão): `instituicao`, `recebido_em` (data), `ciclo`, `plano` (como
+   estavam), `valor_centavos` (opcional, informativo), `vencimento_anterior`, `novo_vencimento`,
+   `registrado_por`. Corrigir um lançamento errado é um **estorno** (novo registro com o vencimento
+   anterior restaurado), nunca edição.
+
+Instituição sem linha em `Assinaturas` é **isenta**: funciona como hoje (todos os apps, sem
+vencimento). É o caso da Apae Batatais e da demonstração até a Diretoria cadastrar o plano; a
+migração não suspende nem esconde nada de ninguém.
+
+### Regras de negócio (com teste)
+1. **Situação do pagamento é calculada**, nunca gravada: `sem pagamento` (vencimento vazio),
+   `em dia` (hoje ≤ vencimento − 1), `vence hoje`, `em tolerância` (1 a 5 dias após o vencimento),
+   `vencida` (mais de 5 dias). Datas em horário de Brasília. Instituição isenta: `isenta`.
+2. **Marcar pagamento** (`recebido_em` = hoje por padrão, pode ser data passada): novo vencimento =
+   `recebido_em` + 30 dias (mensal) ou + 1 ano (anual), **a partir do vencimento atual se o
+   pagamento chegou adiantado** (não perde dias), e a partir de `recebido_em` se já venceu ou é o
+   primeiro. Grava `Pagamentos`, zera os avisos enviados e registra auditoria (colunas, nunca valores).
+3. **Ativar** exige assinatura com o primeiro pagamento marcado; sem isso, o botão explica: "Marque
+   o pagamento do primeiro ciclo antes de ativar". Não há período grátis. Instituição isenta ativa como hoje.
+4. **Aviso no dia do vencimento**: a rotina (a cada 15 min, ADR-027) manda um e-mail ao
+   `contato_cobranca`, do e-mail de envio da instituição (ADR-027), e liga a faixa de aviso para os
+   administradores da instituição. Uma vez por vencimento (`aviso_vencimento_em`).
+5. **Aviso antes da suspensão**: no último dia da tolerância (vencimento + 5 dias), segundo
+   e-mail dizendo que a suspensão ocorre à meia-noite. Uma vez (`aviso_suspensao_em`).
+6. **Suspensão automática**: com hoje > vencimento + 5 dias e sem pagamento, a rotina muda a
+   instituição para `suspensa` (reaproveita `mudarSituacao`), marca `suspensa_por_falta_de_pagamento`
+   e registra auditoria (`acao: alteracao`, `situacao`, motivo `falta_de_pagamento`, usuário `sistema`).
+   Só atua em instituição `ativa` com assinatura; nunca em isenta nem em `preparacao`.
+7. **Reativação**: marcar pagamento de instituição suspensa **por falta de pagamento** a reativa
+   sozinho. Suspensão feita à mão pela Administração da rede nunca é desfeita por pagamento.
+8. **Apps liberados** = apps do plano + complementos. App fora da lista some do menu, da busca,
+   da agenda, das ligações entre apps e do resumo; abrir o endereço dele mostra "Este app não faz
+   parte do plano da instituição" (sem dados). Vale também para as páginas públicas do Talentos.
+   Os dados do app **não são apagados**: ao contratar de novo, tudo volta.
+9. **Mudar de plano ou complemento** vale na hora, sem cobrança proporcional (a cobrança é por fora);
+   registra auditoria. Núcleo (pessoas, acessos, auditoria, agenda) nunca sai.
+10. **Rotina idempotente**: rodar duas vezes no mesmo dia não repete e-mail nem suspensão; a falha
+    de uma instituição não impede as outras (padrão da rotina atual).
+11. **Quem altera**: só a Administração da rede (permissão acima); teste de que a Administração
+    da instituição e os demais perfis não alteram nem leem pagamentos.
+12. Nenhum e-mail, tela, log ou auditoria traz valor cobrado ou dado de pessoa além do contato de cobrança.
+
+### Telas
+
+**1. Rede › Instituições (alterada)** — Administração da rede quer saber quem precisa de atenção.
+- Primeira dobra: acima da lista, `Aviso` com a contagem "N em atraso · M vencem em 7 dias" (só
+  aparece se N+M > 0); a lista ganha as colunas **Plano**, **Vencimento** e **Pagamento**
+  (`Etiqueta` com texto: "Em dia", "Vence hoje", "Em tolerância", "Vencida", "Isenta", "Sem pagamento").
+- Ação principal na linha: **Marcar pagamento** (abre `Janela` com a data de recebimento, o valor
+  opcional e o resumo "Novo vencimento: dd/mm/aaaa"; um clique para confirmar). O botão **Ativar**
+  fica desabilitado, com dica, enquanto não houver o primeiro pagamento.
+- Estados: gravando (`BotaoEnviar`), gravou (`Notificacao` "Pagamento registrado. Novo vencimento:
+  dd/mm/aaaa"), erro (mantém o que a pessoa digitou), sem permissão (a página não aparece).
+- Celular: a tabela rola na horizontal; **Marcar pagamento** continua visível na primeira coluna.
+
+**2. Cadastro da instituição, bloco "Plano e cobrança" (alterado)**: campos Plano, Ciclo,
+Complementos (caixas), E-mail para avisos de cobrança e Observação. Rótulo sempre visível, dica
+"Quem recebe o aviso de vencimento". Obrigatórios: plano, ciclo e e-mail. Se der erro, os campos
+ficam como a pessoa digitou. Mudar de plano mostra antes "Estes apps deixam de aparecer: …" (confirmação
+com `FormularioConfirmado`, pois some do menu da instituição).
+
+**3. Rede › Instituições › Pagamentos (nova, uma página por instituição)**: histórico (data,
+ciclo, plano, valor, vencimento antes e depois, quem registrou) com `TabelaDados`; botão **Estornar
+último pagamento** (`FormularioConfirmado`: "O vencimento volta para dd/mm/aaaa. Esta ação fica registrada").
+Vazio: `EstadoVazio` "Nenhum pagamento registrado. Marque o primeiro para poder ativar a instituição."
+
+**4. Administração › Plano (nova, na instituição)**: só leitura: plano, apps incluídos, complementos,
+vencimento e situação. Sem pagamentos nem valores. Texto de contato: "Para mudar de plano, fale
+com a Administração da rede." (o contato real é informado pela Diretoria).
+
+**5. Faixa de aviso (`Aviso`) no topo de toda a instituição**: aparece do dia do vencimento até a
+regularização, só para a Administração da plataforma da instituição: "O plano vence hoje" /
+"O plano venceu em dd/mm. O acesso será suspenso em dd/mm se o pagamento não for registrado."
+Sem botão de pagar (não há gateway): diz com quem falar.
+
+**6. Instituição suspensa**: a tela de suspensão existente ganha, quando o motivo é pagamento, o
+texto "O acesso está suspenso por falta de pagamento. Os dados continuam guardados; ao regularizar,
+o acesso volta sozinho." Nunca cita valores.
+
+**Sugestões de melhoria (não incluídas; a Diretoria decide)**: aviso 7 dias antes de vencer;
+relatório mensal de receita prevista; tabela de preços dentro do Elo; botão "Copiar mensagem de
+cobrança" para a Administração da rede mandar por fora.
+
+### Manual e Ajuda
+O capítulo "Administração da rede" ganha "Planos e pagamento" (marcar pagamento, estorno, o que
+acontece no vencimento); a Ajuda da Administração da plataforma ganha "Plano e vencimento".
+Sem nomes de instituição reais nos textos.
+
+### Fica de fora
+- Gateway de pagamento, Pix, boleto, nota fiscal e conciliação bancária.
+- Preços de plano e de complemento, desconto, cobrança proporcional e reembolso.
+- Período grátis e plano gratuito.
+- Autoatendimento: a instituição escolher ou trocar o plano sozinha.
+- Limites por plano (número de usuários, armazenamento).
+- Novos apps; só se muda **quais** apps cada instituição vê.
+
+### Frentes
+- **regras e dados**: tabelas `Assinaturas` e `Pagamentos`, migração `0002_assinaturas`, catálogo
+  de planos, cálculo da situação e do vencimento, marcar/estornar, ativar com pagamento, tarefa
+  da rotina para a **rede** (avisos e suspensão, em `rodarRotina`, separada das tarefas por
+  instituição), lista de apps liberados por instituição na composição (`src/plataforma`) e o
+  filtro dela em menu, busca, agenda, ligações e rotas dos módulos e do Talentos. Os módulos em si
+  **não mudam** (regra 2: o filtro fica na plataforma).
+- **telas**: itens 1 a 6 acima.
+- **infraestrutura**: nenhuma variável nova; usa a `ROTINA_TOKEN` e o e-mail de envio já existentes.
+
+### Entregas (sugestão; cada uma conferível na prévia)
+1. **Assinatura e vencimento**: tabelas, migração, catálogo, bloco "Plano e cobrança", marcar
+   pagamento, histórico e estorno, ativar exige pagamento, colunas na lista da Rede.
+2. **Apps por plano**: lista de apps liberados filtra menu, busca, agenda, ligações e rotas;
+   mensagem "app fora do plano"; tela Plano da instituição.
+3. **Avisos e suspensão automática**: tarefa da rotina, e-mails, faixa de aviso, texto da suspensão,
+   reativação ao pagar; manual e Ajuda.
+Se a Diretoria preferir, cada entrega vira sub-issue (a ordem acima é a de construção).
+
+### Demonstração
+A instituição fictícia 1 fica isenta; a 2 vem com plano Intermediário, mensal, vencendo em 3 dias e um
+complemento (Saúde). A rotina aceita a data "de hoje" injetada nos testes; na prévia, a Administração
+da rede fictícia pode marcar pagamento e ver o vencimento mudar. Para ver o aviso e a suspensão, a
+prévia tem uma instituição fictícia 3 já vencida há 3 dias (aviso) — o teste automatizado cobre os 5 dias.
+
+### Critérios de pronto (na prévia)
+- Cadastrar plano numa instituição fictícia em preparação: **Ativar** fica bloqueado; marcar o
+  primeiro pagamento libera e mostra o vencimento (+30 dias no mensal, +1 ano no anual).
+- Marcar pagamento antecipado soma ao vencimento atual; estornar devolve o vencimento anterior.
+- Instituição fictícia com plano Básico não mostra Orçamento, Projetos, Parcerias nem Talentos
+  no menu, na busca e na agenda; abrir o endereço dá "fora do plano".
+- Instituição vencida mostra a faixa de aviso aos administradores e, passados 5 dias, a rotina a suspende
+  com o texto de falta de pagamento; marcar pagamento a reativa.
+- Instituição isenta se comporta como hoje.
+
+### Decisões tomadas sozinho (com o custo se estiverem erradas)
+- **Sem assinatura = isenta** (Apae Batatais continua como hoje). Errada: alguém usa de graça sem
+  querer; custo é cadastrar o plano depois.
+- **Pagamento adiantado soma ao vencimento atual** (a proposta diz "hoje + 30 dias"). Errada: a
+  Diretoria quer exatamente hoje + 30; é trocar uma linha da regra 2 e o teste.
+- **Tolerância**: aviso no vencimento, segundo aviso no 5º dia, suspende no 6º dia (hoje > vencimento + 5).
+- **Aviso por e-mail ao contato de cobrança e faixa na tela**, só para a Administração da instituição.
+- **Estorno em vez de edição** de pagamento (nada é apagado). Custo: um clique a mais.
+- **Cada app setorial é um complemento separado**; Avaliação, Educação e Saúde não dependem entre si.
+- **Plano mais baixo não apaga dados**: o app some e os dados ficam guardados.
+- **Valor do pagamento é opcional e só informativo**, já que os preços estão a confirmar.
+- **Reativação automática só para suspensão por falta de pagamento.**
+- **Rotina existente a cada 15 min faz o trabalho** (sem agendador novo); o aviso pode atrasar alguns minutos.
