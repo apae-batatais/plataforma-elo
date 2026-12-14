@@ -394,3 +394,11 @@ Especificação: seção "Assinatura, planos e controle de pagamento" em `docs/e
 - [ ] Autoatendimento: a instituição escolher ou trocar o plano sozinha.
 - [ ] Aviso 7 dias antes do vencimento e relatório de receita prevista (sugestões, a Diretoria decide).
 - [ ] Limites por plano (usuários, armazenamento) e cobrança proporcional na troca de plano.
+
+## Núcleo: mais de um papel por pessoa (issue #348, especificação em `docs/especificacao-pessoas-e-vinculos.md`)
+
+Especificada em 10/12/2026. Ficou para depois:
+
+- [ ] Corrigir início ou fim de um papel já gravado, pela tela.
+- [ ] Motivo ao encerrar papel (exige coluna nova em `Papeis`).
+- [ ] Etiquetas de todos os papéis ao lado do nome na lista de Pessoas (sugestão).

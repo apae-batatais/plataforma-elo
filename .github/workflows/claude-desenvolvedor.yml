@@ -6,6 +6,7 @@
 #  - quando a Diretoria comenta numa issue em construção (resposta a uma pergunta).
 # Entrega um PR com "Entrega #n", já verificado, com a prévia publicada pelo workflow Publicar.
 # Se falhar, marca a issue com "falha de agente" para o DevOps resolver (sem chamar a Diretoria).
+# No fim, salva no GitHub os commits que o agente não enviou (a máquina da rodada é apagada).
 #
 # O gatilho de comentário ignora: issue fechada (evita construir proposta já entregue) e
 # comentário com o rodapé do Claude Code (o DevOps comenta com o login da Diretoria; só
@@ -98,9 +99,12 @@ jobs:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # O workflow Aprovação chama o Desenvolvedor pela automação do GitHub (github-actions).
           allowed_bots: github-actions
+          # A espera pela verificação é feita em primeiro plano, sem encerrar a resposta (o prompt explica):
+          # aqui, encerrar a resposta encerra a rodada, e o aviso do Monitor nunca chega (#343, 12/12/2026).
+          # O Monitor segue liberado só para não ser recusado se o agente tentar usá-lo.
           claude_args: >-
             --max-turns 250
-            --allowedTools "Read,Write,Edit,Glob,Grep,Skill,Bash"
+            --allowedTools "Read,Write,Edit,Glob,Grep,Skill,Bash,Monitor"
           prompt: |
             Você é o Desenvolvedor do Elo. Trabalhe sozinho, sem esperar resposta nesta sessão.
 
@@ -130,7 +134,16 @@ jobs:
                mexem (`gh api "repos/{owner}/{repo}/pulls?state=open&per_page=50"` e `.../pulls/<n>/files`).
             7. Atualize o ramo com a main (`git fetch origin main` e `git merge origin/main`) antes de
                verificar e de novo antes de abrir o PR, seguindo "Atualizar o ramo com a main" do CLAUDE.md.
-               Rode `npm run verificar` e `npm run build` até tudo passar. Se houver tela, faça também a
+               Rode `npm run verificar` e `npm run build` até tudo passar.
+               Nesta automação, encerrar a resposta encerra a rodada: ninguém volta para continuar.
+               Nunca termine a resposta para esperar algo (nem com o Monitor). Os testes passam de 10 min:
+               inicie-os com o Bash em segundo plano (`run_in_background`), com este comando:
+                 rm -f /tmp/v.fim; npm run verificar > /tmp/v.log 2>&1; echo $? > /tmp/v.fim
+               e espere em primeiro plano, com chamadas do Bash de até 9 min (timeout 600000), repetindo
+               até o arquivo /tmp/v.fim existir:
+                 timeout 540 bash -c 'until [ -f /tmp/v.fim ]; do sleep 10; done'; cat /tmp/v.fim; tail -c 3000 /tmp/v.log
+               Se não conseguir confirmar a verificação, comente na issue o que foi feito e o que falta;
+               nunca termine a rodada calado. Se houver tela, faça também a
                "Revisão de usabilidade" da habilidade telas na demonstração e leve o resultado ao PR.
                Se a entrega cria ou muda tela, atualize no mesmo PR a Ajuda (`src/app/(elo)/ajuda/`),
                com o passo a passo filtrado pelo perfil; é a fonte única do manual.
@@ -143,6 +156,43 @@ jobs:
             Para textos longos em comentários e PRs, grave o texto num arquivo e use `--body-file`
             (evita barras invertidas antes das aspas). Nunca passe o caminho do arquivo em
             `--body`: isso grava o caminho como texto do comentário, não o conteúdo (issue #313).
+
+      # Salvar o ramo (decisão da Diretoria de 12/12/2026): a máquina da rodada é apagada no fim, e um
+      # commit que o agente não enviou se perde (#343: a parte 1 sumiu assim). Envia ao GitHub todo ramo
+      # local, menos a main, com commits que ainda não estão lá. Nunca força: se o ramo do GitHub andou,
+      # guarda a cópia em `salvo/<ramo>-<rodada>`. Enviado com o token da rodada, não dispara outros
+      # workflows (sem gastar minutos de verificação à toa).
+      - name: Salvar o ramo da rodada
+        if: always() && steps.conferir.outputs.pode == 'true'
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          URL="${URL_SALVAR:-https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git}"
+          # Ignora credenciais que o agente deixou na configuração do git (podem já ter sido revogadas).
+          g() { git -c http.https://github.com/.extraheader= -c http.extraheader= "$@"; }
+          g fetch -q "$URL" '+refs/heads/*:refs/remotes/salvar/*' || exit 0
+          for b in $(git for-each-ref --format='%(refname:short)' refs/heads/); do
+            if [ "$b" = main ]; then
+              # Commit feito direto na main nunca vai para a main: só para salvo/.
+              [ -z "$(git rev-list "refs/remotes/salvar/main..main")" ] && continue
+              g push -q "$URL" "refs/heads/main:refs/heads/salvo/main-${GITHUB_RUN_ID}" \
+                && echo "::warning::Commits feitos na main local; cópia salva em salvo/main-${GITHUB_RUN_ID}."
+              continue
+            fi
+            if git rev-parse -q --verify "refs/remotes/salvar/$b" >/dev/null; then
+              [ -z "$(git rev-list "refs/remotes/salvar/$b..$b")" ] && continue
+            else
+              [ -z "$(git rev-list "refs/remotes/salvar/main..$b")" ] && continue
+            fi
+            if g push -q "$URL" "refs/heads/$b:refs/heads/$b"; then
+              echo "::notice::Ramo $b salvo no GitHub."
+            else
+              g push -q "$URL" "refs/heads/$b:refs/heads/salvo/$b-${GITHUB_RUN_ID}" \
+                && echo "::warning::Ramo $b divergiu no GitHub; cópia salva em salvo/$b-${GITHUB_RUN_ID}." \
+                || echo "::warning::Não consegui salvar o ramo $b no GitHub."
+            fi
+          done
+          exit 0
 
       # Registro do agente para o DevOps (decisão da Diretoria de 10/12/2026): quando a rodada termina
       # sem PR de entrega aberto para a issue, guarda o registro completo da sessão por 3 dias, para
