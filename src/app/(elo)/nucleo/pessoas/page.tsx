@@ -13,6 +13,7 @@ import { Campo, estiloEntrada } from '@/ui/campo';
 import { FormularioConfirmado } from '@/ui/confirmar';
 import { IconeBusca, IconeMais } from '@/ui/icones';
 import { JanelaFormulario } from '@/ui/janela';
+import { LinkBotao } from '@/ui/botao';
 import { CabecalhoPagina, EstadoVazio, Etiqueta, tabela } from '@/ui/pagina';
 import { PiscaOndeMudou } from '@/ui/pisca-onde-mudou';
 import { acaoCorrigirPessoa, acaoEncerrarVinculo, acaoVincularPessoa } from './acoes';
@@ -56,9 +57,10 @@ export default async function Pessoas({ searchParams }: { searchParams: Promise<
   const termo = semAcento(busca.trim());
   const pessoas = todas.filter((p) => (!termo || semAcento(p.nome).includes(termo)) && (!papel || p.papeis.includes(papel)));
   const contagem = (x: string) => todas.filter((p) => p.papeis.includes(x)).length;
-  const filtros = [{ valor: '', rotulo: 'Todas', n: todas.length }, ...Object.entries(PAPEIS).map(([valor, rotulo]) => ({ valor, rotulo, n: contagem(valor) }))].filter(
-    (f) => f.valor === '' || f.n > 0,
-  );
+  const filtros = [
+    { valor: '', rotulo: 'Todas', n: todas.length },
+    ...Object.entries(PAPEIS).map(([valor, rotulo]) => ({ valor, rotulo, n: contagem(valor) })),
+  ].filter((f) => f.valor === '' || f.n > 0);
   const link = (valor: string) => {
     const q = new URLSearchParams({ ...(busca ? { busca } : {}), ...(valor ? { papel: valor } : {}) });
     return `/nucleo/pessoas${q.size ? `?${q}` : ''}`;
@@ -72,17 +74,22 @@ export default async function Pessoas({ searchParams }: { searchParams: Promise<
         descricao="Atendidos, familiares e equipe que o seu perfil permite ver. Quem não aparece está fora do seu escopo de acesso."
         acoes={
           podeCadastrar && (
-            <JanelaFormulario
-              rotulo={
-                <>
-                  <IconeMais tamanho={16} /> Cadastrar pessoa
-                </>
-              }
-              titulo="Cadastrar pessoa"
-              descricao="Só o nome é obrigatório. Escolha o serviço para a pessoa já aparecer para avaliar."
-            >
-              <FormularioCadastro servicos={servicosDoEscopo} papeis={papeisParaEscolher} />
-            </JanelaFormulario>
+            <>
+              <LinkBotao href="/nucleo/pessoas/importar" variante="secundario">
+                Importar planilha
+              </LinkBotao>
+              <JanelaFormulario
+                rotulo={
+                  <>
+                    <IconeMais tamanho={16} /> Cadastrar pessoa
+                  </>
+                }
+                titulo="Cadastrar pessoa"
+                descricao="Só o nome é obrigatório. Escolha o serviço para a pessoa já aparecer para avaliar."
+              >
+                <FormularioCadastro servicos={servicosDoEscopo} papeis={papeisParaEscolher} />
+              </JanelaFormulario>
+            </>
           )
         }
       />
@@ -134,7 +141,11 @@ export default async function Pessoas({ searchParams }: { searchParams: Promise<
             ) : undefined
           }
         >
-          {todas.length === 0 ? (podeCadastrar ? 'Cadastre a primeira pessoa e vincule-a a um serviço.' : 'Se você deveria ver atendidos de um serviço, peça à administração para ajustar o seu perfil.') : 'Confira a grafia ou tente só o primeiro nome.'}
+          {todas.length === 0
+            ? podeCadastrar
+              ? 'Cadastre a primeira pessoa e vincule-a a um serviço.'
+              : 'Se você deveria ver atendidos de um serviço, peça à administração para ajustar o seu perfil.'
+            : 'Confira a grafia ou tente só o primeiro nome.'}
         </EstadoVazio>
       ) : (
         <div className={tabela.moldura}>
@@ -142,10 +153,18 @@ export default async function Pessoas({ searchParams }: { searchParams: Promise<
             <caption className="sr-only">{pessoas.length} pessoas</caption>
             <thead className={tabela.cabeca}>
               <tr>
-                <th scope="col" className={tabela.th}>Nome</th>
-                <th scope="col" className={tabela.th}>Papel</th>
-                <th scope="col" className={tabela.th}>Serviço</th>
-                <th scope="col" className={tabela.th}><span className="sr-only">Ações</span></th>
+                <th scope="col" className={tabela.th}>
+                  Nome
+                </th>
+                <th scope="col" className={tabela.th}>
+                  Papel
+                </th>
+                <th scope="col" className={tabela.th}>
+                  Serviço
+                </th>
+                <th scope="col" className={tabela.th}>
+                  <span className="sr-only">Ações</span>
+                </th>
               </tr>
             </thead>
             <tbody>
