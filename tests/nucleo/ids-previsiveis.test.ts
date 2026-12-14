@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { idsPrevisiveis } from '@/nucleo/armazenamento/ids-previsiveis';
-import { ArmazenamentoMemoria } from '@/nucleo/armazenamento/memoria';
+import { armazenamentoDeTeste } from '../apoio/planilhas-teste';
 import { lerTabela, type Planilhas } from '@/nucleo/armazenamento/tabela';
 import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
 import { popularDadosFicticios } from '@/nucleo/estrutura/dados-ficticios';
@@ -33,7 +33,7 @@ describe('idsPrevisiveis', () => {
 describe('demonstração com identificadores fixos', () => {
   async function montar(): Promise<Planilhas> {
     const chaves = ['nucleo', 'auditoria', ...new Set(TABELAS_DOS_MODULOS.map((t) => t.planilha))];
-    const p: Planilhas = { armazenamento: new ArmazenamentoMemoria(chaves), idDe: (c) => c, novoId: idsPrevisiveis('exemplo') };
+    const p: Planilhas = { armazenamento: await armazenamentoDeTeste(), idDe: (c) => c, novoId: idsPrevisiveis('exemplo') };
     await prepararEstrutura(p, ESTRUTURA_DOS_MODULOS, 'sistema');
     await popularDadosFicticios(p);
     await popularDemonstracaoDosModulos(p);

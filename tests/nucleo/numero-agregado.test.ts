@@ -1,9 +1,9 @@
 /** Número agregado protegido (ADR-023): mínimo de 5 pessoas, aplicado na origem. */
 import { describe, expect, it } from 'vitest';
-import { ArmazenamentoMemoria } from '@/nucleo/armazenamento/memoria';
+import { armazenamentoDeTeste } from '../apoio/planilhas-teste';
 import { inserir, type Planilhas } from '@/nucleo/armazenamento/tabela';
 import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
-import { VinculosServico } from '@/nucleo/estrutura/tabelas';
+import { Pessoas, Servicos, VinculosServico } from '@/nucleo/estrutura/tabelas';
 import { MINIMO_DE_PESSOAS, numeroAgregado } from '@/nucleo/ligacoes/numero-agregado';
 import { vinculosAtivosProtegido } from '@/nucleo/pessoas/contagem';
 
@@ -36,10 +36,17 @@ describe('numeroAgregado', () => {
 
 describe('vinculosAtivosProtegido', () => {
   async function planilhaCom(qtd: number, extra?: { saida: string }) {
-    const p: Planilhas = { armazenamento: new ArmazenamentoMemoria(['nucleo', 'auditoria']), idDe: (c) => c };
+    const p: Planilhas = { armazenamento: await armazenamentoDeTeste(), idDe: (c) => c };
     await prepararEstrutura(p, { tabelas: [], perfis: [], permissoes: [] });
-    for (let i = 0; i < qtd; i++) await inserir(p, VinculosServico, { pessoa_id: `p${i}`, servico: 'escola', entrada: '2026-01-01', ...(extra ?? {}) }, { email: 'teste' });
-    await inserir(p, VinculosServico, { pessoa_id: 'outro', servico: 'outro_servico', entrada: '2026-01-01' }, { email: 'teste' });
+    const autor = { email: 'teste' };
+    // No banco, vínculo exige pessoa e serviço cadastrados (chave estrangeira).
+    for (const codigo of ['escola', 'outro_servico']) await inserir(p, Servicos, { codigo, nome: codigo, unidade: 'sede', eixo: null } as never, autor);
+    for (let i = 0; i < qtd; i++) {
+      const pessoa = await inserir(p, Pessoas, { nome: `Pessoa ${i}` }, autor);
+      await inserir(p, VinculosServico, { pessoa_id: pessoa.id, servico: 'escola', entrada: '2026-01-01', ...(extra ?? {}) }, autor);
+    }
+    const outra = await inserir(p, Pessoas, { nome: 'Pessoa de outro serviço' }, autor);
+    await inserir(p, VinculosServico, { pessoa_id: outra.id, servico: 'outro_servico', entrada: '2026-01-01' }, autor);
     return p;
   }
 

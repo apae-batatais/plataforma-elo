@@ -1,7 +1,7 @@
 /** Anel da tela inicial: quem recebe, com dados FICTÍCIOS. */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Autorizador } from '@/nucleo/acesso/autorizador';
-import { ArmazenamentoMemoria } from '@/nucleo/armazenamento/memoria';
+import { armazenamentoDeTeste } from '../apoio/planilhas-teste';
 import { lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
 import { popularDadosFicticios } from '@/nucleo/estrutura/dados-ficticios';
 import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
@@ -30,7 +30,7 @@ const ficha = (x: object) => ({
 });
 
 beforeEach(async () => {
-  p = { armazenamento: new ArmazenamentoMemoria(['nucleo', 'auditoria', 'avaliacao_assistencia', 'requisicoes']), idDe: (c) => c };
+  p = { armazenamento: await armazenamentoDeTeste(), idDe: (c) => c };
   const permissoes = [avaliacao, requisicoes].flatMap((m) => Object.entries(m.permissoesPorPerfil).flatMap(([perfil, l]) => l.map((permissao) => ({ perfil, permissao }))));
   await prepararEstrutura(p, {
     tabelas: [...TABELAS_AVALIACAO, ...TABELAS_REQUISICOES] as never,
