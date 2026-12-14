@@ -53,7 +53,7 @@ describe('primeiro uso com planilhas em branco', () => {
     const p = await planilhasEmBranco();
     let operacoes = 0;
     const a = p.armazenamento as unknown as Record<string, (...args: unknown[]) => Promise<unknown>>;
-    for (const m of ['lerAbas', 'acrescentar', 'gravarLinha', 'garantirAbas']) {
+    for (const m of ['lerAbas', 'acrescentar', 'gravarLinha']) {
       const original = a[m].bind(p.armazenamento);
       a[m] = (...args: unknown[]) => {
         operacoes++;

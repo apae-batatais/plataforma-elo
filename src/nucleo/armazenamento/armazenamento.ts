@@ -18,14 +18,6 @@ export interface Armazenamento {
   gravarLinha(planilha: string, aba: string, numero: number, valores: Linha): Promise<void>;
   /** Regrava várias linhas inteiras numa só chamada (ex.: encerrar muitos registros). */
   gravarLinhas(planilha: string, aba: string, linhas: readonly { numero: number; valores: Linha }[]): Promise<void>;
-  /**
-   * Cria as abas que não existem e grava o cabeçalho das que estão vazias,
-   * com o mínimo de chamadas. Devolve os nomes das abas criadas ou preenchidas.
-   * Nunca altera aba que já tem conteúdo.
-   */
-  garantirAbas(planilha: string, abas: readonly { aba: string; cabecalho: readonly string[] }[]): Promise<string[]>;
-  /** Nomes das abas da planilha (confere se ela existe e está compartilhada, sem ler dados). */
-  listarAbas(planilha: string): Promise<string[]>;
 }
 
 /** Erro de armazenamento com mensagem em português para a Diretoria. */
