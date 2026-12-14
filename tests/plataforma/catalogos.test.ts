@@ -12,13 +12,12 @@ import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
 import { Atribuicoes, PerfilPermissoes, Servicos, Usuarios } from '@/nucleo/estrutura/tabelas';
 import { listarFontesDosTermos } from '@/modulos/orcamento/aplicacao/fontes-termo';
 import { catalogoParcerias } from '@/plataforma/catalogos';
-import { ESTRUTURA_DOS_MODULOS, popularDemonstracaoDosModulos, TABELAS_DOS_MODULOS } from '@/plataforma/registro-modulos';
+import { ESTRUTURA_DOS_MODULOS, popularDemonstracaoDosModulos } from '@/plataforma/registro-modulos';
 
 let p: Planilhas;
 const AGORA = new Date('2026-10-15T12:00:00Z');
 
 beforeAll(async () => {
-  const chaves = ['nucleo', 'auditoria', ...new Set(TABELAS_DOS_MODULOS.map((t) => t.planilha))];
   p = { armazenamento: await armazenamentoDeTeste(), idDe: (c) => c, novoId: idsPrevisiveis('teste') };
   await prepararEstrutura(p, ESTRUTURA_DOS_MODULOS, 'sistema', []);
   await popularDadosFicticios(p);

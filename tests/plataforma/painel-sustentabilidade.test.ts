@@ -8,13 +8,12 @@ import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
 import { Atribuicoes, PerfilPermissoes, Servicos, Usuarios } from '@/nucleo/estrutura/tabelas';
 import { painelSustentabilidade } from '@/modulos/orcamento';
 import { catalogoDeParcerias } from '@/plataforma/ligacoes';
-import { ESTRUTURA_DOS_MODULOS, popularDemonstracaoDosModulos, TABELAS_DOS_MODULOS } from '@/plataforma/registro-modulos';
+import { ESTRUTURA_DOS_MODULOS, popularDemonstracaoDosModulos } from '@/plataforma/registro-modulos';
 
 let p: Planilhas;
 const AGORA = new Date('2026-11-14T15:00:00Z');
 
 beforeAll(async () => {
-  const chaves = ['nucleo', 'auditoria', ...new Set(TABELAS_DOS_MODULOS.map((t) => t.planilha))];
   p = { armazenamento: await armazenamentoDeTeste(), idDe: (c) => c, novoId: idsPrevisiveis('teste') };
   await prepararEstrutura(p, ESTRUTURA_DOS_MODULOS, 'sistema', []);
   await popularDadosFicticios(p);

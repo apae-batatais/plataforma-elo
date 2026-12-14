@@ -88,7 +88,7 @@ describe('migração em "Aplicar atualização"', () => {
     const r2 = await prepararEstrutura(p, { tabelas: [FeriadosRequisicoes], feriadosAntigos: { planilha: 'requisicoes', ler: antigos } });
     expect(r2.ajustes).toEqual([]);
     // Sem a planilha do módulo entre as preparadas, a migração é pulada.
-    const semModulo = await planilhasDeTeste();
+    const semModulo = await planilhasDeTeste({ separado: true });
     expect((await prepararEstrutura(semModulo, { feriadosAntigos: { planilha: 'requisicoes', ler: antigos } })).ajustes).toEqual([]);
     const ativos = (await lerTabela(p, Feriados)).ativos();
     expect(ativos.map((f) => f.data).sort()).toEqual(['2026-11-02', '2026-12-24']);

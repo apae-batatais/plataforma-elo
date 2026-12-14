@@ -19,14 +19,13 @@ import { indicadoresDaPlataforma as indicadoresRequisicoes } from '@/modulos/req
 import { painelDePrazos } from '@/modulos/requisicoes/aplicacao/requisicoes';
 import { navegacaoDoUsuario } from '@/plataforma/navegacao';
 import { anoDoPainel, painelDeIndicadores, type FonteDeIndicadores } from '@/plataforma/indicadores';
-import { ESTRUTURA_DOS_MODULOS, MODULOS, popularDemonstracaoDosModulos, TABELAS_DOS_MODULOS } from '@/plataforma/registro-modulos';
+import { ESTRUTURA_DOS_MODULOS, MODULOS, popularDemonstracaoDosModulos } from '@/plataforma/registro-modulos';
 
 let p: Planilhas;
 const AGORA = new Date('2026-11-14T15:00:00Z');
 const PERIODO = { ano: 2026, agora: AGORA };
 
 beforeAll(async () => {
-  const chaves = ['nucleo', 'auditoria', ...new Set(TABELAS_DOS_MODULOS.map((t) => t.planilha))];
   p = { armazenamento: await armazenamentoDeTeste(), idDe: (c) => c, novoId: idsPrevisiveis('teste') };
   await prepararEstrutura(p, ESTRUTURA_DOS_MODULOS, 'sistema', []);
   await popularDadosFicticios(p);

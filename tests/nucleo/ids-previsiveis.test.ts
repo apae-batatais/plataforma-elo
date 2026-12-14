@@ -32,7 +32,6 @@ describe('idsPrevisiveis', () => {
 
 describe('demonstração com identificadores fixos', () => {
   async function montar(): Promise<Planilhas> {
-    const chaves = ['nucleo', 'auditoria', ...new Set(TABELAS_DOS_MODULOS.map((t) => t.planilha))];
     const p: Planilhas = { armazenamento: await armazenamentoDeTeste(), idDe: (c) => c, novoId: idsPrevisiveis('exemplo') };
     await prepararEstrutura(p, ESTRUTURA_DOS_MODULOS, 'sistema');
     await popularDadosFicticios(p);
