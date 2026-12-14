@@ -1,8 +1,8 @@
 # Andamento · Limpeza interna do armazenamento (#343)
 
-- [ ] Parte 1: testes do Núcleo em PGlite.
-- [ ] Parte 2: testes da plataforma em PGlite.
-- [ ] Parte 3: testes dos módulos em PGlite.
+- [x] Parte 1: testes do Núcleo em PGlite (`planilhasDeTeste` e `armazenamentoDeTeste` abrem um PGlite migrado; um por arquivo, esvaziado entre os testes).
+- [x] Parte 2: testes da plataforma em PGlite.
+- [x] Parte 3: testes dos módulos em PGlite (apoios de teste dos módulos sem híbrido nem memória).
 - [ ] Parte 4: retirada de `ArmazenamentoMemoria`, `ArmazenamentoHibrido`, `garantirAbas` e `tabela.ts`.
 - [ ] Parte 5: troca dos nomes da época das planilhas (entra, por último, como manda a especificação do PR #344).
 
