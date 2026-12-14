@@ -18,7 +18,6 @@ import {
   sugerirColunas,
   type AbaImportada,
   type AbaResumida,
-  type CampoDePara,
   type CelulaImportada,
   type MapeamentoPlanilha,
 } from '@/nucleo/importacao/planilha';

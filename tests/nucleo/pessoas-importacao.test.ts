@@ -10,7 +10,7 @@ import { lerXlsx } from '@/nucleo/importacao/leitura-xlsx';
 import { mapeamentoSugerido, sugerirColunas } from '@/nucleo/importacao/planilha';
 import { Atribuicoes, Papeis, PerfilPermissoes, Pessoas, RegistrosAuditoria, Servicos, Usuarios, VinculosServico } from '@/nucleo/estrutura/tabelas';
 import { cadastrarPessoa } from '@/nucleo/pessoas/gravacao';
-import { analisarPessoas, CAMPOS_PESSOA, descreverArquivoDePessoas, importarPessoas, MAXIMO_PESSOAS, type MapeamentoPessoas } from '@/nucleo/pessoas/importacao';
+import { analisarPessoas, CAMPOS_PESSOA, descreverArquivoDePessoas, importarPessoas, MAXIMO_PESSOAS } from '@/nucleo/pessoas/importacao';
 import { planilhasDeTeste } from '../apoio/planilhas-teste';
 
 let p: Planilhas;
@@ -41,7 +41,6 @@ const CABECALHO = ['Nome', 'CPF', 'Celular', 'Município', 'Nascimento'];
 async function abasDe(linhas: Celula[][]) {
   return lerXlsx(await xlsx(linhas));
 }
-const mapa = async (linhas: Celula[][]): Promise<MapeamentoPessoas> => mapeamentoSugerido(await abasDe(linhas), CAMPOS_PESSOA)!;
 async function analisar(linhas: Celula[][], email = 'diretora@teste.org') {
   const abas = await abasDe(linhas);
   return analisarPessoas(p, await como(email), abas, mapeamentoSugerido(abas, CAMPOS_PESSOA)!, AGORA);

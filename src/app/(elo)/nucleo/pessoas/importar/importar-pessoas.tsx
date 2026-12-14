@@ -140,7 +140,7 @@ export function ImportarPessoas({ lerArquivo, analisar, importar, maximo }: Prop
               </li>
             ))}
           </ul>
-          <p className="mt-2">Enviar o mesmo arquivo de novo é seguro: quem já foi cadastrado aparece como "Já está no cadastro".</p>
+          <p className="mt-2">Enviar o mesmo arquivo de novo é seguro: quem já foi cadastrado aparece como &quot;Já está no cadastro&quot;.</p>
         </Aviso>
         <LinkBotao href="/nucleo/pessoas?ok=Importa%C3%A7%C3%A3o%20conclu%C3%ADda.">Ir para Pessoas</LinkBotao>
       </section>
