@@ -392,3 +392,11 @@ Especificada em 10/12/2026. Ficou para depois:
 - [ ] Buscar cidade, bairro e UF a partir do CEP (depende de contratar um serviço externo; decisão de 09/12/2026).
 - [ ] Logradouro, número e complemento do endereço.
 - [ ] Decidir se `cidade` também passa a ter sigilo `pessoal`.
+
+## Núcleo: mais de um papel por pessoa (issue #348, especificação em `docs/especificacao-pessoas-e-vinculos.md`)
+
+Especificada em 10/12/2026. Ficou para depois:
+
+- [ ] Corrigir início ou fim de um papel já gravado, pela tela.
+- [ ] Motivo ao encerrar papel (exige coluna nova em `Papeis`).
+- [ ] Etiquetas de todos os papéis ao lado do nome na lista de Pessoas (sugestão).

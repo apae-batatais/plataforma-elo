@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { aplicar, comentarioDeAgente, entregaParcial, etapaDaEtiqueta, etiquetaDe, executar, mudancas, podeConstruir, referencias, temPerguntaAberta, tipoDoPR, trocaDeEtiquetas } from '../../.github/scripts/fluxo-quadro.mjs';
+import { aplicar, comentarioDeAgente, entregaParcial, etapaDaEtiqueta, etiquetaDe, etiquetasDoTipo, executar, mudancas, podeConstruir, referencias, temPerguntaAberta, tipoDoPR, trocaDeEtiquetas } from '../../.github/scripts/fluxo-quadro.mjs';
 
 type Issue = { number: number; state: string; labels: { name: string }[]; node_id: string; pull_request?: unknown };
 
@@ -74,9 +74,10 @@ describe('fluxo do quadro', () => {
     expect(mudancas({ tipo: 'pr_fechado', texto, etiquetas })).toEqual([{ issue: 9, etapa: 'Pronta para construir' }]);
   });
 
-  it('PR sem etiqueta de tipo, ou com tipo que não combina, não move nenhuma issue', () => {
-    expect(mudancas({ tipo: 'pr_merge', texto: 'Entrega #9', etiquetas: [] })).toEqual([]);
-    expect(mudancas({ tipo: 'pr_merge', texto: 'Entrega #9', etiquetas: ['PR: especificação'] })).toEqual([]);
+  it('tipo vem da linha do texto, não da etiqueta (#316); PR de manutenção ou ambíguo não move issue', () => {
+    expect(mudancas({ tipo: 'pr_merge', texto: 'Entrega #9', etiquetas: [] })).toEqual([{ issue: 9, etapa: 'Aprovada', fechar: true }]);
+    expect(mudancas({ tipo: 'pr_merge', texto: 'Manutenção', etiquetas: ['PR: entrega'] })).toEqual([]);
+    expect(mudancas({ tipo: 'pr_merge', texto: 'Entrega #9\nEspecifica #9', etiquetas: ['PR: entrega'] })).toEqual([]);
   });
 });
 
@@ -104,36 +105,46 @@ describe('comentarioDeAgente', () => {
 });
 
 describe('tipoDoPR', () => {
-  it('especificação: etiqueta e "Especifica #n"', () => {
-    expect(tipoDoPR({ etiquetas: ['PR: especificação'], texto: 'Especifica #9\nresumo' })).toEqual({ tipo: 'especificacao', issues: [9], erro: null });
+  it('especificação: linha "Especifica #n", com ou sem etiqueta (#316)', () => {
+    expect(tipoDoPR({ texto: 'Especifica #9\nresumo' })).toEqual({ tipo: 'especificacao', issues: [9], erro: null });
+    expect(tipoDoPR({ etiquetas: ['PR: especificação'], texto: 'Especifica #9' })).toEqual({ tipo: 'especificacao', issues: [9], erro: null });
   });
 
-  it('entrega: etiqueta e "Entrega #n"', () => {
+  it('entrega: linha "Entrega #n", com ou sem etiqueta (#316)', () => {
+    expect(tipoDoPR({ etiquetas: [], texto: 'Entrega #9' })).toEqual({ tipo: 'entrega', issues: [9], erro: null });
     expect(tipoDoPR({ etiquetas: ['app: rede', 'PR: entrega'], texto: 'Entrega #9' })).toEqual({ tipo: 'entrega', issues: [9], erro: null });
   });
 
-  it('PR de manutenção, sem etiqueta e sem referência, passa', () => {
+  it('PR de manutenção, sem referência, passa; etiqueta sozinha não muda o tipo', () => {
     expect(tipoDoPR({ etiquetas: [], texto: 'Fluxo: ajuste' })).toEqual({ tipo: null, issues: [], erro: null });
-  });
-
-  it('recusa PR com as duas etiquetas', () => {
-    expect(tipoDoPR({ etiquetas: ['PR: especificação', 'PR: entrega'], texto: 'Entrega #9' }).erro).toMatch(/as duas etiquetas/);
-  });
-
-  it('recusa referência sem etiqueta', () => {
-    expect(tipoDoPR({ etiquetas: [], texto: 'Entrega #9' }).erro).toMatch(/falta a etiqueta "PR: entrega"/);
-    expect(tipoDoPR({ etiquetas: [], texto: 'Especifica #9' }).erro).toMatch(/falta a etiqueta "PR: especificação"/);
-  });
-
-  it('recusa etiqueta sem a referência certa', () => {
-    expect(tipoDoPR({ etiquetas: ['PR: entrega'], texto: 'resumo' }).erro).toMatch(/"Entrega #n"/);
-    expect(tipoDoPR({ etiquetas: ['PR: especificação'], texto: 'Entrega #9' }).erro).toMatch(/"Especifica #n"/);
+    expect(tipoDoPR({ etiquetas: ['PR: entrega'], texto: 'resumo' })).toEqual({ tipo: null, issues: [], erro: null });
   });
 
   it('recusa PR que é especificação e entrega ao mesmo tempo', () => {
     expect(tipoDoPR({ etiquetas: ['PR: entrega'], texto: 'Entrega #9\nEspecifica #9' }).erro).toMatch(/especificação e entrega/);
   });
 
+
+  it('etiqueta de tipo segue a linha do texto (#316)', () => {
+    expect(etiquetasDoTipo({ etiquetas: [], texto: 'Entrega #9' })).toEqual({ adicionar: 'PR: entrega', remover: [] });
+    expect(etiquetasDoTipo({ etiquetas: ['PR: entrega'], texto: 'Entrega #9' })).toEqual({ adicionar: null, remover: [] });
+    expect(etiquetasDoTipo({ etiquetas: ['PR: entrega'], texto: 'Especifica #9' })).toEqual({ adicionar: 'PR: especificação', remover: ['PR: entrega'] });
+    expect(etiquetasDoTipo({ etiquetas: [{ name: 'PR: especificação' }], texto: 'Manutenção' })).toEqual({ adicionar: null, remover: ['PR: especificação'] });
+  });
+
+  it('PR de entrega aberto sem etiqueta: o Fluxo põe a etiqueta e move a issue', async () => {
+    const issues: Issue[] = [
+      { number: 9, state: 'open', labels: [{ name: 'etapa: em construção' }], node_id: 'I9' },
+      { number: 50, state: 'open', labels: [], node_id: 'P50', pull_request: {} },
+    ];
+    const github = githubFalso(issues);
+    await executar({
+      github, core,
+      context: contexto('pull_request', { action: 'opened', pull_request: { number: 50, title: 'Entrega: x', body: 'Entrega #9', state: 'open', draft: false, labels: [] } }),
+    });
+    expect(etiquetas(issues[1])).toEqual(['PR: entrega']);
+    expect(etiquetas(issues[0])).toEqual(['etapa: entrega em aprovação']);
+  });
 
   it('deixa a issue com uma etapa só e não mexe nas outras etiquetas', () => {
     expect(trocaDeEtiquetas(['app: rede', 'etapa: proposta'], 'Pronta para construir')).toEqual({

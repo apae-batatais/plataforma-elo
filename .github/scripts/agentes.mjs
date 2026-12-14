@@ -1,7 +1,7 @@
 // Cuidados com os agentes (Arquiteto, Desenvolvedor, ajustes e pedidos "@claude").
 //
 // Falha de agente é assunto técnico: quem resolve é o DevOps, nunca a Diretoria
-// (docs/metodologia.md, "Scrum Master e DevOps: quem resolve o quê").
+// (docs/metodologia.md, "DevOps: o que resolve e o que leva à Diretoria").
 // 1. Marca de falha: quando um agente falha, a issue ou o PR recebe a etiqueta "falha de agente",
 //    sem comentário (não chama a Diretoria). O DevOps acha a marca no raio-x, lê o registro e
 //    roda de novo ou corrige; ao resolver, tira a etiqueta.
@@ -16,7 +16,7 @@
 //
 // As funções puras têm teste em tests/fluxo/agentes.test.ts.
 
-import { aplicar, ETIQUETA_ENTREGA, ETIQUETA_ESPECIFICACAO, etapaDaEtiqueta, temPerguntaAberta, tipoDoPR } from './fluxo-quadro.mjs';
+import { aplicar, etapaDaEtiqueta, temPerguntaAberta, tipoDoPR } from './fluxo-quadro.mjs';
 
 export const ETIQUETA_FALHA = 'falha de agente';
 
@@ -32,17 +32,16 @@ export async function marcarFalha({ github, context, core, agente, numero }) {
 
 /**
  * PRs que entram na atualização automática: abertos, do próprio repositório, contra a main,
- * fora de rascunho e de proposta (etiqueta "PR: especificação" ou "PR: entrega").
+ * fora de rascunho e de proposta (linha "Especifica #n" ou "Entrega #n", #316).
  * PRs de manutenção ficam de fora: podem estar em uso por uma sessão do DevOps.
  */
 export function candidatoAAtualizar(pr, repositorio) {
-  const etiquetas = (pr.labels ?? []).map((l) => (typeof l === 'string' ? l : l.name));
   return (
     pr.state === 'open' &&
     !pr.draft &&
     pr.base?.ref === 'main' &&
     pr.head?.repo?.full_name === repositorio &&
-    (etiquetas.includes(ETIQUETA_ESPECIFICACAO) || etiquetas.includes(ETIQUETA_ENTREGA))
+    tipoDoPR({ texto: `${pr.title ?? ''}\n${pr.body ?? ''}` }).tipo !== null
   );
 }
 

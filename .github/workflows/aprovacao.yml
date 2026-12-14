@@ -1,8 +1,9 @@
 # Aprovação da Diretoria (docs/metodologia.md, ADR-019).
 #
-# - "Approve" da Diretoria num PR: confere o tipo do PR (etiqueta "PR: especificação" ou
-#   "PR: entrega", conferida com a referência à issue), faz o merge, move o cartão e, se for
-#   especificação ou entrega, chama a Fila de construção (que chama o Desenvolvedor quando há vaga). Depois do merge de uma entrega, chama o Verificar na main. Tipo que não combina: não faz o merge e explica no PR.
+# - "Approve" da Diretoria num PR: lê o tipo do PR na linha "Especifica #n" ou "Entrega #n" (fonte
+#   única, #316), faz o merge, move o cartão e, se for especificação ou entrega, chama a Fila de
+#   construção (que chama o Desenvolvedor quando há vaga). Depois do merge de uma entrega, chama o
+#   Verificar na main. PR que se diz especificação e entrega ao mesmo tempo: não faz o merge e explica no PR.
 # - Depois de cada merge, chama "Atualizar PR" para conferir os outros PRs abertos. Se o merge
 #   falhar (problema técnico), não chama a Diretoria: com conflito, chama a atualização do PR;
 #   com outro motivo, marca "falha de agente". O DevOps conclui o merge da aprovação já dada.
@@ -138,7 +139,7 @@ jobs:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           claude_args: >-
             --max-turns 150
-            --allowedTools "Read,Write,Edit,Glob,Grep,Skill,Bash"
+            --allowedTools "Read,Write,Edit,Glob,Grep,Skill,Bash,Monitor"
           prompt: |
             A Diretoria pediu ajustes no PR #${{ github.event.pull_request.number }}. Trabalhe sozinho.
 
@@ -148,6 +149,13 @@ jobs:
                `gh api repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/comments`.
             3. Faça os ajustes no próprio ramo do PR (${{ github.event.pull_request.head.ref }}), com testes
                quando houver código. Rode `npm run verificar` e `npm run build` até tudo passar.
+               Nesta automação, encerrar a resposta encerra a rodada: ninguém volta para continuar.
+               Nunca termine a resposta para esperar algo (nem com o Monitor). Os testes passam de 10 min:
+               inicie-os com o Bash em segundo plano (`run_in_background`), com este comando:
+                 rm -f /tmp/v.fim; npm run verificar > /tmp/v.log 2>&1; echo $? > /tmp/v.fim
+               e espere em primeiro plano, com chamadas do Bash de até 9 min (timeout 600000), repetindo
+               até o arquivo /tmp/v.fim existir:
+                 timeout 540 bash -c 'until [ -f /tmp/v.fim ]; do sleep 10; done'; cat /tmp/v.fim; tail -c 3000 /tmp/v.log
             4. Faça commit e push e responda no PR, em poucas linhas, o que mudou em cada ponto pedido.
                Se algum pedido não puder ser atendido, ou se a resposta depender de uma escolha da
                Diretoria, explique, proponha alternativas numeradas e ponha a etiqueta "pergunta

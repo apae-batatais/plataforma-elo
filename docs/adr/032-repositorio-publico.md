@@ -1,6 +1,6 @@
 # ADR-032 · Repositório público
 
-- Situação: aceita
+- Situação: substituída pela ADR-046 (repositório privado de novo, 10/12/2026)
 - Data: 2026-11-17
 - Complementa: ADR-019 (desenvolvimento automatizado pelo GitHub) e ADR-031 (capacidade da esteira)
 - Relaciona-se com: ADR-017 (o Elo será comercializado)

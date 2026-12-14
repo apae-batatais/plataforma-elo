@@ -289,3 +289,137 @@ Uma só. Arquivos prováveis: `src/nucleo/banco/migracoes/0013_pessoas_uf_cep.sq
   é uma migração de comentário e uma linha em `tabelas.ts`.
 - **Sem ADR**, por ser só coluna nova no padrão existente.
 - **Posição dos campos** (Cidade, UF, Bairro, CEP): só ordem de tela; trocar é trivial.
+
+---
+
+# Mais de um papel por pessoa (issue #348)
+
+Especificada em 10 de dezembro de 2026 · App: Núcleo (plataforma) · Sem ADR: não muda a arquitetura,
+só usa a aba `Papeis`, que já existe.
+
+## Objetivo e para quem
+
+Hoje o papel (atendido, familiar, colaborador, voluntário, doador, parceiro) só é gravado no
+cadastro, e o sistema soma "atendido" sozinho ao vincular a serviço. Não há como dar a uma pessoa
+já cadastrada **outro papel** nem encerrar um papel que ela deixou de ter (fica de fora da #198).
+Esta entrega dá isso na janela "Abrir pessoa". Quem usa: Coordenação de serviço e Diretoria.
+
+## Usuários e permissões
+
+Decisão da Diretoria (09/12/2026): as mesmas permissões de hoje, sem perfil nem tela nova.
+
+| Quem | O que pode | Permissão |
+| --- | --- | --- |
+| Diretoria e Coordenação de serviço | Acrescentar e encerrar papel de uma pessoa que já podem ver | `Autorizador.podeEditarPessoa` (vê a pessoa e tem `core.pessoas.editar`) |
+| Demais perfis | Veem os papéis (se já veem a pessoa); sem botões | — |
+
+## Entidades
+
+Nenhuma aba nova e nenhuma coluna nova. `Papeis` já tem `pessoa_id`, `papel`, `inicio` e `fim`
+(sem `sigilo`). Papel **ativo** = linha ativa com `fim` vazio; papel **encerrado** = `fim`
+preenchido, a linha continua `ativo = TRUE` para o histórico (mesma lógica do vínculo de serviço).
+Nada é apagado.
+
+## Regras de negócio (com teste)
+
+1. **Acrescentar papel**: a pessoa precisa existir, ser visível e editável por quem grava
+   (`podeEditarPessoa`); sem isso, recusa com "Você não tem permissão para esta ação."
+2. **Papel válido**: só os de `PAPEIS`; outro valor recusa com "Escolha o papel da pessoa."
+3. **Um papel ativo de cada tipo**: se a pessoa já tem o mesmo papel ativo, recusa com
+   "Esta pessoa já tem o papel <nome>. Encerre o anterior para abrir outro." Tipos diferentes
+   acumulam (atendido + colaborador). Para repetir o tipo, encerra o anterior e abre outro (nova linha).
+4. **Início** padrão hoje; aceita data passada; recusa data futura ("A data de início não pode ser
+   no futuro.") e data inválida.
+5. **Encerrar papel**: grava `fim` (padrão hoje; entre o `inicio` e hoje; nunca futuro) usando a
+   versão lida (conflito: "Os dados mudaram enquanto você editava. Reabra e tente de novo.").
+   Papel já encerrado não encerra de novo. Não pede motivo (o papel não tem coluna para isso).
+6. **Atendido com serviço ativo**: não se encerra o papel `atendido` enquanto a pessoa tem vínculo
+   de serviço ativo (sem `saida`): "Encerre antes os vínculos com serviço desta pessoa." Motivo: a
+   Saúde e a Educação listam quem avaliar pelo papel; encerrar só o papel esconderia a pessoa de
+   uma avaliação em andamento sem aviso. Os demais papéis encerram sem essa condição.
+7. **Vincular a serviço** continua somando `atendido` sozinho só se a pessoa não tem esse papel
+   ativo (já é assim; teste de que não duplica, inclusive após acrescentar `atendido` à mão).
+   Voltar a ser atendido depois de encerrado cria linha nova.
+8. **Auditoria**: acrescentar audita `inclusao` em `Papeis` (`colunas: ['pessoa_id','papel','inicio']`);
+   encerrar audita `encerramento` com as colunas alteradas (`fim`). Nunca valores.
+9. **Quem vê quem não muda**: ter ou perder um papel não altera o escopo de visibilidade
+   (`podeVerPessoa` não lê papéis). Teste de regressão.
+10. **Lista e filtros**: o filtro por papel e a coluna "Papel" de `/nucleo/pessoas` mostram só papéis
+    ativos (já é assim) e passam a mostrar todos os ativos de quem acumula.
+11. **Janela abrir pessoa** devolve os papéis da pessoa (ativos primeiro, depois encerrados),
+    com `podeEncerrar` por papel; a leitura já é auditada pela abertura da janela (regra 9 acima).
+
+## Telas
+
+Tudo dentro de "Abrir pessoa", em `/nucleo/pessoas`; sem rota nova.
+
+1. **Quem usa e caminho mais curto**: quem coordena percebe que um atendido também é colaborador.
+   Abrir pessoa → **Acrescentar papel** → escolher o papel → **Acrescentar**: três cliques fora a escolha.
+2. **Primeira dobra**: a seção **Papéis** fica logo depois dos "Dados" e antes dos "Serviços": é
+   curta e dá o contexto de quem a pessoa é. Ação principal: **Acrescentar papel**.
+3. **Componentes de `src/ui/`**: `Etiqueta`, `Campo`, `BotaoEnviar`, `FormularioConfirmado`, `Aviso`,
+   `Notificacao` (`?ok=`), `PiscaOndeMudou`. Nenhuma peça nova; mesmo desenho da seção "Serviços".
+4. **Seção Papéis**: lista com o nome do papel, `Etiqueta` Ativo/Encerrado e "Desde dd/mm/aaaa"
+   (e "até dd/mm/aaaa" se encerrado). Em cada papel ativo, **Encerrar papel** (só quem pode editar).
+5. **Acrescentar papel**: formulário curto na seção, igual ao "Vincular a serviço": `Papel` (lista só
+   com os tipos que a pessoa não tem ativos; rótulos "Atendido", "Familiar", "Colaborador",
+   "Voluntário", "Doador", "Parceiro") e `Início` (hoje; pode ser data passada). O formulário só aparece
+   para quem pode editar e se ainda houver tipo livre.
+6. **Ação sem volta**: **Encerrar papel** usa `FormularioConfirmado` com `Data de fim`: "A pessoa
+   deixa de aparecer como <papel> nas listas e filtros a partir desta data. O histórico fica guardado
+   e ela pode voltar a ter este papel com um novo início."
+7. **Estados**:
+   - Vazio: "Esta pessoa ainda não tem papel registrado." (cadastros antigos podem não ter).
+   - Gravando: botão "Salvando…". Gravou: `?ok=` "Papel acrescentado." / "Papel encerrado." e a linha pisca.
+   - Erro de regra: a mensagem da regra, no `Aviso` no topo da janela, com a janela aberta.
+   - Já tem todos os tipos: o formulário some e aparece "Esta pessoa já tem todos os papéis ativos."
+   - Sem permissão: sem os botões; se vier por endereço, recusa com "Você não tem permissão para esta ação."
+8. **Celular e teclado**: coluna única, botões de 44 px, ordem do teclado: Papel, Início, Acrescentar,
+   depois Encerrar papel de cada linha; Esc fecha a janela.
+9. **Gráficos**: nenhum.
+10. **Sugestões (a Diretoria decide)**: (a) mostrar os papéis também como etiquetas ao lado do nome
+    na lista, hoje só na coluna "Papel"; (b) ao acrescentar "Colaborador", lembrar que o acesso ao
+    Elo é dado na tela de Acessos (papel não dá acesso).
+
+## Fica de fora
+
+Corrigir início ou fim de um papel já gravado; papéis novos além dos seis de `PAPEIS`; dar acesso ao
+sistema ou perfil a partir do papel (continua em Acessos); alterar visibilidade por papel; importar
+papéis em lote; mudar o cadastro inicial (`cadastrarPessoa` continua com um papel só).
+
+## Frentes
+
+- **regras e dados**: `acrescentarPapel` e `encerrarPapel` em `src/nucleo/pessoas/gravacao.ts`;
+  `PessoaAberta` ganha `papeis`; testes em `tests/nucleo/pessoas-gravacao.test.ts`. Sem migração.
+- **telas**: seção "Papéis" na janela e duas ações em `src/app/(elo)/nucleo/pessoas/`
+  (`page.tsx`, `acoes.ts`); atualizar o manual (assunto de Pessoas).
+- **infraestrutura**: nenhuma.
+
+## Entregas
+
+Uma só. Arquivos prováveis: `src/nucleo/pessoas/gravacao.ts`, `src/app/(elo)/nucleo/pessoas/page.tsx`
+e `acoes.ts`, `tests/nucleo/pessoas-gravacao.test.ts`, manual em `src/app/(elo)/ajuda/`.
+
+## Critérios de pronto (conferência na prévia)
+
+1. Como Coordenação ou Diretoria, abrir uma pessoa só "Atendido" e **Acrescentar papel** "Colaborador":
+   a lista mostra os dois papéis, e o filtro "Colaborador" a encontra.
+2. Tentar acrescentar de novo "Colaborador" não é possível (some da lista de escolha); pela mesma
+   regra, o servidor recusa.
+3. **Encerrar papel** "Colaborador" pede a data, e depois ele aparece como Encerrado na janela e
+   sai do filtro; "Atendido" continua.
+4. Encerrar "Atendido" com vínculo ativo é recusado com a mensagem da regra 6.
+5. Como Leitura, não aparecem os botões.
+6. `npm run verificar` e `npm run build` verdes.
+
+## Decisões tomadas sozinho (e o custo se estiverem erradas)
+
+- **Mesma permissão do "Corrigir dados"** (`podeEditarPessoa`), como a Diretoria pediu. Custo: nenhum.
+- **Encerrar `atendido` é bloqueado com vínculo de serviço ativo.** Custo se errada: um passo a mais
+  (encerrar o vínculo antes); remover a trava é uma linha e um teste.
+- **Encerrar papel não pede motivo**, porque `Papeis` não tem coluna para isso e não se muda a
+  estrutura sem pedido. Custo: sem o porquê no histórico; acrescentar coluna exigiria migração.
+- **Encerrar grava `fim` e mantém `ativo = TRUE`**, como no vínculo de serviço (a proposta pede "com
+  fim"). Custo: nenhum para o que já lê `fim`.
+- **Papel não dá acesso ao sistema.** Custo: quem espera o contrário precisa ir em Acessos.
+- **Corrigir datas de papel já gravado fica de fora**; erro se corrige encerrando e abrindo outro.
