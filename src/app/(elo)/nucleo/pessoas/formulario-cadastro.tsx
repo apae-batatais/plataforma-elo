@@ -41,8 +41,8 @@ export function FormularioCadastro({
         </Aviso>
       )}
       <CamposPessoa
-        valor={{ nome: v.nome, nomeSocial: v.nomeSocial, dataNascimento: v.dataNascimento, cpf: v.cpf, nis: v.nis, email: v.email, telefone: v.telefone, cidade: v.cidade, bairro: v.bairro }}
-        maisDadosAberto={Boolean(v.cpf || v.nis || v.email || v.telefone || v.cidade || v.bairro)}
+        valor={{ nome: v.nome, nomeSocial: v.nomeSocial, dataNascimento: v.dataNascimento, cpf: v.cpf, nis: v.nis, email: v.email, telefone: v.telefone, cidade: v.cidade, uf: v.uf, bairro: v.bairro, cep: v.cep }}
+        maisDadosAberto={Boolean(v.cpf || v.nis || v.email || v.telefone || v.cidade || v.uf || v.bairro || v.cep)}
       />
       <Campo rotulo="Papel">
         <select name="papel" value={papel} onChange={(e) => setPapel(e.target.value)} className={estiloEntrada}>

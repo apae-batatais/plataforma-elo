@@ -8,6 +8,7 @@ import { ErroValidacao } from '@/nucleo/acesso/gestao';
 import { ErroPermissao, type Autorizador, type DadosDePessoas } from '@/nucleo/acesso/autorizador';
 import { atualizar, inserir, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
+import { UFS } from './ufs';
 import { cpfValido, soDigitos } from '@/nucleo/encarregado/documento';
 import { PessoaDesligadaDeServico, PessoaVinculadaAServico } from '@/nucleo/eventos/catalogo';
 import { PAPEIS, Papeis, Pessoas, Servicos, VinculosFamiliares, VinculosServico, type RegPessoa } from '@/nucleo/estrutura/tabelas';
@@ -35,8 +36,11 @@ export interface DadosDaPessoa {
   email?: string | null;
   telefone?: string | null;
   cidade?: string | null;
+  uf?: string | null;
   bairro?: string | null;
+  cep?: string | null;
 }
+
 
 const COLUNAS: Record<keyof DadosDaPessoa, keyof RegPessoa> = {
   nome: 'nome',
@@ -47,7 +51,9 @@ const COLUNAS: Record<keyof DadosDaPessoa, keyof RegPessoa> = {
   email: 'email',
   telefone: 'telefone',
   cidade: 'cidade',
+  uf: 'uf',
   bairro: 'bairro',
+  cep: 'cep',
 };
 
 const dia = (agora: Date) => agora.toISOString().slice(0, 10);
@@ -68,6 +74,8 @@ export function conferirDadosDaPessoa(d: DadosDaPessoa, hoje: string): Record<st
   const nascimento = vazioParaNulo(d.dataNascimento);
   if (nascimento && !dataValida(nascimento)) throw new ErroValidacao('Data de nascimento inválida.');
   if (nascimento && nascimento > hoje) throw new ErroValidacao('A data de nascimento não pode ser no futuro.');
+  const uf = vazioParaNulo(d.uf)?.toUpperCase() ?? null;
+  if (uf && !(UFS as readonly string[]).includes(uf)) throw new ErroValidacao('UF inválida. Escolha uma das siglas da lista.');
   return {
     nome,
     nome_social: vazioParaNulo(d.nomeSocial),
@@ -77,7 +85,9 @@ export function conferirDadosDaPessoa(d: DadosDaPessoa, hoje: string): Record<st
     email,
     telefone: vazioParaNulo(d.telefone),
     cidade: vazioParaNulo(d.cidade),
+    uf,
     bairro: vazioParaNulo(d.bairro),
+    cep: vazioParaNulo(d.cep),
   };
 }
 

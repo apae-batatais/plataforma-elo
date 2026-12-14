@@ -73,6 +73,8 @@ export async function popularDadosFicticios(p: Planilhas): Promise<{ atendidos: 
           nome: f.person.fullName({ sex: f.helpers.arrayElement(['female', 'male'] as const) }),
           data_nascimento: data(f.date.birthdate({ min: 3, max: 80, mode: 'age', refDate: '2026-10-01' })),
           cidade: 'Cidade Exemplo',
+          uf: 'SP',
+          cep: '00000-000',
           bairro: f.location.street(),
         },
         autor,
