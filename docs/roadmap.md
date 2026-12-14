@@ -391,3 +391,11 @@ Depende da #349 (UF e CEP). Ficou para depois, se a Diretoria quiser: planilha d
 baixar as linhas com problema, escolher um serviço para vincular todo mundo no fim, atualizar quem já
 existe, desfazer uma importação em lote, mais de 500 pessoas por arquivo, e unificar o motor de leitura
 do Orçamento com o do Núcleo.
+
+## Núcleo: mais de um papel por pessoa (issue #348, especificação em `docs/especificacao-pessoas-e-vinculos.md`)
+
+Especificada em 10/12/2026. Ficou para depois:
+
+- [ ] Corrigir início ou fim de um papel já gravado, pela tela.
+- [ ] Motivo ao encerrar papel (exige coluna nova em `Papeis`).
+- [ ] Etiquetas de todos os papéis ao lado do nome na lista de Pessoas (sugestão).

@@ -1,6 +1,6 @@
 # Fila de construção (ADR-031, docs/metodologia.md).
 #
-# No máximo 3 entregas em construção ao mesmo tempo, evitando duas do mesmo app, na ordem do quadro "Elo". Chamado pela
+# No máximo 3 entregas em construção ao mesmo tempo, evitando duas do mesmo app, na ordem das etiquetas de prioridade (#317). Chamado pela
 # Aprovação depois de cada merge (abre vaga quando uma entrega é aprovada; entra na fila quando uma
 # especificação é aprovada) — ela chama direto porque o merge com o GITHUB_TOKEN não dispara push.
 # Também roda em todo push na main feito de outro jeito (por exemplo, a Diretoria mesclando o PR
@@ -37,11 +37,12 @@ jobs:
   chamar:
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    # Do PR só importa a abertura de uma entrega (é o que libera a vaga); outro PR (especificação,
+    # Do PR só importa a abertura de uma entrega (é o que libera a vaga): corpo começando com
+    # "Entrega #n" ou etiqueta já posta (#316); citar o texto no meio do corpo não conta. Outro PR (especificação,
     # manutenção) ou PR de fork não muda vaga nenhuma e pularia sem chamar ninguém, então nem roda.
     if: >-
       github.event_name != 'pull_request' ||
-      (contains(github.event.pull_request.labels.*.name, 'PR: entrega') &&
+      ((startsWith(github.event.pull_request.body, 'Entrega #') || contains(github.event.pull_request.labels.*.name, 'PR: entrega')) &&
         github.event.pull_request.head.repo.full_name == github.repository)
     steps:
       - uses: actions/checkout@v5
