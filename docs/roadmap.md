@@ -395,6 +395,14 @@ Especificação: seção "Assinatura, planos e controle de pagamento" em `docs/e
 - [ ] Aviso 7 dias antes do vencimento e relatório de receita prevista (sugestões, a Diretoria decide).
 - [ ] Limites por plano (usuários, armazenamento) e cobrança proporcional na troca de plano.
 
+## Núcleo: UF e CEP no endereço da pessoa (issue #349, especificação em `docs/especificacao-pessoas-e-vinculos.md`)
+
+Especificada em 10/12/2026. Ficou para depois:
+
+- [ ] Buscar cidade, bairro e UF a partir do CEP (depende de contratar um serviço externo; decisão de 09/12/2026).
+- [ ] Logradouro, número e complemento do endereço.
+- [ ] Decidir se `cidade` também passa a ter sigilo `pessoal`.
+
 ## Núcleo: mais de um papel por pessoa (issue #348, especificação em `docs/especificacao-pessoas-e-vinculos.md`)
 
 Especificada em 10/12/2026. Ficou para depois:
