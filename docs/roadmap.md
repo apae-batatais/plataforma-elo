@@ -395,6 +395,13 @@ Especificação: seção "Assinatura, planos e controle de pagamento" em `docs/e
 - [ ] Aviso 7 dias antes do vencimento e relatório de receita prevista (sugestões, a Diretoria decide).
 - [ ] Limites por plano (usuários, armazenamento) e cobrança proporcional na troca de plano.
 
+## Núcleo: cadastro de pessoas em lote (#350, especificado em 10/12/2026, ADR-047)
+
+Depende da #349 (UF e CEP). Ficou para depois, se a Diretoria quiser: planilha de exemplo para baixar,
+baixar as linhas com problema, escolher um serviço para vincular todo mundo no fim, atualizar quem já
+existe, desfazer uma importação em lote, mais de 500 pessoas por arquivo, e unificar o motor de leitura
+do Orçamento com o do Núcleo.
+
 ## Núcleo: UF e CEP no endereço da pessoa (issue #349, especificação em `docs/especificacao-pessoas-e-vinculos.md`)
 
 Especificada em 10/12/2026. Ficou para depois:
