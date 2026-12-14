@@ -6,7 +6,9 @@ import { ErroValidacao } from '@/nucleo/acesso/gestao';
 import { ErroConflito } from '@/nucleo/armazenamento/tabela';
 import { PAPEIS } from '@/nucleo/estrutura/tabelas';
 import {
+  acrescentarPapel,
   cadastrarPessoa,
+  encerrarPapel,
   corrigirPessoa,
   encerrarVinculo,
   ErroDuplicidade,
@@ -113,5 +115,17 @@ export async function acaoEncerrarVinculo(f: FormData) {
       saida: texto(f, 'saida'),
       motivo: texto(f, 'motivo'),
     }).then(() => undefined),
+  );
+}
+
+export async function acaoAcrescentarPapel(f: FormData) {
+  await executar(texto(f, 'pessoaId'), 'Papel acrescentado.', ({ usuario, app }) =>
+    acrescentarPapel(app.planilhas, usuario.autorizador, { pessoaId: texto(f, 'pessoaId'), papel: texto(f, 'papel'), inicio: texto(f, 'inicio') }).then(() => undefined),
+  );
+}
+
+export async function acaoEncerrarPapel(f: FormData) {
+  await executar(texto(f, 'pessoaId'), 'Papel encerrado.', ({ usuario, app }) =>
+    encerrarPapel(app.planilhas, usuario.autorizador, { papelId: texto(f, 'papelId'), versao: Number(texto(f, 'versao')), fim: texto(f, 'fim') }).then(() => undefined),
   );
 }
