@@ -385,6 +385,14 @@ migração (#303), que traz as migrações por módulo.
 Sem prazo, em partes (testes do Núcleo, da plataforma, dos módulos; retirada da memória; nomes). Fica para
 depois, só se a Diretoria quiser: trocar o contrato de "aba e número de linha" por "tabela e id".
 
+## Núcleo: UF e CEP no endereço da pessoa (issue #349, especificação em `docs/especificacao-pessoas-e-vinculos.md`)
+
+Especificada em 10/12/2026. Ficou para depois:
+
+- [ ] Buscar cidade, bairro e UF a partir do CEP (depende de contratar um serviço externo; decisão de 09/12/2026).
+- [ ] Logradouro, número e complemento do endereço.
+- [ ] Decidir se `cidade` também passa a ter sigilo `pessoal`.
+
 ## Núcleo: mais de um papel por pessoa (issue #348, especificação em `docs/especificacao-pessoas-e-vinculos.md`)
 
 Especificada em 10/12/2026. Ficou para depois:
