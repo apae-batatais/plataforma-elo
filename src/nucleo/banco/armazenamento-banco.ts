@@ -44,6 +44,15 @@ const TIPOS: Record<string, Tipo> = {
   'feriados.data': 'data',
   'eventos.ocorrido_em': 'instante',
   'eventos.detalhes': 'json',
+  // Rede: assinaturas e pagamentos (ADR-048)
+  'assinaturas.vencimento': 'data',
+  'assinaturas.suspensa_por_falta_de_pagamento': 'booleano',
+  'assinaturas.aviso_vencimento_em': 'data',
+  'assinaturas.aviso_suspensao_em': 'data',
+  'pagamentos.recebido_em': 'data',
+  'pagamentos.valor_centavos': 'inteiro',
+  'pagamentos.vencimento_anterior': 'data',
+  'pagamentos.novo_vencimento': 'data',
   // Base de Conhecimento (entrega 4)
   'publicacoes.anexo_tamanho': 'inteiro',
   'publicacoes.exige_ciencia': 'booleano',
