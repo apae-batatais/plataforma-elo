@@ -14,6 +14,7 @@ import {
   retirarAdministradorRede,
   salvarInstituicao,
 } from '@/nucleo/rede/rede';
+import { estornarUltimoPagamento, marcarPagamento, salvarAssinatura } from '@/nucleo/rede/assinatura';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { atualizarBancoDaInstituicaoNaRede, criarBancoDaInstituicaoNaRede } from '@/nucleo/rede/banco-da-instituicao';
 import { fabricaDeBancos } from '@/plataforma/bancos';
@@ -261,5 +262,54 @@ export async function acaoAtualizarBanco(f: FormData) {
       mensagem = r.migracoesAplicadas.length ? 'Banco atualizado.' : 'O banco já estava em dia.';
     },
     () => mensagem,
+  );
+}
+
+/** Plano e cobrança da instituição (formulário com retorno de erro, sem perder o digitado). */
+export async function acaoSalvarAssinatura(
+  _: { erro?: string; valores?: Record<string, string> },
+  f: FormData,
+): Promise<{ erro?: string; valores?: Record<string, string> }> {
+  const a = await adm();
+  try {
+    await salvarAssinatura(a.app.planilhas, a.autorizador, texto(f, 'codigo'), {
+      plano: texto(f, 'plano'),
+      ciclo: texto(f, 'ciclo'),
+      complementos: f.getAll('complementos').map(String),
+      contatoCobranca: texto(f, 'contatoCobranca'),
+      observacao: texto(f, 'observacao'),
+    });
+  } catch (erro) {
+    if (conhecido(erro)) return { erro: (erro as Error).message, valores: Object.fromEntries([...f.entries()].map(([k, v]) => [k, String(v)])) };
+    throw erro;
+  }
+  redirect(`/rede?ok=${encodeURIComponent('Plano e cobrança salvos.')}`);
+}
+
+const dataBr = (d: string | null) => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` : '');
+
+export async function acaoMarcarPagamento(f: FormData) {
+  const volta = texto(f, 'volta') === 'pagamentos' ? `/rede/pagamentos/${texto(f, 'codigo')}` : '/rede';
+  let vencimento = '';
+  await executar(
+    volta,
+    'Pagamento registrado.',
+    async (a) => {
+      const r = await marcarPagamento(a.app.planilhas, a.autorizador, texto(f, 'codigo'), { recebidoEm: texto(f, 'recebidoEm'), valorReais: texto(f, 'valor') });
+      vencimento = dataBr(r.novoVencimento);
+    },
+    () => `Pagamento registrado. Novo vencimento: ${vencimento}`,
+  );
+}
+
+export async function acaoEstornarPagamento(f: FormData) {
+  let vencimento: string | null = null;
+  await executar(
+    `/rede/pagamentos/${texto(f, 'codigo')}`,
+    'Pagamento estornado.',
+    async (a) => {
+      vencimento = (await estornarUltimoPagamento(a.app.planilhas, a.autorizador, texto(f, 'codigo'))).vencimento;
+    },
+    () => (vencimento ? `Pagamento estornado. O vencimento voltou para ${dataBr(vencimento)}.` : 'Pagamento estornado. A instituição voltou a ficar sem pagamento.'),
   );
 }
