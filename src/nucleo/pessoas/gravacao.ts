@@ -58,7 +58,7 @@ const COLUNAS: Record<keyof DadosDaPessoa, keyof RegPessoa> = {
 const dia = (agora: Date) => agora.toISOString().slice(0, 10);
 const vazioParaNulo = (v: string | null | undefined) => (v?.trim() ? v.trim() : null);
 const dataValida = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
-const chaveNome = (n: string) => n.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+export const chaveNome = (n: string) => n.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 
 /** Confere e normaliza os dados da pessoa (CPF e NIS só com dígitos). */
 export function conferirDadosDaPessoa(d: DadosDaPessoa, hoje: string): Record<string, string | null> {
@@ -88,6 +88,24 @@ export function conferirDadosDaPessoa(d: DadosDaPessoa, hoje: string): Record<st
     bairro: vazioParaNulo(d.bairro),
     cep: vazioParaNulo(d.cep),
   };
+}
+
+/**
+ * Regra de duplicidade do cadastro (única, usada no cadastro individual e na importação em lote):
+ * CPF igual bloqueia; nome (sem acento) + nascimento iguais avisam, a menos que a pessoa confirme que é outra.
+ */
+export function acharDuplicidade(
+  ativas: readonly RegPessoa[],
+  campos: Record<string, string | null>,
+  confirmarOutraPessoa = false,
+): { tipo: 'cpf' | 'nome'; existente: RegPessoa } | null {
+  const porCpf = campos.cpf ? ativas.find((x) => x.cpf === campos.cpf) : undefined;
+  if (porCpf) return { tipo: 'cpf', existente: porCpf };
+  if (campos.data_nascimento && !confirmarOutraPessoa) {
+    const homonimo = ativas.find((x) => x.data_nascimento === campos.data_nascimento && chaveNome(x.nome) === chaveNome(campos.nome!));
+    if (homonimo) return { tipo: 'nome', existente: homonimo };
+  }
+  return null;
 }
 
 async function lerCadastro(p: Planilhas) {
@@ -139,27 +157,18 @@ export async function cadastrarPessoa(
   // Duplicidade: olha o cadastro inteiro, mas só revela quem é a pessoa a quem já pode vê-la.
   const { pessoas, dados: cadastro } = await lerCadastro(p);
   const ativas = pessoas.ativos();
-  const existente = campos.cpf ? ativas.find((x) => x.cpf === campos.cpf) : undefined;
-  if (existente) {
-    const visivel = quem.podeVerPessoa(existente.id, cadastro);
-    throw new ErroDuplicidade(
-      visivel ? 'Já existe uma pessoa com este CPF.' : 'Esta pessoa já está no cadastro da instituição. Peça à Diretoria para vinculá-la ao seu serviço.',
-      'cpf',
-      visivel ? existente.id : null,
-    );
-  }
-  if (campos.data_nascimento && !dados.confirmarOutraPessoa) {
-    const homonimo = ativas.find((x) => x.data_nascimento === campos.data_nascimento && chaveNome(x.nome) === chaveNome(campos.nome!));
-    if (homonimo) {
-      const visivel = quem.podeVerPessoa(homonimo.id, cadastro);
-      throw new ErroDuplicidade(
-        visivel
+  const achado = acharDuplicidade(ativas, campos, Boolean(dados.confirmarOutraPessoa));
+  if (achado) {
+    const visivel = quem.podeVerPessoa(achado.existente.id, cadastro);
+    const mensagem =
+      achado.tipo === 'cpf'
+        ? visivel
+          ? 'Já existe uma pessoa com este CPF.'
+          : 'Esta pessoa já está no cadastro da instituição. Peça à Diretoria para vinculá-la ao seu serviço.'
+        : visivel
           ? 'Já existe uma pessoa com o mesmo nome e data de nascimento.'
-          : 'Já existe alguém com o mesmo nome e data de nascimento no cadastro da instituição. Se for outra pessoa, confirme; se for a mesma, peça à Diretoria para vinculá-la ao seu serviço.',
-        'nome',
-        visivel ? homonimo.id : null,
-      );
-    }
+          : 'Já existe alguém com o mesmo nome e data de nascimento no cadastro da instituição. Se for outra pessoa, confirme; se for a mesma, peça à Diretoria para vinculá-la ao seu serviço.';
+    throw new ErroDuplicidade(mensagem, achado.tipo, visivel ? achado.existente.id : null);
   }
   if (servico) await conferirServicoEEntrada(p, servico, dados.entrada, hoje);
 
