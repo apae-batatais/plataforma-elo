@@ -1319,6 +1319,15 @@ export function montarAssuntos(ctx: {
                   'Clique em Cadastrar e vincular. Se já existir alguém com o mesmo nome, o Elo avisa; se for outra pessoa mesmo, clique em É outra pessoa, cadastrar.',
                 ]}
               />
+              <Sub>Importar uma lista (planilha)</Sub>
+              <Passos
+                itens={[
+                  'Em Pessoas, clique em Importar planilha, escolha o arquivo .xlsx (até 5 MB e 500 pessoas, uma linha por pessoa) e clique em Continuar.',
+                  'Confira as colunas: o Elo sugere pelo título (Nome, CPF, Celular, Município…); troque a aba, a linha do cabeçalho ou qualquer coluna se precisar. O nome é obrigatório. Clique em Conferir pessoas.',
+                  'Leia o relatório: quem entra, quem já está no cadastro, quem pode ser a mesma pessoa (marque É outra pessoa, cadastrar se for) e quem tem problema, com o motivo. Nada é gravado até você clicar em Cadastrar.',
+                  'Confirme em Cadastrar. As pessoas entram só com os dados básicos, como atendidos e sem serviço: vincule cada uma depois, abrindo-a na lista. Enviar o mesmo arquivo de novo é seguro.',
+                ]}
+              />
               <Sub>Corrigir, vincular e encerrar</Sub>
               <Itens
                 itens={[
