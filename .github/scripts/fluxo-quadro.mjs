@@ -177,6 +177,26 @@ export function trocaDeEtiquetas(atuais, etapa) {
 // ---------------------------------------------------------------------------
 // Execução no GitHub Actions (actions/github-script).
 
+/**
+ * Tenta `fn` de novo quando a chamada da API do GitHub falha com 403 "Resource not accessible by
+ * integration" — instabilidade observada ao pôr etiqueta logo depois de abrir um PR, que passa
+ * sozinha em alguns segundos (raio-x do DevOps, 15/12/2026: 6 falhas em 7 dias, a etiqueta
+ * aparecendo certa no PR pouco depois, por um evento seguinte). Qualquer outro erro, ou o 403 na
+ * última tentativa, sobe direto; nada aqui esconde uma falha de permissão de verdade.
+ * @param {() => Promise<any>} fn
+ * @param {{ tentativas?: number, esperarMs?: number }} [opcoes]
+ */
+export async function comRetentativa(fn, { tentativas = 3, esperarMs = 2000 } = {}) {
+  for (let i = 1; i <= tentativas; i++) {
+    try {
+      return await fn();
+    } catch (erro) {
+      if (erro?.status !== 403 || i === tentativas) throw erro;
+      await new Promise((r) => setTimeout(r, esperarMs));
+    }
+  }
+}
+
 async function graphql(token, query, variables) {
   const r = await fetch('https://api.github.com/graphql', {
     method: 'POST',
@@ -257,7 +277,8 @@ export async function executar({ github, context, core, tokenQuadro, numeroQuadr
           if (erro?.status !== 404) throw erro;
         }
       }
-      if (t.adicionar) await github.rest.issues.addLabels({ owner, repo, issue_number: p.pull_request.number, labels: [t.adicionar] });
+      if (t.adicionar)
+        await comRetentativa(() => github.rest.issues.addLabels({ owner, repo, issue_number: p.pull_request.number, labels: [t.adicionar] }));
     }
     if (p.action === 'closed') {
       lista = mudancas({ tipo: p.pull_request.merged ? 'pr_merge' : 'pr_fechado', texto, etiquetas });
@@ -307,7 +328,8 @@ export async function aplicar({ github, context, core, tokenQuadro, numeroQuadro
         if (erro?.status !== 404) throw erro;
       }
     }
-    if (troca.adicionar) await github.rest.issues.addLabels({ owner, repo, issue_number: m.issue, labels: [troca.adicionar] });
+    if (troca.adicionar)
+      await comRetentativa(() => github.rest.issues.addLabels({ owner, repo, issue_number: m.issue, labels: [troca.adicionar] }));
     if (m.fechar && issue.state === 'open') {
       await github.rest.issues.update({ owner, repo, issue_number: m.issue, state: 'closed', state_reason: 'completed' });
     }
