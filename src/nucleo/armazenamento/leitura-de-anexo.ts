@@ -5,7 +5,7 @@
  */
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import type { ArmazenamentoArquivos, TrechoLido } from './arquivos';
-import type { Planilhas } from './tabela';
+import type { Dados } from '../dados/tabela';
 
 /** Maior trecho entregue de uma vez (o servidor da hospedagem limita o tamanho da resposta). */
 export const TRECHO_MAXIMO = 4 * 1024 * 1024;
@@ -28,7 +28,7 @@ export interface AnexoParaLer {
 }
 
 export async function lerTrechoDeAnexo(
-  p: Planilhas,
+  p: Dados,
   arquivos: ArmazenamentoArquivos,
   anexo: AnexoParaLer,
   pedido: { inicio: number; fim: number | null },

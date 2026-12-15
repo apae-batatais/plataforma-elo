@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Autorizador, ErroPermissao } from '@/nucleo/acesso/autorizador';
 import { armazenamentoOrcamentoNoBanco } from './apoio-banco';
-import { lerTabela, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { lerTabela, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { popularDadosFicticios } from '@/nucleo/estrutura/dados-ficticios';
 import { prepararEstrutura, type EstruturaDosModulos } from '@/nucleo/estrutura/preparar';
 import { Atribuicoes, PerfilPermissoes, RegistrosAuditoria, Servicos, Usuarios } from '@/nucleo/estrutura/tabelas';
@@ -18,7 +18,7 @@ const ESTRUTURA: EstruturaDosModulos = {
   perfis: manifesto.perfis,
   permissoes: Object.entries(manifesto.permissoesPorPerfil).flatMap(([perfil, l]) => l.map((permissao) => ({ perfil, permissao }))),
 };
-let p: Planilhas;
+let p: Dados;
 async function como(email: string) {
   const [usuarios, atribuicoes, perfilPermissoes, servicos] = await lerTabelas(p, [Usuarios, Atribuicoes, PerfilPermissoes, Servicos] as const);
   return new Autorizador(email, { usuarios: usuarios.ativos(), atribuicoes: atribuicoes.ativos(), perfilPermissoes: perfilPermissoes.ativos(), servicos: servicos.todos() });
@@ -29,7 +29,7 @@ const linhas = (f: (m: number) => Partial<LinhaCalendario> = () => ({})): LinhaC
   Array.from({ length: 12 }, (_, i) => ({ mes: i + 1, ferias_coletivas: false, decimo_pct: i === 5 ? 100 : 0, abono_pct: 0, ...f(i + 1) }));
 
 beforeEach(async () => {
-  p = { armazenamento: await armazenamentoOrcamentoNoBanco(), idDe: (c) => c };
+  p = { armazenamento: await armazenamentoOrcamentoNoBanco() };
   await prepararEstrutura(p, ESTRUTURA);
   await popularDadosFicticios(p);
   await popularFolhaFicticia(p);

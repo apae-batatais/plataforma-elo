@@ -6,7 +6,7 @@
  */
 import { ErroPermissao, type Autorizador } from '@/nucleo/acesso/autorizador';
 import { ErroValidacao } from '@/nucleo/acesso/gestao';
-import { atualizar, inserir, inserirRegistros, lerTabela, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, inserir, inserirRegistros, lerTabela, type Dados } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { Feriados, type RegFeriado } from '@/nucleo/estrutura/tabelas';
 import { conferirFeriado, feriadosNacionais, type Feriado } from './calendario';
@@ -19,17 +19,17 @@ const exigir = (quem: Autorizador) => {
 const dataBr = (iso: string) => iso.split('-').reverse().join('/');
 
 /** Datas dos feriados ativos. É a única fonte dos apps; leitura de dado não sensível, sem auditoria. */
-export async function feriadosAtivos(p: Planilhas): Promise<ReadonlySet<string>> {
+export async function feriadosAtivos(p: Dados): Promise<ReadonlySet<string>> {
   return new Set((await lerTabela(p, Feriados)).ativos().map((f) => f.data));
 }
 
 /** Lista para a tela de Administração, por data. */
-export async function listarFeriados(p: Planilhas, quem: Autorizador): Promise<RegFeriado[]> {
+export async function listarFeriados(p: Dados, quem: Autorizador): Promise<RegFeriado[]> {
   exigir(quem);
   return (await lerTabela(p, Feriados)).ativos().sort((a, b) => a.data.localeCompare(b.data));
 }
 
-export async function incluirFeriado(p: Planilhas, quem: Autorizador, dados: { data: string; nome: string }): Promise<void> {
+export async function incluirFeriado(p: Dados, quem: Autorizador, dados: { data: string; nome: string }): Promise<void> {
   exigir(quem);
   const f = conferirFeriado(dados);
   const igual = (await lerTabela(p, Feriados)).ativos().find((x) => x.data === f.data);
@@ -39,7 +39,7 @@ export async function incluirFeriado(p: Planilhas, quem: Autorizador, dados: { d
 }
 
 /** Inclui os nacionais (e o de São Paulo) do ano que ainda não estão cadastrados. Devolve quantos entraram. */
-export async function incluirFeriadosNacionais(p: Planilhas, quem: Autorizador, ano: number): Promise<number> {
+export async function incluirFeriadosNacionais(p: Dados, quem: Autorizador, ano: number): Promise<number> {
   exigir(quem);
   if (!Number.isInteger(ano) || ano < 2000 || ano > 2100) throw new ErroValidacao('Escolha o ano.');
   const tabela = await lerTabela(p, Feriados);
@@ -51,7 +51,7 @@ export async function incluirFeriadosNacionais(p: Planilhas, quem: Autorizador, 
   return novos.length;
 }
 
-export async function tirarFeriado(p: Planilhas, quem: Autorizador, id: string, versao: number): Promise<void> {
+export async function tirarFeriado(p: Dados, quem: Autorizador, id: string, versao: number): Promise<void> {
   exigir(quem);
   const f = (await lerTabela(p, Feriados)).porId(id);
   if (!f || !f.ativo) throw new ErroValidacao('Feriado não encontrado.');
@@ -63,7 +63,7 @@ export async function tirarFeriado(p: Planilhas, quem: Autorizador, id: string, 
  * Migração ("Aplicar atualização"): copia para o Núcleo as datas que ainda não estão
  * na lista. Não repete data, não apaga a origem e pode rodar quantas vezes for preciso.
  */
-export async function copiarFeriados(p: Planilhas, origem: readonly Feriado[], autor: string): Promise<number> {
+export async function copiarFeriados(p: Dados, origem: readonly Feriado[], autor: string): Promise<number> {
   const tabela = await lerTabela(p, Feriados);
   const ja = new Set(tabela.ativos().map((f) => f.data));
   const novos: Feriado[] = [];

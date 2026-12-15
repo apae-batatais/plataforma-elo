@@ -1,7 +1,7 @@
 /** Resumo diário por e-mail de Requisições (entrega 7): quem recebe, o que diz, uma vez por dia. Dados FICTÍCIOS. */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { armazenamentoNoBanco } from './apoio';
-import { inserir, lerTabela, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { inserir, lerTabela, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { Autorizador } from '@/nucleo/acesso/autorizador';
 import { popularDadosFicticios } from '@/nucleo/estrutura/dados-ficticios';
 import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
@@ -13,7 +13,7 @@ import { Requisicoes, ResumosEnviados, TABELAS_REQUISICOES, TiposRequisicao } fr
 import { conteudoDoResumo } from '../dominio/resumo';
 import { manifesto } from '../manifesto';
 
-let p: Planilhas;
+let p: Dados;
 let tipoId: string;
 const URL = 'https://elo.exemplo.local';
 const dia = (d: number, h: number, m = 0) => new Date(Date.UTC(2026, 10, d, h + 3, m)); // novembro de 2026, horário de Brasília
@@ -33,7 +33,7 @@ const ficha = (): DadosRequisicao & { nomeRequisitante: string } => ({
 const para = (e: EnviadorMemoria) => e.enviadas.map((m) => m.para?.[0]).sort();
 
 beforeEach(async () => {
-  p = { armazenamento: await armazenamentoNoBanco(), idDe: (c) => c };
+  p = { armazenamento: await armazenamentoNoBanco() };
   const permissoes = Object.entries(manifesto.permissoesPorPerfil).flatMap(([perfil, l]) => l.map((permissao) => ({ perfil, permissao })));
   await prepararEstrutura(p, { tabelas: [...TABELAS_REQUISICOES] as never, perfis: manifesto.perfis, permissoes });
   await popularDadosFicticios(p);

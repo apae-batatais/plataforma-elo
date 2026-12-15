@@ -4,7 +4,7 @@
  * Itens retirados da lista ficam com `ativo = FALSE` (nada é apagado).
  */
 import type { ArmazenamentoArquivos } from '@/nucleo/armazenamento/arquivos';
-import { atualizar, inserir, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, inserir, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { ArquivosCurriculo, Candidatos, Curriculos, Experiencias, Formacoes } from '../dados/tabelas';
 import { conferirArquivo, conferirCurriculo, ErroTalentos, tipoDoArquivo, type ExperienciaEntrada, type FormacaoEntrada } from '../dominio/regras';
 import { auditar, autoriaDe, exigirCandidato } from './base';
@@ -21,7 +21,7 @@ export interface DadosDoCurriculo {
 
 const vazioParaNulo = (s: string | null | undefined) => (s && s.trim() ? s.trim() : null);
 
-export async function lerMeuCurriculo(p: Planilhas, sessao: unknown) {
+export async function lerMeuCurriculo(p: Dados, sessao: unknown) {
   const { candidatoId } = exigirCandidato(sessao as never);
   const [curriculos, formacoes, experiencias, arquivos] = await lerTabelas(p, [Curriculos, Formacoes, Experiencias, ArquivosCurriculo] as const);
   const meu = curriculos.ativos().find((c) => c.candidato_id === candidatoId) ?? null;
@@ -35,7 +35,7 @@ export async function lerMeuCurriculo(p: Planilhas, sessao: unknown) {
   };
 }
 
-export async function salvarMeuCurriculo(p: Planilhas, sessao: unknown, dados: DadosDoCurriculo, agora = new Date()): Promise<void> {
+export async function salvarMeuCurriculo(p: Dados, sessao: unknown, dados: DadosDoCurriculo, agora = new Date()): Promise<void> {
   const { candidatoId } = exigirCandidato(sessao as never);
   const erros = conferirCurriculo(dados);
   if (erros.length) throw new ErroTalentos(erros.join(' '));
@@ -70,14 +70,14 @@ export async function salvarMeuCurriculo(p: Planilhas, sessao: unknown, dados: D
   await marcarAtividade(p, candidatoId, agora, candidatos.porId(candidatoId));
 }
 
-async function marcarAtividade(p: Planilhas, candidatoId: string, agora: Date, c: { id: string; versao: number } | undefined) {
+async function marcarAtividade(p: Dados, candidatoId: string, agora: Date, c: { id: string; versao: number } | undefined) {
   if (!c) throw new ErroTalentos('Conta não encontrada.');
   await atualizar(p, Candidatos, c.id, c.versao, { ultima_atividade_em: agora.toISOString() }, autoriaDe(candidatoId, agora));
 }
 
 /** Insere o que é novo, atualiza o que mudou e encerra o que saiu da lista; só mexe em item do próprio candidato. */
 async function reconciliar<E extends { id: string; versao: number; ativo: boolean }, D extends { id?: string }>(
-  p: Planilhas,
+  p: Dados,
   def: typeof Formacoes | typeof Experiencias,
   entidade: string,
   existentes: E[],
@@ -121,7 +121,7 @@ export async function iniciarEnvioDoArquivo(sessao: unknown, arquivos: Armazenam
 }
 
 /** Registra o arquivo enviado: o anterior deixa de valer (o arquivo dele sai do Drive na anonimização). */
-export async function registrarArquivoEnviado(p: Planilhas, sessao: unknown, arquivos: ArmazenamentoArquivos | null, e: { arquivoId: string; nomeOriginal: string }, agora = new Date()) {
+export async function registrarArquivoEnviado(p: Dados, sessao: unknown, arquivos: ArmazenamentoArquivos | null, e: { arquivoId: string; nomeOriginal: string }, agora = new Date()) {
   const { candidatoId } = exigirCandidato(sessao as never);
   if (!arquivos) throw new ErroTalentos('O envio de arquivo ainda não está ativo nesta instituição.');
   const f = await arquivos.conferir(e.arquivoId);

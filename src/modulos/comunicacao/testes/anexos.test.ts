@@ -5,7 +5,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
 import { ArquivosMemoria, type ArmazenamentoArquivos } from '@/nucleo/armazenamento/arquivos';
-import { lerTabela, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { lerTabela, type Dados } from '@/nucleo/dados/tabela';
 import { RegistrosAuditoria } from '@/nucleo/estrutura/tabelas';
 import { abrirAnexoComunicacao, iniciarEnvioAnexoComunicacao, lerAnexoComunicacao, TRECHO_MAXIMO } from '../aplicacao/anexos';
 import { detalharPedido, editarNaRevisao, enviarPedido, reenviarPedido, revisarPedido, type DadosPedido } from '../aplicacao/pedidos';
@@ -17,7 +17,7 @@ import { COMUNICACAO, como, FUNCIONARIO, OUTRO_FUNCIONARIO, planilhasDeComunicac
 const SEXTA = { agora: new Date('2026-11-06T15:00:00Z') };
 const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
-let p: Planilhas;
+let p: Dados;
 let arq: ArquivosMemoria;
 
 beforeEach(async () => {

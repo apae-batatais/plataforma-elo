@@ -2,7 +2,7 @@
  * Leitura comum das telas da 1D.2 (conferência, fim do ano, reserva, Visão geral): contas, saldos,
  * realizado e fontes, com funções puras de consulta. Quem chama confere a permissão.
  */
-import { lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { AjustesConciliacao, Contas, Fontes, MudancasClasse, Realizado, Saldos, type RegConta, type RegRealizado } from '../dados/tabelas';
 import { classeNoMes, totaisPorClasse, type Classe } from '../dominio/tesouraria';
 
@@ -17,7 +17,7 @@ export interface BaseExecucao {
   nomeFonte: Map<string, string>;
 }
 
-export async function lerBase(p: Planilhas): Promise<BaseExecucao> {
+export async function lerBase(p: Dados): Promise<BaseExecucao> {
   const [contas, saldos, ajustes, mudancas, realizado, fontes] = await lerTabelas(p, [Contas, Saldos, AjustesConciliacao, MudancasClasse, Realizado, Fontes] as const);
   return {
     contas: contas.todos(),

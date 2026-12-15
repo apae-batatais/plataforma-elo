@@ -7,7 +7,7 @@
  * app de subir, em vez de falhar escondido em produção.
  */
 import type { z } from 'zod';
-import type { DefinicaoTabela } from '@/nucleo/armazenamento/tabela';
+import type { DefinicaoTabela } from '@/nucleo/dados/tabela';
 import type { Manifesto } from '@/nucleo/modulos/manifesto';
 import { validarRegistro } from '@/nucleo/modulos/registro';
 
@@ -25,7 +25,7 @@ import { TABELAS_TALENTOS } from '@/modulos/talentos';
 import { PLANILHAS_NO_BANCO } from '@/nucleo/banco/armazenamento-banco';
 import { TABELAS_DO_NUCLEO } from '@/nucleo/estrutura/tabelas';
 import { FAMILIAS } from './familias';
-import type { Planilhas } from '@/nucleo/armazenamento/tabela';
+import type { Dados } from '@/nucleo/dados/tabela';
 
 export const MODULOS: readonly Manifesto[] = [orcamento, parcerias, requisicoes, comunicacao, avaliacao, saude, educacao, projetos, conhecimento];
 
@@ -69,7 +69,7 @@ export const ESTRUTURA_DOS_MODULOS: EstruturaDosModulos = {
 };
 
 /** Dados fictícios dos módulos, gravados só na demonstração (em memória). */
-export async function popularDemonstracaoDosModulos(p: Planilhas): Promise<void> {
+export async function popularDemonstracaoDosModulos(p: Dados): Promise<void> {
   await popularFolhaFicticia(p);
   await popularPrevisaoFicticia(p);
   await popularPlanoContasFicticio(p);

@@ -8,7 +8,7 @@ import { aplicarMigracoes, lerMigracoes, migracoesDoNucleo, migracoesPendentes }
 import { atualizarRegistro, inserirRegistro } from '@/nucleo/banco/registros';
 import { registrarEvento } from '@/nucleo/banco/auditoria';
 import { cifrarConexao, decifrarConexao } from '@/nucleo/banco/conexao';
-import { ErroConflito, ErroNaoEncontrado } from '@/nucleo/armazenamento/tabela';
+import { ErroConflito, ErroNaoEncontrado } from '@/nucleo/dados/tabela';
 
 const TABELA_TESTE = {
   nome: 'tabela_teste',

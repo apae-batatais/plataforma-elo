@@ -13,7 +13,7 @@
  * partir da sua vigência. Assim o histórico mês a mês é preservado.
  */
 import { z } from 'zod';
-import { booleano, dataOpcional, definirTabela, numeroOpcional, texto, textoOpcional, type Registro } from '@/nucleo/armazenamento/tabela';
+import { booleano, dataOpcional, definirTabela, numeroOpcional, texto, textoOpcional, type Registro } from '@/nucleo/dados/tabela';
 import { COMPONENTES } from '../dominio/folha';
 import { CLASSES, TIPOS_CONTA } from '../dominio/tesouraria';
 

@@ -3,11 +3,11 @@ import { Autorizador, ErroPermissao } from '@/nucleo/acesso/autorizador';
 import {
   atribuirPerfil, cadastrarServico, cadastrarUsuario, desativarUsuario, encerrarAtribuicao, ErroValidacao, painelDeAcessos,
 } from '@/nucleo/acesso/gestao';
-import { ErroConflito, lerTabela, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { ErroConflito, lerTabela, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { Atribuicoes, PerfilPermissoes, RegistrosAuditoria, Servicos, Usuarios } from '@/nucleo/estrutura/tabelas';
-import { planilhasDeTeste } from '../apoio/planilhas-teste';
+import { dadosDeTeste } from '../apoio/dados-teste';
 
-let p: Planilhas;
+let p: Dados;
 const DOMINIO = 'inst-a-exemplo.org.br';
 
 async function como(email: string, opcoes: { administradorInicial?: boolean } = {}) {
@@ -18,7 +18,7 @@ async function como(email: string, opcoes: { administradorInicial?: boolean } = 
 const admin = () => como(`diretoria@${DOMINIO}`, { administradorInicial: true });
 
 beforeEach(async () => {
-  p = await planilhasDeTeste();
+  p = await dadosDeTeste();
 });
 
 describe('primeiro acesso de produção', () => {

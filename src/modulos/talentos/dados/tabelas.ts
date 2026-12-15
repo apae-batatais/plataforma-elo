@@ -4,7 +4,7 @@
  * Não entram em "Preparar estrutura": não existe versão do Talentos em planilha.
  */
 import { z } from 'zod';
-import { booleano, dataOpcional, definirTabela, texto, textoOpcional } from '@/nucleo/armazenamento/tabela';
+import { booleano, dataOpcional, definirTabela, texto, textoOpcional } from '@/nucleo/dados/tabela';
 import { NIVEIS, SITUACOES_DA_CANDIDATURA, SITUACOES_DA_VAGA, SITUACOES_FORMACAO, TIPOS_DE_ARQUIVO, TIPOS_DE_TOKEN, TIPOS_DE_VAGA } from '../dominio/regras';
 import { FAIXAS } from '../dominio/aderencia';
 

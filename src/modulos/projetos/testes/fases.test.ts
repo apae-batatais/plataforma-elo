@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { lerTabela } from '@/nucleo/armazenamento/tabela';
+import { lerTabela } from '@/nucleo/dados/tabela';
 import { adicionarItemMarco, adicionarMembro, avancarFase, encerrarMembro, exigirTermoAprovado, lerFase, registrarRisco, retirarItemMarco, salvarDocumento, termoPreenchido } from '../aplicacao/fases';
 import { abrirPorta, darParecer, decidirPorta, lerFicha } from '../aplicacao/portas';
 import { listarProjetos } from '../aplicacao/ideias';

@@ -4,7 +4,7 @@
  */
 import type { Autorizador } from '@/nucleo/acesso/autorizador';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { atualizar, ErroConflito, inserir, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, ErroConflito, inserir, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { Atividades, Encerramento, Licoes, Portas, Problemas, Projetos, type RegEncerramento, type RegLicao, type RegProjeto } from '../dados/tabelas';
 import { problemaAberto } from '../dominio/acompanhamento';
 import {
@@ -28,7 +28,7 @@ import { fotografarIndicadores, type NumerosDePessoas } from './indicadores';
 import type { LeitorResultado } from './catalogo-orcamento';
 import { fotografarResultadoDoEvento } from './resultado-evento';
 
-async function projetoParaEncerrar(p: Planilhas, quem: Autorizador, id: string, etapas: readonly RegProjeto['etapa'][]): Promise<RegProjeto> {
+async function projetoParaEncerrar(p: Dados, quem: Autorizador, id: string, etapas: readonly RegProjeto['etapa'][]): Promise<RegProjeto> {
   const r = await projetoVisivel(p, quem, id);
   if (!podeGerenciar(quem, r)) throw new ErroPermissao('Só quem gerencia o projeto altera esta parte.');
   if (!etapas.includes(r.etapa)) throw new ErroProjetos('Esta parte não está disponível na etapa atual do projeto.');
@@ -36,7 +36,7 @@ async function projetoParaEncerrar(p: Planilhas, quem: Autorizador, id: string, 
 }
 
 /** Regra 23: o responsável leva o projeto da implementação para a fase 5. Não exige tudo pronto: isso vale na porta. */
-export async function iniciarEncerramento(p: Planilhas, quem: Autorizador, projetoId: string, versao: number, opcoes: Opcoes = {}): Promise<void> {
+export async function iniciarEncerramento(p: Dados, quem: Autorizador, projetoId: string, versao: number, opcoes: Opcoes = {}): Promise<void> {
   const agora = opcoes.agora ?? new Date();
   const r = await projetoParaEncerrar(p, quem, projetoId, ['implementacao']);
   if (r.versao !== versao) throw new ErroConflito(projetoId);
@@ -46,13 +46,13 @@ export async function iniciarEncerramento(p: Planilhas, quem: Autorizador, proje
   await registrarHistorico(p, quem, r.id, 'Encerramento iniciado (fase 5)', null, agora);
 }
 
-async function linhaDo(p: Planilhas, projetoId: string, item: string): Promise<RegEncerramento | undefined> {
+async function linhaDo(p: Dados, projetoId: string, item: string): Promise<RegEncerramento | undefined> {
   const [t] = await lerTabelas(p, [Encerramento] as const);
   return t.ativos().find((x) => x.projeto_id === projetoId && x.item === item);
 }
 
 async function gravarItem(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   projetoId: string,
   item: ItemChecklist | ItemTexto,
@@ -70,7 +70,7 @@ async function gravarItem(
 }
 
 /** Marca ou desmarca um item do check-list (só na fase 5; porta aberta trava). */
-export async function marcarChecklist(p: Planilhas, quem: Autorizador, projetoId: string, item: ItemChecklist, feito: boolean, observacao: string | null = null, opcoes: Opcoes = {}): Promise<void> {
+export async function marcarChecklist(p: Dados, quem: Autorizador, projetoId: string, item: ItemChecklist, feito: boolean, observacao: string | null = null, opcoes: Opcoes = {}): Promise<void> {
   const agora = opcoes.agora ?? new Date();
   if (!(ITENS_CHECKLIST as readonly string[]).includes(item)) throw new ErroProjetos('Item do check-list desconhecido.');
   await projetoParaEncerrar(p, quem, projetoId, ['encerramento']);
@@ -82,7 +82,7 @@ export async function marcarChecklist(p: Planilhas, quem: Autorizador, projetoId
  * Relatório final, transição e sustentabilidade. Na fase 5; o relatório resumido de projeto parado ou
  * cancelado usa o mesmo item `relatorio_final`.
  */
-export async function salvarTextoDeEncerramento(p: Planilhas, quem: Autorizador, projetoId: string, item: ItemTexto, texto: string, opcoes: Opcoes = {}): Promise<void> {
+export async function salvarTextoDeEncerramento(p: Dados, quem: Autorizador, projetoId: string, item: ItemTexto, texto: string, opcoes: Opcoes = {}): Promise<void> {
   const agora = opcoes.agora ?? new Date();
   if (!(ITENS_TEXTO as readonly string[]).includes(item)) throw new ErroProjetos('Texto de encerramento desconhecido.');
   const r = await projetoParaEncerrar(p, quem, projetoId, item === 'relatorio_final' ? ['encerramento', 'parado', 'cancelado'] : ['encerramento']);
@@ -100,7 +100,7 @@ export interface DadosLicao {
 }
 
 /** Regra 24: lição na implementação, no encerramento, e também em projeto parado ou cancelado. */
-export async function registrarLicao(p: Planilhas, quem: Autorizador, projetoId: string, d: DadosLicao, opcoes: Opcoes = {}): Promise<void> {
+export async function registrarLicao(p: Dados, quem: Autorizador, projetoId: string, d: DadosLicao, opcoes: Opcoes = {}): Promise<void> {
   const agora = opcoes.agora ?? new Date();
   const r = await projetoVisivel(p, quem, projetoId);
   if (!podeGerenciar(quem, r)) throw new ErroPermissao('Só quem gerencia o projeto registra lições.');
@@ -132,7 +132,7 @@ export interface SituacaoEncerramento {
 }
 
 /** null se a pessoa não vê o projeto. */
-export async function lerEncerramento(p: Planilhas, quem: Autorizador, projetoId: string, opcoes: Opcoes = {}): Promise<SituacaoEncerramento | null> {
+export async function lerEncerramento(p: Dados, quem: Autorizador, projetoId: string, opcoes: Opcoes = {}): Promise<SituacaoEncerramento | null> {
   const hoje = hojeEmBrasilia(opcoes.agora ?? new Date());
   let r: RegProjeto;
   try {
@@ -175,7 +175,7 @@ export async function lerEncerramento(p: Planilhas, quem: Autorizador, projetoId
 }
 
 /** Regra 23: abre a porta de encerramento só com tudo pronto. A porta não pede parecer: decide a Diretoria. */
-export async function abrirPortaDeEncerramento(p: Planilhas, quem: Autorizador, projetoId: string, versao: number, leitor?: NumerosDePessoas, opcoes: Opcoes & { resultado?: LeitorResultado | null } = {}): Promise<{ portaId: string }> {
+export async function abrirPortaDeEncerramento(p: Dados, quem: Autorizador, projetoId: string, versao: number, leitor?: NumerosDePessoas, opcoes: Opcoes & { resultado?: LeitorResultado | null } = {}): Promise<{ portaId: string }> {
   const agora = opcoes.agora ?? new Date();
   const r = await projetoParaEncerrar(p, quem, projetoId, ['encerramento']);
   if (r.versao !== versao) throw new ErroConflito(projetoId);
@@ -228,7 +228,7 @@ export interface LicaoConsultada {
 }
 
 /** Regra 24: consulta para quem tem `projetos.acessar`; o nome do projeto só aparece a quem o vê. */
-export async function consultarLicoes(p: Planilhas, quem: Autorizador, filtro: FiltroLicoes = {}): Promise<LicaoConsultada[]> {
+export async function consultarLicoes(p: Dados, quem: Autorizador, filtro: FiltroLicoes = {}): Promise<LicaoConsultada[]> {
   if (!quem.temPermissaoAlgumEscopo('projetos.acessar')) throw new ErroPermissao();
   const config = await lerConfig(p);
   const [[licoes, projetos], equipes] = await Promise.all([lerTabelas(p, [Licoes, Projetos] as const), equipesAtivas(p)]);

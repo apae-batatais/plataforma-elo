@@ -7,7 +7,7 @@
  * - Ciencias: "li e estou de acordo", por pessoa e por edição (nunca alterada nem repetida).
  */
 import { z } from 'zod';
-import { booleano, definirTabela, numeroOpcional, texto, textoOpcional, type Registro } from '@/nucleo/armazenamento/tabela';
+import { booleano, definirTabela, numeroOpcional, texto, textoOpcional, type Registro } from '@/nucleo/dados/tabela';
 import { SITUACOES_ENVIO } from '../dominio/aviso';
 import { PUBLICOS, SITUACOES } from '../dominio/publicacao';
 

@@ -4,13 +4,13 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Autorizador, ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { ErroConflito, inserir, lerTabela, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { ErroConflito, inserir, lerTabela, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { Atribuicoes, Papeis, PerfilPermissoes, Pessoas, RegistrosAuditoria, Servicos, Usuarios, VinculosServico } from '@/nucleo/estrutura/tabelas';
 import { abrirPessoa, cadastrarPessoa, corrigirPessoa, encerrarVinculo, ErroDuplicidade, servicosParaVincular, vincularPessoa } from '@/nucleo/pessoas/gravacao';
 import { contarAtendidos } from '@/nucleo/pessoas/contagem';
-import { planilhasDeTeste } from '../apoio/planilhas-teste';
+import { dadosDeTeste } from '../apoio/dados-teste';
 
-let p: Planilhas;
+let p: Dados;
 const sistema = { email: 'sistema' };
 const AGORA = new Date('2026-11-20T12:00:00Z');
 const CPF_A = '529.982.247-25';
@@ -28,7 +28,7 @@ async function como(email: string) {
 const pessoasPorNome = async (n: string) => (await lerTabela(p, Pessoas)).todos().filter((x) => x.nome === n);
 
 beforeEach(async () => {
-  p = await planilhasDeTeste();
+  p = await dadosDeTeste();
   await inserir(p, Servicos, { codigo: 'ur', nome: 'Unidade Referenciada', unidade: 'sede', area: 'assistencia_social' }, sistema);
   await inserir(p, Servicos, { codigo: 'cer', nome: 'Reabilitação', unidade: 'sede', area: 'saude' }, sistema);
   await usuario('diretora@teste.org', 'diretoria');

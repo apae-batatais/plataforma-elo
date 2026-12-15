@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { ErroConflito } from '@/nucleo/armazenamento/tabela';
+import { ErroConflito } from '@/nucleo/dados/tabela';
 import { ErroRealizado, salvarRealizadoDoMes, type EntradaLinha } from '@/modulos/orcamento/aplicacao/realizado';
 import { NATUREZAS_DESPESA, NATUREZAS_RECEITA, type Natureza } from '@/modulos/orcamento/dominio/realizado';
 import { lerValorEmReais, mesValido } from '@/modulos/orcamento/dominio/tesouraria';

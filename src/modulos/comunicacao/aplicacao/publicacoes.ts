@@ -12,7 +12,7 @@ import type { Autorizador } from '@/nucleo/acesso/autorizador';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
 import type { ArmazenamentoArquivos } from '@/nucleo/armazenamento/arquivos';
 import { TRECHO_MAXIMO } from '@/nucleo/armazenamento/leitura-de-anexo';
-import { atualizar, ErroConflito, inserir, lerTabelas, type Autoria, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, ErroConflito, inserir, lerTabelas, type Autoria, type Dados } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { segredoDaCredencial, situacaoPublicaDaCredencial } from '@/nucleo/credenciais/credenciais';
 import { ErroInstagram } from '@/nucleo/credenciais/instagram';
@@ -51,7 +51,7 @@ export const MENSAGEM_VIDEO_FORMATO = 'O vídeo precisa ser MP4 ou MOV para o In
 const resumo = (codigo: string) => createHash('sha256').update(codigo).digest('hex');
 
 /** Fotos e vídeos ativos do pedido, na ordem em que foram anexados (a ordem do carrossel). */
-async function midiasDoPedido(p: Planilhas, pedidoId: string) {
+async function midiasDoPedido(p: Dados, pedidoId: string) {
   const [anexos] = await lerTabelas(p, [AnexosComunicacao] as const);
   return anexos.ativos().filter((a) => a.pedido_id === pedidoId && (a.tipo === 'foto' || a.tipo === 'video'));
 }
@@ -60,7 +60,7 @@ async function midiasDoPedido(p: Planilhas, pedidoId: string) {
  * Confere se o pedido pode sair pelo Elo e diz que publicação ele vira (post, carrossel ou Reel).
  * Chamado ao agendar. Nada é gravado.
  */
-export async function conferirPublicacaoAutomatica(p: Planilhas, r: RegPedido, instituicao: string, agora: Date): Promise<TipoPublicacao> {
+export async function conferirPublicacaoAutomatica(p: Dados, r: RegPedido, instituicao: string, agora: Date): Promise<TipoPublicacao> {
   const situacao = await situacaoPublicaDaCredencial(p, instituicao, 'instagram', agora);
   if (situacao === 'nenhuma' || situacao === 'expirada') {
     throw new ErroComunicacao('O Instagram da instituição não está conectado. A coordenação conecta em Configurações.');
@@ -76,7 +76,7 @@ export async function conferirPublicacaoAutomatica(p: Planilhas, r: RegPedido, i
 
 /** Pode oferecer "Publicar pelo Elo" neste pedido? (para a tela; não revela conta nem segredo) */
 export async function publicacaoAutomaticaDisponivel(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   r: RegPedido,
   instituicao: string,
@@ -100,7 +100,7 @@ const VIVAS: ReadonlySet<string> = new Set(['pendente', 'publicando', 'falhou'])
  * (à mão). Reagendar nunca cria segunda publicação.
  */
 export async function sincronizarPublicacao(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   pedidoId: string,
   d: { automatica: boolean; previstaPara: string },
@@ -153,7 +153,7 @@ export interface VisaoDaPublicacao {
   resultado: ResultadoDaPublicacao | null;
 }
 
-export async function publicacaoDoPedido(p: Planilhas, quem: Autorizador, pedidoId: string, agora = new Date()): Promise<VisaoDaPublicacao | null> {
+export async function publicacaoDoPedido(p: Dados, quem: Autorizador, pedidoId: string, agora = new Date()): Promise<VisaoDaPublicacao | null> {
   if (!quem.temPermissao(PERM_REVISAR)) return null;
   const [tabela] = await lerTabelas(p, [PublicacoesComunicacao] as const);
   const todas = tabela.ativos().filter((x) => x.pedido_id === pedidoId && x.situacao !== 'cancelada');
@@ -174,7 +174,7 @@ export async function publicacaoDoPedido(p: Planilhas, quem: Autorizador, pedido
 }
 
 /** Quantas publicações falharam ou estão atrasadas, e se a conta precisa ser reconectada (aviso no início). */
-export async function problemasDePublicacao(p: Planilhas, quem: Autorizador, instituicao: string, agora = new Date()) {
+export async function problemasDePublicacao(p: Dados, quem: Autorizador, instituicao: string, agora = new Date()) {
   if (!quem.temPermissao(PERM_REVISAR)) return { falharam: 0, atrasadas: 0, reconectar: false };
   const [pubs, pedidos] = await lerTabelas(p, [PublicacoesComunicacao, PedidosComunicacao] as const);
   const agendados = new Set(pedidos.ativos().filter((r) => r.situacao === 'agendado').map((r) => r.id));
@@ -188,7 +188,7 @@ export async function problemasDePublicacao(p: Planilhas, quem: Autorizador, ins
 }
 
 /** "Tentar de novo": volta a publicação que falhou para a fila, com as tentativas zeradas. */
-export async function tentarDeNovo(p: Planilhas, quem: Autorizador, pedidoId: string, instituicao: string, agora = new Date()): Promise<void> {
+export async function tentarDeNovo(p: Dados, quem: Autorizador, pedidoId: string, instituicao: string, agora = new Date()): Promise<void> {
   if (!quem.temPermissao(PERM_REVISAR)) throw new ErroPermissao();
   const [pubs, pedidos] = await lerTabelas(p, [PublicacoesComunicacao, PedidosComunicacao] as const);
   const r = pedidos.porId(pedidoId);
@@ -218,7 +218,7 @@ export const instituicaoDoCodigo = (codigo: string): string | null => {
  * Abre a mídia de um código temporário. Código inexistente, vencido ou encerrado devolve null (sem pista do
  * motivo). Cada entrega vai para a auditoria como leitura de dado sensível.
  */
-export async function abrirMidiaTemporaria(p: Planilhas, arquivos: ArmazenamentoArquivos | null, codigo: string, agora = new Date(), indice = 0) {
+export async function abrirMidiaTemporaria(p: Dados, arquivos: ArmazenamentoArquivos | null, codigo: string, agora = new Date(), indice = 0) {
   if (!arquivos || codigo.length < 40 || codigo.length > 200) return null;
   const [pubs] = await lerTabelas(p, [PublicacoesComunicacao] as const);
   const h = resumo(codigo);
@@ -255,7 +255,7 @@ const motivoDe = (e: unknown) => (e instanceof ErroInstagram ? e.message : MENSA
  * Uma rodada da rotina para uma instituição: publica o que chegou na hora, acompanha o que está sendo
  * publicado e trata as falhas (até 3 tentativas, +15 e +60 minutos). Devolve só contagens.
  */
-export async function rodarPublicacoes(p: Planilhas, ctx: ContextoDaPublicacao, agora = new Date()): Promise<Record<string, number>> {
+export async function rodarPublicacoes(p: Dados, ctx: ContextoDaPublicacao, agora = new Date()): Promise<Record<string, number>> {
   const r: Record<string, number> = {};
   const conta = (k: string) => {
     r[k] = (r[k] ?? 0) + 1;

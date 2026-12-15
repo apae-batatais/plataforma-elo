@@ -13,7 +13,7 @@
 import type { Autorizador } from '@/nucleo/acesso/autorizador';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
 import type { ArmazenamentoArquivos } from '@/nucleo/armazenamento/arquivos';
-import { atualizar, ErroConflito, inserir, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, ErroConflito, inserir, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { ligacaoOk, ligacaoSemPermissao, type Ligacao } from '@/nucleo/ligacoes/ligacao';
 import { Areas } from '@/nucleo/estrutura/tabelas';
@@ -138,7 +138,7 @@ const autoriaDe = (quem: Autorizador, agora: Date) => ({ email: quem.email, agor
  * `colunas` são os nomes das colunas gravadas: a auditoria nunca guarda valores.
  */
 export async function registrarMudanca(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   pedido: { id: string; situacao: Situacao | null },
   acao: Acao | 'enviar' | 'editar',
@@ -162,7 +162,7 @@ export async function registrarMudanca(
 
 /** Confere o formulário e devolve o que gravar nas colunas do pedido (sem gravar). */
 async function conferirDados(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   d: DadosPedido,
   agora: Date,
@@ -223,7 +223,7 @@ async function conferirDados(
 }
 
 export async function enviarPedido(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   d: DadosPedido & { nomeSolicitante: string },
   opcoes: Opcoes = {},
@@ -260,7 +260,7 @@ export async function enviarPedido(
 }
 
 /** Lê o pedido e confere a versão antes de qualquer regra de situação. */
-async function acharComVersao(p: Planilhas, id: string, versao: number): Promise<RegPedido> {
+async function acharComVersao(p: Dados, id: string, versao: number): Promise<RegPedido> {
   const [pedidos] = await lerTabelas(p, [PedidosComunicacao] as const);
   const r = pedidos.porId(id);
   if (!r || !r.ativo) throw new ErroComunicacao('Pedido não encontrado.');
@@ -269,7 +269,7 @@ async function acharComVersao(p: Planilhas, id: string, versao: number): Promise
 }
 
 /** Ajustar e reenviar um pedido devolvido (só quem pediu). Recalcula a urgência. */
-export async function reenviarPedido(p: Planilhas, quem: Autorizador, id: string, versao: number, d: DadosPedido, opcoes: Opcoes = {}): Promise<void> {
+export async function reenviarPedido(p: Dados, quem: Autorizador, id: string, versao: number, d: DadosPedido, opcoes: Opcoes = {}): Promise<void> {
   const agora = opcoes.agora ?? new Date();
   const r = await acharComVersao(p, id, versao);
   if (r.solicitante !== quem.email) throw new ErroPermissao('Só quem fez o pedido pode ajustá-lo.');
@@ -284,7 +284,7 @@ export async function reenviarPedido(p: Planilhas, quem: Autorizador, id: string
 }
 
 /** Cancelar (só quem pediu, em Aguardando revisão ou Devolvido). */
-export async function cancelarPedido(p: Planilhas, quem: Autorizador, id: string, versao: number, opcoes: Opcoes = {}): Promise<void> {
+export async function cancelarPedido(p: Dados, quem: Autorizador, id: string, versao: number, opcoes: Opcoes = {}): Promise<void> {
   const agora = opcoes.agora ?? new Date();
   const r = await acharComVersao(p, id, versao);
   if (r.solicitante !== quem.email) throw new ErroPermissao('Só quem fez o pedido pode cancelá-lo.');
@@ -320,7 +320,7 @@ function exigirAcaoValida(r: RegPedido, acao: string, permitidas: readonly strin
 }
 
 async function mover(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   id: string,
   versao: number,
@@ -341,7 +341,7 @@ async function mover(
 
 /** Passos da Comunicação: começar a revisão, enviar para aprovação, devolver ou recusar. */
 export async function revisarPedido(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   id: string,
   versao: number,
@@ -355,7 +355,7 @@ export async function revisarPedido(
 
 /** Decisão da coordenação da Comunicação (inclusive sobre os próprios pedidos). */
 export async function decidirPedido(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   id: string,
   versao: number,
@@ -369,7 +369,7 @@ export async function decidirPedido(
 
 /** Junta o pedido a outro em andamento; o destino recebe a referência no histórico. */
 export async function juntarPedido(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   id: string,
   versao: number,
@@ -395,7 +395,7 @@ export async function juntarPedido(
 
 /** Alterações da Comunicação durante a revisão. O histórico lista as colunas, nunca os valores. */
 export async function editarNaRevisao(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   id: string,
   versao: number,
@@ -468,7 +468,7 @@ const lerDestinatarios = (r: RegPedido) => lerDestinatariosDoJson(r.destinatario
  * pelo menos um contato ativo (nos grupos ou escolhido).
  */
 export async function agendarPedido(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   id: string,
   versao: number,
@@ -528,7 +528,7 @@ export async function agendarPedido(
 }
 
 /** Dados do e-mail pronto de um release ou artigo agendado (só a Comunicação e quem tem mais permissões). */
-export async function emailProntoDoPedido(p: Planilhas, quem: Autorizador, id: string): Promise<ReturnType<typeof montarEmailPronto>> {
+export async function emailProntoDoPedido(p: Dados, quem: Autorizador, id: string): Promise<ReturnType<typeof montarEmailPronto>> {
   exigirPermissao(quem, PERM.revisar);
   const [pedidos] = await lerTabelas(p, [PedidosComunicacao] as const);
   const r = pedidos.porId(id);
@@ -538,7 +538,7 @@ export async function emailProntoDoPedido(p: Planilhas, quem: Autorizador, id: s
 }
 
 /** Contagem de quem receberá o e-mail do pedido (para a tela, sem mostrar os endereços). */
-export async function destinatariosDoPedido(p: Planilhas, quem: Autorizador, id: string): Promise<{ grupos: string[]; contatos: string[] }> {
+export async function destinatariosDoPedido(p: Dados, quem: Autorizador, id: string): Promise<{ grupos: string[]; contatos: string[] }> {
   exigirPermissao(quem, PERM.revisar);
   const [pedidos] = await lerTabelas(p, [PedidosComunicacao] as const);
   const r = pedidos.porId(id);
@@ -550,7 +550,7 @@ const NOME_REDE: Partial<Record<TipoPeca, string>> = { post_instagram: 'no Insta
 
 /** Marca como publicado (entrevista: realizada) um pedido agendado. Post e reel pedem o link da publicação. */
 export async function publicarPedido(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   id: string,
   versao: number,
@@ -632,7 +632,7 @@ export function filtrarPedidos(linhas: LinhaPedido[], f: FiltrosPedidos): LinhaP
   );
 }
 
-export async function listarPedidos(p: Planilhas, quem: Autorizador, visao: Visao): Promise<LinhaPedido[]> {
+export async function listarPedidos(p: Dados, quem: Autorizador, visao: Visao): Promise<LinhaPedido[]> {
   if (visao === 'meus' ? !quem.temPermissaoAlgumEscopo(PERM.solicitar) : !quem.temPermissao(visao === 'todos' ? PERM.verTodos : FILA[visao].permissao))
     throw new ErroPermissao();
   const [pedidos] = await lerTabelas(p, [PedidosComunicacao] as const);
@@ -657,7 +657,7 @@ export async function listarPedidos(p: Planilhas, quem: Autorizador, visao: Visa
 }
 
 export async function detalharPedido(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   id: string,
 ): Promise<{ pedido: RegPedido; historico: RegHistorico[]; anexos: RegAnexo[]; acoes: Acao[] }> {
@@ -681,7 +681,7 @@ export async function detalharPedido(
 }
 
 /** O que o formulário precisa: temas para escolher, áreas, o dia de hoje e a antecedência mínima. */
-export async function opcoesDoPedido(p: Planilhas, quem: Autorizador, opcoes: Opcoes = {}) {
+export async function opcoesDoPedido(p: Dados, quem: Autorizador, opcoes: Opcoes = {}) {
   if (!quem.temPermissaoAlgumEscopo(PERM.solicitar)) throw new ErroPermissao();
   const agora = opcoes.agora ?? new Date();
   const [areas] = await lerTabelas(p, [Areas] as const);
@@ -701,7 +701,7 @@ export async function opcoesDoPedido(p: Planilhas, quem: Autorizador, opcoes: Op
  * Números dos avisos (início e menu): o que espera por esta pessoa.
  * Cada número só conta para quem tem a permissão correspondente; "hoje" é o dia de Brasília.
  */
-export async function contadoresComunicacao(p: Planilhas, quem: Autorizador, opcoes: Opcoes = {}) {
+export async function contadoresComunicacao(p: Dados, quem: Autorizador, opcoes: Opcoes = {}) {
   const hoje = diaEmBrasilia(opcoes.agora ?? new Date());
   const [pedidos] = await lerTabelas(p, [PedidosComunicacao] as const);
   const ativos = pedidos.ativos();
@@ -731,7 +731,7 @@ export interface PublicacoesDoServico {
 }
 
 /** Pedidos ligados ao serviço que a pessoa já pode ver. Nunca traz o nome de quem pediu. */
-export async function publicacoesDoServico(p: Planilhas, quem: Autorizador, servico: string, opcoes: { agora?: Date } = {}): Promise<Ligacao<PublicacoesDoServico>> {
+export async function publicacoesDoServico(p: Dados, quem: Autorizador, servico: string, opcoes: { agora?: Date } = {}): Promise<Ligacao<PublicacoesDoServico>> {
   if (!quem.temPermissaoAlgumEscopo('comunicacao.acessar')) return ligacaoSemPermissao();
   const agora = opcoes.agora ?? new Date();
   const [pedidos] = await lerTabelas(p, [PedidosComunicacao] as const);
@@ -764,7 +764,7 @@ export interface PedidoDoProjeto {
  * Pedidos de divulgação ligados ao projeto (L20). Quem tem acesso à Comunicação vê número, título e situação;
  * abrir o pedido segue a regra da Comunicação. A plataforma só chama depois de confirmar que a pessoa vê o projeto.
  */
-export async function pedidosDoProjeto(p: Planilhas, quem: Autorizador, projetoId: string): Promise<Ligacao<PedidoDoProjeto[]>> {
+export async function pedidosDoProjeto(p: Dados, quem: Autorizador, projetoId: string): Promise<Ligacao<PedidoDoProjeto[]>> {
   if (!quem.temPermissaoAlgumEscopo('comunicacao.acessar')) return ligacaoSemPermissao();
   const [pedidos] = await lerTabelas(p, [PedidosComunicacao] as const);
   return ligacaoOk(
@@ -781,7 +781,7 @@ export async function pedidosDoProjeto(p: Planilhas, quem: Autorizador, projetoI
 // ---------------------------------------------------------------------------
 
 /** Temas do calendário (para quem o gerencia) e publicações agendadas (dos pedidos que a pessoa vê). */
-export async function itensDaAgenda(p: Planilhas, quem: Autorizador): Promise<ItemDaAgenda[]> {
+export async function itensDaAgenda(p: Dados, quem: Autorizador): Promise<ItemDaAgenda[]> {
   if (!quem.temPermissaoAlgumEscopo('comunicacao.acessar')) return [];
   const [calendario, pedidos] = await lerTabelas(p, [CalendarioComunicacao, PedidosComunicacao] as const);
   const itens: ItemDaAgenda[] = [];
@@ -814,7 +814,7 @@ export async function itensDaAgenda(p: Planilhas, quem: Autorizador): Promise<It
 }
 
 /** Pedidos por número ou título, e temas do calendário (para quem o gerencia). Nunca o nome de quem pediu. */
-export async function buscar(p: Planilhas, quem: Autorizador, termo: string): Promise<ResultadoDaBusca[]> {
+export async function buscar(p: Dados, quem: Autorizador, termo: string): Promise<ResultadoDaBusca[]> {
   if (!quem.temPermissaoAlgumEscopo('comunicacao.acessar')) return [];
   const [calendario, pedidos] = await lerTabelas(p, [CalendarioComunicacao, PedidosComunicacao] as const);
   const doCalendario: ResultadoDaBusca[] = quem.temPermissao('comunicacao.calendario.gerenciar')

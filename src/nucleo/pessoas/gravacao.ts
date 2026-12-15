@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { UFS } from '@/nucleo/pessoas/ufs';
 import { ErroValidacao } from '@/nucleo/acesso/gestao';
 import { ErroPermissao, type Autorizador, type DadosDePessoas } from '@/nucleo/acesso/autorizador';
-import { atualizar, inserir, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, inserir, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { cpfValido, soDigitos } from '@/nucleo/encarregado/documento';
 import { PessoaDesligadaDeServico, PessoaVinculadaAServico } from '@/nucleo/eventos/catalogo';
@@ -108,14 +108,14 @@ export function acharDuplicidade(
   return null;
 }
 
-async function lerCadastro(p: Planilhas) {
+async function lerCadastro(p: Dados) {
   const [pessoas, papeis, vinculos, familiares, servicos] = await lerTabelas(p, [Pessoas, Papeis, VinculosServico, VinculosFamiliares, Servicos] as const);
   const dados: DadosDePessoas = { pessoas: pessoas.ativos(), vinculosServico: vinculos.ativos(), vinculosFamiliares: familiares.ativos() };
   return { pessoas, papeis, vinculos, servicos, dados };
 }
 
 /** Serviços ativos em que quem está logado pode vincular e encerrar. */
-export async function servicosParaVincular(p: Planilhas, quem: Autorizador): Promise<{ codigo: string; nome: string }[]> {
+export async function servicosParaVincular(p: Dados, quem: Autorizador): Promise<{ codigo: string; nome: string }[]> {
   const [servicos] = await lerTabelas(p, [Servicos] as const);
   return servicos
     .ativos()
@@ -141,7 +141,7 @@ export interface ResultadoDoCadastro {
 }
 
 export async function cadastrarPessoa(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   dados: DadosDaPessoa & { papel?: Papel; servico?: string | null; entrada?: string | null; confirmarOutraPessoa?: boolean },
   agora = new Date(),
@@ -196,7 +196,7 @@ export async function cadastrarPessoa(
 // ---------------------------------------------------------------------------
 
 export async function corrigirPessoa(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   id: string,
   versao: number,
@@ -222,7 +222,7 @@ export async function corrigirPessoa(
 // Vincular e encerrar
 // ---------------------------------------------------------------------------
 
-async function conferirServicoEEntrada(p: Planilhas, servico: string, entrada: string | null | undefined, hoje: string) {
+async function conferirServicoEEntrada(p: Dados, servico: string, entrada: string | null | undefined, hoje: string) {
   const [servicos] = await lerTabelas(p, [Servicos] as const);
   if (!servicos.ativos().some((s) => s.codigo === servico)) throw new ErroValidacao('Serviço não encontrado ou encerrado.');
   const e = vazioParaNulo(entrada);
@@ -230,7 +230,7 @@ async function conferirServicoEEntrada(p: Planilhas, servico: string, entrada: s
   if (e && e > hoje) throw new ErroValidacao('A data de entrada não pode ser no futuro.');
 }
 
-async function gravarVinculo(p: Planilhas, quem: Autorizador, pessoaId: string, servico: string, entrada: string, agora: Date) {
+async function gravarVinculo(p: Dados, quem: Autorizador, pessoaId: string, servico: string, entrada: string, agora: Date) {
   const { papeis, vinculos } = await lerCadastro(p);
   if (vinculos.ativos().some((v) => v.pessoa_id === pessoaId && v.servico === servico && !v.saida)) {
     throw new ErroValidacao('Esta pessoa já está vinculada a este serviço.');
@@ -251,7 +251,7 @@ async function gravarVinculo(p: Planilhas, quem: Autorizador, pessoaId: string, 
 }
 
 export async function vincularPessoa(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   dados: { pessoaId: string; servico: string; entrada?: string | null },
   agora = new Date(),
@@ -266,7 +266,7 @@ export async function vincularPessoa(
 }
 
 export async function encerrarVinculo(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   dados: { vinculoId: string; versao: number; saida?: string | null; motivo: string },
   agora = new Date(),
@@ -303,7 +303,7 @@ export interface PessoaAberta {
 }
 
 /** Abre a pessoa para quem pode vê-la e grava a leitura na auditoria (dados pessoais), sem os valores. */
-export async function abrirPessoa(p: Planilhas, quem: Autorizador, id: string, agora = new Date()): Promise<PessoaAberta> {
+export async function abrirPessoa(p: Dados, quem: Autorizador, id: string, agora = new Date()): Promise<PessoaAberta> {
   const { pessoas, vinculos, servicos, dados: cadastro } = await lerCadastro(p);
   const pessoa = pessoas.ativos().find((x) => x.id === id);
   if (!pessoa || !quem.podeVerPessoa(id, cadastro)) throw new ErroPermissao('Você não tem permissão para ver esta pessoa.');

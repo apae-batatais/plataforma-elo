@@ -1,5 +1,5 @@
 import 'server-only';
-import type { Planilhas } from '@/nucleo/armazenamento/tabela';
+import type { Dados } from '@/nucleo/dados/tabela';
 import type { Instituicao } from '@/nucleo/config';
 import { ErroBancoAusente, ErroBancoDesatualizado } from '@/nucleo/banco/banco';
 import { aplicacaoDa } from '@/plataforma/aplicacao';
@@ -13,7 +13,7 @@ type Adm = NonNullable<Awaited<ReturnType<typeof administradorDaRedeLogado>>>;
  * `null` enquanto a instituição não tem banco criado ou ele está esperando "Atualizar banco". Na demonstração, cada instituição fictícia
  * tem o próprio banco em memória.
  */
-export async function bancoDaInstituicao(adm: Adm, inst: Instituicao): Promise<Planilhas | null> {
+export async function bancoDaInstituicao(adm: Adm, inst: Instituicao): Promise<Dados | null> {
   if (!adm.demonstracao && !inst.bancoConexao) return null;
   try {
     return (await aplicacaoDa(configGeral(), inst)).planilhas;

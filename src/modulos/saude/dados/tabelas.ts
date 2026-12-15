@@ -8,7 +8,7 @@
  * Total, subtotais, faixa e principal barreira NÃO são guardados: o motor calcula a cada leitura.
  */
 import { z } from 'zod';
-import { dataOpcional, definirTabela, texto, textoOpcional } from '@/nucleo/armazenamento/tabela';
+import { dataOpcional, definirTabela, texto, textoOpcional } from '@/nucleo/dados/tabela';
 
 export const PLANILHA_SAUDE = 'avaliacao_saude';
 export const SITUACOES = ['aberta', 'fechada'] as const;

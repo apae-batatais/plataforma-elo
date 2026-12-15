@@ -12,7 +12,7 @@
  * Nada é apagado: excluir e recalcular encerram (ativo = FALSE). Auditoria registra colunas, nunca valores.
  */
 import { ErroPermissao, type Autorizador } from '@/nucleo/acesso/autorizador';
-import { atualizar, atualizarVarios, inserir, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, atualizarVarios, inserir, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { Despesas, Exercicios, Fontes, GruposGasto, LancamentosRateio, RegrasRateio } from '../dados/tabelas';
 import { totalDosMeses } from '../dominio/lancamento-rateio';
@@ -81,7 +81,7 @@ export interface ListaLancamentos {
   lancamentos: LinhaLancamento[];
 }
 
-export async function listarLancamentos(p: Planilhas, quem: Autorizador, anoEscolhido?: number): Promise<ListaLancamentos> {
+export async function listarLancamentos(p: Dados, quem: Autorizador, anoEscolhido?: number): Promise<ListaLancamentos> {
   exigirVer(quem);
   const [exercicios, lancT, despesas, grupos, regras] = await lerTabelas(p, [Exercicios, LancamentosRateio, Despesas, GruposGasto, RegrasRateio] as const);
   const anos = [...new Set(exercicios.ativos().map((e) => e.ano))].sort();
@@ -136,7 +136,7 @@ function validar(dados: DadosLancamento, t: { grupos: { ativos(): { id: string }
 }
 
 /** "Como ficaria": quanto cada serviço recebe, com os números atuais das bases. Não grava nada. */
-export async function previaDoLancamento(p: Planilhas, quem: Autorizador, dados: DadosLancamento): Promise<PreviaLancamento> {
+export async function previaDoLancamento(p: Dados, quem: Autorizador, dados: DadosLancamento): Promise<PreviaLancamento> {
   exigirEditar(quem);
   const [grupos, fontes, regras] = await lerTabelas(p, [GruposGasto, Fontes, RegrasRateio] as const);
   const { valor, meses } = validar(dados, { grupos, fontes, regras });
@@ -159,7 +159,7 @@ export interface ResultadoLancamento {
   semDespesa: boolean;
 }
 
-export async function salvarLancamentoRateio(p: Planilhas, quem: Autorizador, dados: DadosLancamento, existente?: { id: string; versao: number }): Promise<ResultadoLancamento> {
+export async function salvarLancamentoRateio(p: Dados, quem: Autorizador, dados: DadosLancamento, existente?: { id: string; versao: number }): Promise<ResultadoLancamento> {
   exigirEditar(quem);
   const [exercicios, grupos, fontes, regras, lancT] = await lerTabelas(p, [Exercicios, GruposGasto, Fontes, RegrasRateio, LancamentosRateio] as const);
   exigirEmElaboracao(exercicios, dados.ano);
@@ -198,7 +198,7 @@ export async function salvarLancamentoRateio(p: Planilhas, quem: Autorizador, da
 }
 
 /** Exclui o lançamento e encerra todas as despesas que ele gerou (só com o exercício em elaboração). */
-export async function excluirLancamentoRateio(p: Planilhas, quem: Autorizador, id: string, versao: number): Promise<number> {
+export async function excluirLancamentoRateio(p: Dados, quem: Autorizador, id: string, versao: number): Promise<number> {
   exigirEditar(quem);
   const [exercicios, lancT, despesasT] = await lerTabelas(p, [Exercicios, LancamentosRateio, Despesas] as const);
   const alvo = lancT.porId(id);

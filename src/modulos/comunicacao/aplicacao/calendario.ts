@@ -9,7 +9,7 @@
  */
 import type { Autorizador } from '@/nucleo/acesso/autorizador';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { atualizar, inserir, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, inserir, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { CalendarioComunicacao, PedidosComunicacao, type RegCalendario } from '../dados/tabelas';
 import { conferirItemCalendario, itensParaEscolha, type TipoData } from '../dominio/calendario';
@@ -47,7 +47,7 @@ export function tiposDoItem(tipos: string): TipoPeca[] {
   return TIPOS_PECA.filter((t) => lista.includes(t));
 }
 
-export async function salvarItemCalendario(p: Planilhas, quem: Autorizador, d: DadosItemCalendario, opcoes: Opcoes = {}): Promise<{ id: string }> {
+export async function salvarItemCalendario(p: Dados, quem: Autorizador, d: DadosItemCalendario, opcoes: Opcoes = {}): Promise<{ id: string }> {
   if (!quem.temPermissao(PERM.gerenciar)) throw new ErroPermissao();
   const agora = opcoes.agora ?? new Date();
   if (d.tipoData === 'periodo' && !d.fim.trim()) throw new ErroComunicacao('Informe o fim do período.');
@@ -85,7 +85,7 @@ export async function salvarItemCalendario(p: Planilhas, quem: Autorizador, d: D
   return { id: d.id };
 }
 
-export async function mudarSituacaoItemCalendario(p: Planilhas, quem: Autorizador, id: string, versao: number, ativo: boolean, opcoes: Opcoes = {}): Promise<void> {
+export async function mudarSituacaoItemCalendario(p: Dados, quem: Autorizador, id: string, versao: number, ativo: boolean, opcoes: Opcoes = {}): Promise<void> {
   if (!quem.temPermissao(PERM.gerenciar)) throw new ErroPermissao();
   const agora = opcoes.agora ?? new Date();
   const [calendario] = await lerTabelas(p, [CalendarioComunicacao] as const);
@@ -101,7 +101,7 @@ export async function mudarSituacaoItemCalendario(p: Planilhas, quem: Autorizado
 }
 
 /** Um item do calendário pelo código (com os totais de pedidos), em qualquer mês; null se não existir. */
-export async function itemDoCalendario(p: Planilhas, quem: Autorizador, id: string): Promise<(RegCalendario & { pedidos: number; publicados: number }) | null> {
+export async function itemDoCalendario(p: Dados, quem: Autorizador, id: string): Promise<(RegCalendario & { pedidos: number; publicados: number }) | null> {
   if (!quem.temPermissao(PERM.gerenciar)) throw new ErroPermissao();
   const [calendario, pedidos] = await lerTabelas(p, [CalendarioComunicacao, PedidosComunicacao] as const);
   const item = calendario.porId(id);
@@ -112,7 +112,7 @@ export async function itemDoCalendario(p: Planilhas, quem: Autorizador, id: stri
 
 /** Itens do calendário que tocam o período, com o total de pedidos e quantos já foram publicados. Inclui os desativados. */
 export async function listarCalendario(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   periodo: { inicio: string; fim: string },
 ): Promise<Array<RegCalendario & { pedidos: number; publicados: number }>> {
@@ -136,7 +136,7 @@ export async function listarCalendario(
 
 /** Itens que a pessoa pode escolher ao pedir: ativos e ainda não encerrados. */
 export async function itensParaPedido(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   opcoes: Opcoes = {},
 ): Promise<Array<{ id: string; tema: string; inicio: string; fim: string; tipos: TipoPeca[] }>> {

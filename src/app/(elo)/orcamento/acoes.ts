@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { ErroConflito } from '@/nucleo/armazenamento/tabela';
+import { ErroConflito } from '@/nucleo/dados/tabela';
 import { salvarCalendario, encerrarPosto, ErroValidacaoFolha, salvarParametros, salvarPosto, salvarRateios } from '@/modulos/orcamento/aplicacao/folha';
 import { registrarFeriasTiradas, registrarSaldoFgts, removerFeriasTiradas } from '@/modulos/orcamento/aplicacao/passivo';
 import {

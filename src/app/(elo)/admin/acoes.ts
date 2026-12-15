@@ -23,7 +23,7 @@ import {
   type LinhaServicoLote,
   type LinhaUsuarioLote,
 } from '@/nucleo/acesso/gestao';
-import { ErroConflito } from '@/nucleo/armazenamento/tabela';
+import { ErroConflito } from '@/nucleo/dados/tabela';
 import { ESCOPOS, type EscopoTipo } from '@/nucleo/estrutura/tabelas';
 import { obterAplicacao } from '@/plataforma/aplicacao';
 import { usuarioLogado } from '@/plataforma/sessao';

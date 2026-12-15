@@ -6,7 +6,7 @@
  * (sem dado sensível).
  */
 import type { Autorizador } from '@/nucleo/acesso/autorizador';
-import type { Planilhas } from '@/nucleo/armazenamento/tabela';
+import type { Dados } from '@/nucleo/dados/tabela';
 import { montarCsv } from '../dominio/codigo-conta';
 import { lerPlano } from './plano-contas';
 import { opcoesDoPlano } from './plano-lancamento';
@@ -20,7 +20,7 @@ export interface ArquivoCsv {
 const MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 const CAPTACAO = { garantida: 'Garantida', negociacao: 'Em negociação', a_captar: 'A captar' } as const;
 
-export async function baixarCadastrosCsv(p: Planilhas, quem: Autorizador, tipo: 'grupo' | 'fonte'): Promise<ArquivoCsv> {
+export async function baixarCadastrosCsv(p: Dados, quem: Autorizador, tipo: 'grupo' | 'fonte'): Promise<ArquivoCsv> {
   const { grupos, fontes } = await listarCadastros(p, quem);
   if (tipo === 'grupo') {
     return {
@@ -37,7 +37,7 @@ export async function baixarCadastrosCsv(p: Planilhas, quem: Autorizador, tipo: 
   };
 }
 
-export async function baixarItensCsv(p: Planilhas, quem: Autorizador, tipo: 'despesa' | 'receita', ano?: number): Promise<ArquivoCsv> {
+export async function baixarItensCsv(p: Dados, quem: Autorizador, tipo: 'despesa' | 'receita', ano?: number): Promise<ArquivoCsv> {
   const prev = await lerPrevisao(p, quem, ano, { incluirCedidos: false });
   const meses = (l: number[]) => l.map((v) => v);
   if (tipo === 'despesa') {
@@ -68,7 +68,7 @@ export async function baixarItensCsv(p: Planilhas, quem: Autorizador, tipo: 'des
 }
 
 /** Plano de contas de um exercício (um arquivo por exercício): a versão mais recente, uma linha por área, grupo e item. */
-export async function baixarPlanoCsv(p: Planilhas, quem: Autorizador, ano?: number): Promise<ArquivoCsv> {
+export async function baixarPlanoCsv(p: Dados, quem: Autorizador, ano?: number): Promise<ArquivoCsv> {
   const plano = await lerPlano(p, quem, ano);
   if (!plano.atual) throw new ErroPrevisao('Nada para baixar ainda.');
   const { areas, itens, grupos } = plano.cadastros;

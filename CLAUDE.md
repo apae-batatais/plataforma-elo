@@ -23,7 +23,8 @@ de aplicação. O Google Drive guarda só arquivos (fotos, vídeos, currículos)
 
 ```
 src/app/                    telas e ações (portal + rotas dos módulos)
-src/nucleo/armazenamento/   contrato de armazenamento, tabelas (a memória só serve aos testes)
+src/nucleo/armazenamento/   contrato de armazenamento
+src/nucleo/dados/           tabelas (definirTabela, lerTabela, inserir, atualizar) e a interface Dados
 src/nucleo/banco/           banco Postgres (ADR-042): contrato, PGlite, Neon, migrações (em transição)
 src/nucleo/estrutura/       tabelas (abas) do Núcleo, dados iniciais e fictícios
 src/nucleo/acesso/          Autorizador: perfis, escopos, quem vê quem
@@ -52,7 +53,7 @@ src/plataforma/             composição: módulos ativos, aplicação, sessão
    com as colunas alteradas, nunca os valores.
 8. **Leitura individual de dado sensível** registra auditoria com `acao: 'leitura'`.
 9. **Nunca use dados reais.** Desenvolva e teste com a demonstração e com
-   `tests/apoio/planilhas-teste.ts`. Você nunca recebe credenciais do Google,
+   `tests/apoio/dados-teste.ts`. Você nunca recebe credenciais do Google,
    chaves da Netlify ou acesso às planilhas reais, e não deve pedir.
 10. **Toda regra de negócio nova vem com teste**, incluindo quem vê e quem altera.
 11. **Decisão de arquitetura relevante = nova ADR** em `docs/adr/`.

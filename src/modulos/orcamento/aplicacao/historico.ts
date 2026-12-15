@@ -11,7 +11,7 @@
  */
 import { z } from 'zod';
 import { ErroPermissao, type Autorizador } from '@/nucleo/acesso/autorizador';
-import { atualizarVarios, inserirRegistros, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizarVarios, inserirRegistros, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { Fontes, Historico, HistoricoAnos, Realizado } from '../dados/tabelas';
 import {
@@ -42,7 +42,7 @@ export interface HistoricoLido {
   fontes: ReturnType<typeof fontesPorAno>;
 }
 
-export async function lerHistorico(p: Planilhas, quem: Autorizador): Promise<HistoricoLido> {
+export async function lerHistorico(p: Dados, quem: Autorizador): Promise<HistoricoLido> {
   exigir(quem, PERM.ver);
   const [historico, totais, fontes] = await lerTabelas(p, [Historico, HistoricoAnos, Fontes] as const);
   const dadosFonte = new Map(fontes.todos().map((f) => [f.id, f]));
@@ -113,7 +113,7 @@ export interface AnaliseHistorico {
 }
 
 /** Passo 2: lê pelo DE-PARA e sugere a fonte de cada linha. Não grava nada. */
-export async function analisarHistorico(p: Planilhas, quem: Autorizador, abas: AbaImportada[], m: MapeamentoHistorico): Promise<AnaliseHistorico> {
+export async function analisarHistorico(p: Dados, quem: Autorizador, abas: AbaImportada[], m: MapeamentoHistorico): Promise<AnaliseHistorico> {
   exigir(quem, PERM.editar);
   const erros = conferirMapeamentoHistorico(abas, m);
   if (erros.length) throw new ErroHistorico(erros.join(' '));
@@ -148,7 +148,7 @@ const esquemaImportacao = z.object({
 export type ImportacaoHistorico = z.infer<typeof esquemaImportacao>;
 
 /** Passo 3: confere tudo de novo e grava; cancela a importação anterior do mesmo ano. */
-export async function importarHistorico(p: Planilhas, quem: Autorizador, bruta: unknown): Promise<{ linhas: number; substituido: boolean }> {
+export async function importarHistorico(p: Dados, quem: Autorizador, bruta: unknown): Promise<{ linhas: number; substituido: boolean }> {
   exigir(quem, PERM.editar);
   const r = esquemaImportacao.safeParse(bruta);
   if (!r.success) throw new ErroHistorico('A importação veio incompleta. Confira os valores e tente de novo.');
@@ -200,7 +200,7 @@ export async function importarHistorico(p: Planilhas, quem: Autorizador, bruta: 
 }
 
 /** Desfaz a importação de um ano: cancela as linhas (ficam no histórico com ativo = FALSE). */
-export async function desfazerImportacaoHistorico(p: Planilhas, quem: Autorizador, ano: number): Promise<{ linhas: number }> {
+export async function desfazerImportacaoHistorico(p: Dados, quem: Autorizador, ano: number): Promise<{ linhas: number }> {
   exigir(quem, PERM.editar);
   const [historico, totais] = await lerTabelas(p, [Historico, HistoricoAnos] as const);
   const linhas = historico.ativos().filter((l) => l.ano === ano);

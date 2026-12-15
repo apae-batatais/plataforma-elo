@@ -2,12 +2,12 @@
  * Regras de rateio no formato do cálculo (R1). Arquivo à parte, sem dependência de outros casos de uso,
  * para o recálculo das despesas geradas por rateio (ADR-038) não formar ciclo com a folha.
  */
-import { lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { BasesRateio, BasesRateioValores, RegrasRateio, RegrasRateioParticipantes } from '../dados/tabelas';
 import type { BaseRegra, RegraRateio } from '../dominio/rateio-custos';
 
 /** Regras ativas no formato do cálculo (sem checar permissão: uso interno do painel). */
-export async function regrasParaCalculo(p: Planilhas): Promise<{ regras: RegraRateio[]; basesDoAno: (ano: number) => Map<string, Map<string, number>> }> {
+export async function regrasParaCalculo(p: Dados): Promise<{ regras: RegraRateio[]; basesDoAno: (ano: number) => Map<string, Map<string, number>> }> {
   const [regrasT, partT, valoresT, basesT] = await lerTabelas(p, [RegrasRateio, RegrasRateioParticipantes, BasesRateioValores, BasesRateio] as const);
   const regras: RegraRateio[] = regrasT.ativos().map((r) => ({
     id: r.id,
