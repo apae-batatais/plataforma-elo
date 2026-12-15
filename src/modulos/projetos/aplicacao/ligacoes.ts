@@ -6,7 +6,7 @@
 import type { Autorizador } from '@/nucleo/acesso/autorizador';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
 import type { LigacaoLida } from '@/nucleo/ligacoes/ligacao';
-import { atualizar, inserir, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, inserir, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { LigacoesProjeto, Projetos } from '../dados/tabelas';
 import { APPS_LIGACAO, NOME_APP_LIGACAO, type AppLigacao } from '../dominio/ligacoes';
 import { ErroProjetos } from '../dominio/projeto';
@@ -16,7 +16,7 @@ import type { CatalogoLeitura, CompraLigada, DivulgacaoLigada, ItemLigado } from
 
 export type { CatalogoLeitura, CompraLigada, DivulgacaoLigada, ItemLigado, LeitorLigacao } from './catalogo-leitura';
 
-async function projetoParaLigar(p: Planilhas, quem: Autorizador, projetoId: string) {
+async function projetoParaLigar(p: Dados, quem: Autorizador, projetoId: string) {
   if (!quem.temPermissaoAlgumEscopo('projetos.acessar')) throw new ErroPermissao();
   const [[projetos], config, equipes] = await Promise.all([lerTabelas(p, [Projetos] as const), lerConfig(p), equipesAtivas(p)]);
   const r = projetos.porId(projetoId);
@@ -28,7 +28,7 @@ async function projetoParaLigar(p: Planilhas, quem: Autorizador, projetoId: stri
 
 /** Regra 27: guarda identificador e cópia do nome. Idempotente: a mesma ligação não duplica. */
 export async function registrarLigacao(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   projetoId: string,
   dados: { app: AppLigacao; referenciaId: string; nome: string },
@@ -50,7 +50,7 @@ export async function registrarLigacao(
 }
 
 /** Nada é apagado: a ligação fica inativa. */
-export async function encerrarLigacao(p: Planilhas, quem: Autorizador, projetoId: string, ligacaoId: string, versao: number, opcoes: Opcoes = {}): Promise<void> {
+export async function encerrarLigacao(p: Dados, quem: Autorizador, projetoId: string, ligacaoId: string, versao: number, opcoes: Opcoes = {}): Promise<void> {
   const agora = opcoes.agora ?? new Date();
   const r = await projetoParaLigar(p, quem, projetoId);
   const [ligacoes] = await lerTabelas(p, [LigacoesProjeto] as const);
@@ -85,7 +85,7 @@ export interface LigacoesDoProjeto {
 }
 
 /** Lê as ligações para a aba. Devolve `null` se a pessoa não vê o projeto. Um bloco que falha não derruba os outros. */
-export async function lerLigacoesDoProjeto(p: Planilhas, quem: Autorizador, projetoId: string, catalogo: CatalogoLeitura | null | undefined, opcoes: Opcoes = {}): Promise<LigacoesDoProjeto | null> {
+export async function lerLigacoesDoProjeto(p: Dados, quem: Autorizador, projetoId: string, catalogo: CatalogoLeitura | null | undefined, opcoes: Opcoes = {}): Promise<LigacoesDoProjeto | null> {
   const agora = opcoes.agora ?? new Date();
   if (!quem.temPermissaoAlgumEscopo('projetos.acessar')) throw new ErroPermissao();
   const [[projetos, ligacoes], config, equipes] = await Promise.all([lerTabelas(p, [Projetos, LigacoesProjeto] as const), lerConfig(p), equipesAtivas(p)]);

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { ArmazenamentoMemoria } from '@/nucleo/armazenamento/memoria';
+import { ArmazenamentoNucleoBanco } from '@/nucleo/banco/armazenamento-banco';
+import { bancoDeTeste } from '../apoio/banco-teste';
 import {
   atualizar,
   atualizarVarios,
@@ -13,8 +14,8 @@ import {
   numeroOpcional,
   texto,
   textoOpcional,
-  type Planilhas,
-} from '@/nucleo/armazenamento/tabela';
+  type Dados,
+} from '@/nucleo/dados/tabela';
 
 const Itens = definirTabela({
   planilha: 'teste',
@@ -29,17 +30,29 @@ const Log = definirTabela({
   esquema: z.object({ mensagem: texto() }),
 });
 
-async function novas(): Promise<Planilhas> {
-  const armazenamento = new ArmazenamentoMemoria(['teste']);
-  await armazenamento.garantirAba('teste', 'Itens', cabecalhoDe(Itens));
-  await armazenamento.garantirAba('teste', 'Log', cabecalhoDe(Log));
-  return { armazenamento, idDe: (c) => c };
+/** Tabelas de teste no schema `teste` (o banco real só tem as dos apps); o papel da aplicação não apaga nada. */
+const MIGRACAO_TESTE = {
+  nome: 'tabelas_de_teste',
+  sql: `CREATE SCHEMA teste;
+GRANT USAGE ON SCHEMA teste TO elo_app;
+CREATE TABLE teste.itens (
+  id text PRIMARY KEY, versao integer NOT NULL, ativo boolean NOT NULL,
+  criado_em timestamptz NOT NULL, criado_por text NOT NULL, atualizado_em timestamptz NOT NULL, atualizado_por text NOT NULL,
+  nome text NOT NULL, quantidade numeric, obs text, ordem bigint GENERATED ALWAYS AS IDENTITY);
+CREATE TABLE teste.eventos (id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, mensagem text NOT NULL);
+GRANT SELECT, INSERT, UPDATE ON teste.itens TO elo_app;
+GRANT SELECT, INSERT ON teste.eventos TO elo_app;`,
+};
+
+async function novas(): Promise<Dados> {
+  const banco = await bancoDeTeste({ migracoesExtras: [MIGRACAO_TESTE] });
+  return { armazenamento: new ArmazenamentoNucleoBanco(banco, [Itens, Log]) };
 }
 
 const ana = { email: 'ana@exemplo.local' };
 const bia = { email: 'bia@exemplo.local' };
 
-describe('tabelas sobre planilhas', () => {
+describe('tabelas sobre o banco', () => {
   it('cria a aba com as colunas de controle antes dos campos', () => {
     expect(cabecalhoDe(Itens)).toEqual([
       'id', 'versao', 'ativo', 'criado_em', 'criado_por', 'atualizado_em', 'atualizado_por', 'nome', 'quantidade', 'obs',
@@ -53,31 +66,6 @@ describe('tabelas sobre planilhas', () => {
     expect(r).toMatchObject({ nome: 'Cadeira', quantidade: 3, obs: null, versao: 1, ativo: true, criado_por: ana.email });
     const lido = (await lerTabela(p, Itens)).porId(r.id);
     expect(lido).toMatchObject({ nome: 'Cadeira', quantidade: 3, obs: null, versao: 1, ativo: true });
-  });
-
-  it('encontra as colunas pelo nome, em qualquer ordem, e ignora colunas extras', async () => {
-    const armazenamento = new ArmazenamentoMemoria(['teste']);
-    const cab = ['obs', 'coluna_da_equipe', ...cabecalhoDe(Itens).filter((c) => c !== 'obs').reverse()];
-    await armazenamento.garantirAba('teste', 'Itens', cab);
-    const p = { armazenamento, idDe: (c: string) => c };
-    const r = await inserir(p, Itens, { nome: 'Mesa', obs: 'sala 2' }, ana);
-    expect((await lerTabela(p, Itens)).porId(r.id)).toMatchObject({ nome: 'Mesa', obs: 'sala 2' });
-  });
-
-  it('recusa aba sem coluna obrigatória, dizendo qual', async () => {
-    const armazenamento = new ArmazenamentoMemoria(['teste']);
-    await armazenamento.garantirAba('teste', 'Itens', cabecalhoDe(Itens).filter((c) => c !== 'quantidade'));
-    await expect(lerTabela({ armazenamento, idDe: (c) => c }, Itens)).rejects.toThrow(/sem as colunas: quantidade/);
-  });
-
-  it('aponta linha e coluna de um valor inválido digitado na planilha', async () => {
-    const p = await novas();
-    await inserir(p, Itens, { nome: 'Cadeira', quantidade: 1 }, ana);
-    const lidas = await p.armazenamento.lerAbas('teste', ['Itens']);
-    const linha = [...lidas.Itens[1]];
-    linha[cabecalhoDe(Itens).indexOf('quantidade')] = 'muitas';
-    await p.armazenamento.gravarLinha('teste', 'Itens', 2, linha);
-    await expect(lerTabela(p, Itens)).rejects.toThrow(/linha 2, coluna "quantidade"/);
   });
 
   it('altera só com a versão lida e informa as colunas alteradas', async () => {
@@ -96,7 +84,7 @@ describe('tabelas sobre planilhas', () => {
     expect((await lerTabela(p, Itens)).porId(r.id)).toMatchObject({ quantidade: 5, versao: 2 });
   });
 
-  it('encerrar não apaga: o registro some dos ativos mas continua na planilha', async () => {
+  it('encerrar não apaga: o registro some dos ativos mas continua no banco', async () => {
     const p = await novas();
     const r = await inserir(p, Itens, { nome: 'Cadeira' }, ana);
     await atualizar(p, Itens, r.id, 1, { ativo: false }, ana);
@@ -127,7 +115,7 @@ describe('tabelas sobre planilhas', () => {
     await expect(atualizar(p, Log as never, 'x', 1, {}, ana)).rejects.toThrow(/somente inclusão/);
   });
 
-  it('lê várias abas da mesma planilha numa chamada só', async () => {
+  it('lê várias tabelas do mesmo esquema numa chamada só', async () => {
     const p = await novas();
     let chamadas = 0;
     const original = p.armazenamento.lerAbas.bind(p.armazenamento);

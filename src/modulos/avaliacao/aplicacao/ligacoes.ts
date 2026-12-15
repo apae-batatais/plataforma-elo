@@ -9,7 +9,7 @@
  * inclusão e, ao desfazer, o encerramento (colunas, nunca valores).
  */
 import { ErroPermissao, type Autorizador } from '@/nucleo/acesso/autorizador';
-import { atualizar, inserir, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, inserir, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { Pessoas } from '@/nucleo/estrutura/tabelas';
 import { LigacoesPessoa, Avaliacoes } from '../dados/tabelas';
@@ -44,7 +44,7 @@ export interface AvaliacaoParaLigar {
 }
 
 /** Avaliações ativas, dos serviços em que quem avalia atua, ainda sem ligação. */
-export async function avaliacoesParaLigar(p: Planilhas, quem: Autorizador, opcoes: { agora?: Date } = {}): Promise<AvaliacaoParaLigar[]> {
+export async function avaliacoesParaLigar(p: Dados, quem: Autorizador, opcoes: { agora?: Date } = {}): Promise<AvaliacaoParaLigar[]> {
   if (!quem.temPermissaoAlgumEscopo(PERM.avaliar)) throw new ErroPermissao();
   const [avaliacoes, ligacoes] = await lerTabelas(p, [Avaliacoes, LigacoesPessoa] as const);
   const ligadas = new Set(ligacoes.ativos().map((l) => l.avaliacao_id));
@@ -77,14 +77,14 @@ export async function avaliacoesParaLigar(p: Planilhas, quem: Autorizador, opcoe
     });
 }
 
-async function nascimentoDasPessoas(p: Planilhas): Promise<Map<string, string>> {
+async function nascimentoDasPessoas(p: Dados): Promise<Map<string, string>> {
   const [pessoas] = await lerTabelas(p, [Pessoas] as const);
   return new Map(pessoas.ativos().flatMap((x) => (x.data_nascimento ? [[x.id, x.data_nascimento] as const] : [])));
 }
 
 /** Confirma que a avaliação antiga é da pessoa do Cadastro Único. Não altera a avaliação original. */
 export async function confirmarLigacao(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   avaliacaoId: string,
   pessoaId: string,
@@ -109,7 +109,7 @@ export async function confirmarLigacao(
 
 /** Desfaz uma ligação confirmada por engano (`ativo = FALSE`); a avaliação volta à lista de pendentes. */
 export async function desfazerLigacao(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   avaliacaoId: string,
   opcoes: { agora?: Date } = {},

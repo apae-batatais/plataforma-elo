@@ -11,7 +11,7 @@
  * - O valor cobrado é opcional, informativo e nunca vai para auditoria.
  */
 import { ErroPermissao, type Autorizador } from '@/nucleo/acesso/autorizador';
-import { atualizar, inserir, lerTabela, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, inserir, lerTabela, type Planilhas } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { appsQueSaem, CICLOS, COMPLEMENTOS, PLANOS, type Ciclo, type Complemento, type Plano } from './planos';
 import { PERMISSAO_ASSINATURAS, ErroRede } from './rede';

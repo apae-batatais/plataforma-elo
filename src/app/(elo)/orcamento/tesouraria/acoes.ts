@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { ErroConflito } from '@/nucleo/armazenamento/tabela';
+import { ErroConflito } from '@/nucleo/dados/tabela';
 import {
   ErroTesouraria, excluirConta, incluirAjuste, reativarConta, salvarConta, salvarSaldosDoMes, tirarAjuste, type TrocaDeClasse,
 } from '@/modulos/orcamento/aplicacao/tesouraria';

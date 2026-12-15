@@ -14,7 +14,7 @@
  * onde `centro` é o código do Serviço.
  */
 import { ErroPermissao, type Autorizador } from '@/nucleo/acesso/autorizador';
-import { atualizar, inserir, inserirRegistros, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, inserir, inserirRegistros, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { Areas, Servicos } from '@/nucleo/estrutura/tabelas';
 import {
@@ -46,7 +46,7 @@ const DATA = /^\d{4}-\d{2}-\d{2}$/;
 // Leitura de tudo (3 chamadas ao Google: uma por planilha)
 // ---------------------------------------------------------------------------
 
-export async function lerFolha(p: Planilhas) {
+export async function lerFolha(p: Dados) {
   const [postos, componentes, rateios, parametros, areas, servicos, calendarios] = await lerTabelas(p, [
     Postos, Componentes, Rateios, Parametros, Areas, Servicos, CalendarioPagamento,
   ] as const);
@@ -162,7 +162,7 @@ export interface ResumoFolha {
 
 const SEM_LOTACAO = '__sem_lotacao__';
 
-export async function resumoFolha(p: Planilhas, quem: Autorizador, mesEscolhido?: number): Promise<ResumoFolha> {
+export async function resumoFolha(p: Dados, quem: Autorizador, mesEscolhido?: number): Promise<ResumoFolha> {
   if (!quem.temPermissaoAlgumEscopo(PERM.ver)) throw new ErroPermissao();
   const f = await lerFolha(p);
   const todas = quem.temPermissao(PERM.ver);
@@ -310,7 +310,7 @@ export interface LinhaPosto {
   areas: string[];
 }
 
-export async function listarPostos(p: Planilhas, quem: Autorizador, mesEscolhido?: number): Promise<{ ano: number; mes: number; postos: LinhaPosto[]; cargos: string[]; areas: { codigo: string; nome: string }[]; centros: { codigo: string; nome: string }[] }> {
+export async function listarPostos(p: Dados, quem: Autorizador, mesEscolhido?: number): Promise<{ ano: number; mes: number; postos: LinhaPosto[]; cargos: string[]; areas: { codigo: string; nome: string }[]; centros: { codigo: string; nome: string }[] }> {
   exigir(quem, PERM.individual);
   const f = await lerFolha(p);
   const nomeCentro = new Map(f.centros.map((c) => [c.codigo, c.nome]));
@@ -383,7 +383,7 @@ export interface FichaPosto {
   podeEditar: boolean;
 }
 
-export async function fichaDoPosto(p: Planilhas, quem: Autorizador, id: string | null): Promise<FichaPosto> {
+export async function fichaDoPosto(p: Dados, quem: Autorizador, id: string | null): Promise<FichaPosto> {
   exigir(quem, id ? PERM.individual : PERM.editar);
   const f = await lerFolha(p);
   const cadastros = cadastrosDoFormulario(f);
@@ -428,11 +428,11 @@ const iguais = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(
 const ordenarRateio = (l: LinhaRateio[]) => [...l].sort((a, b) => a.centro.localeCompare(b.centro));
 
 /** Recalcula as despesas geradas por rateio dos serviços cuja lotação mudou. */
-async function recalcularPorLotacao(p: Planilhas, quem: Autorizador, servicos: string[]) {
+async function recalcularPorLotacao(p: Dados, quem: Autorizador, servicos: string[]) {
   for (const servico of new Set(servicos.filter(Boolean))) await recalcularLancamentosAfetados(p, quem, { servico }, () => profissionaisPorServico(p));
 }
 
-export async function salvarPosto(p: Planilhas, quem: Autorizador, d: DadosPosto): Promise<string> {
+export async function salvarPosto(p: Dados, quem: Autorizador, d: DadosPosto): Promise<string> {
   exigir(quem, PERM.editar);
   const f = await lerFolha(p);
   const erros: string[] = [];
@@ -506,7 +506,7 @@ export async function salvarPosto(p: Planilhas, quem: Autorizador, d: DadosPosto
   return postoId;
 }
 
-export async function encerrarPosto(p: Planilhas, quem: Autorizador, id: string, versao: number, desligamento: string): Promise<void> {
+export async function encerrarPosto(p: Dados, quem: Autorizador, id: string, versao: number, desligamento: string): Promise<void> {
   exigir(quem, PERM.editar);
   if (!DATA.test(desligamento)) throw new ErroValidacaoFolha('Informe a data de desligamento.');
   const { colunasAlteradas } = await atualizar(p, Postos, id, versao, { desligamento }, { email: quem.email });
@@ -523,7 +523,7 @@ export interface GradeRateio {
   postos: { id: string; rotulo: string; cargo: string; situacao: 'sem_rateio' | 'fora_de_100' | 'ok'; rateio: LinhaRateio[] }[];
 }
 
-export async function gradeDeRateio(p: Planilhas, quem: Autorizador): Promise<GradeRateio> {
+export async function gradeDeRateio(p: Dados, quem: Autorizador): Promise<GradeRateio> {
   exigir(quem, PERM.editar);
   exigir(quem, PERM.individual);
   const f = await lerFolha(p);
@@ -548,7 +548,7 @@ export async function gradeDeRateio(p: Planilhas, quem: Autorizador): Promise<Gr
 }
 
 export async function salvarRateios(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   lista: { postoId: string; rateio: LinhaRateio[] }[],
   vigencia: string,
@@ -583,7 +583,7 @@ export async function salvarRateios(
 // Parâmetros
 // ---------------------------------------------------------------------------
 
-export async function parametrosDaFolha(p: Planilhas, quem: Autorizador) {
+export async function parametrosDaFolha(p: Dados, quem: Autorizador) {
   if (!quem.temPermissaoAlgumEscopo(PERM.ver)) throw new ErroPermissao();
   const [lidos] = await lerTabelas(p, [Parametros] as const);
   return {
@@ -592,7 +592,7 @@ export async function parametrosDaFolha(p: Planilhas, quem: Autorizador) {
   };
 }
 
-export async function salvarParametros(p: Planilhas, quem: Autorizador, valores: ValoresParametros): Promise<void> {
+export async function salvarParametros(p: Dados, quem: Autorizador, valores: ValoresParametros): Promise<void> {
   exigir(quem, PERM.parametros);
   const erros = validarParametros(valores);
   if (erros.length) throw new ErroValidacaoFolha(erros.join(' '));
@@ -625,7 +625,7 @@ export { componentesZerados };
  * conta 0,5. Considera quem trabalha em algum mês do ano da folha, com a
  * lotação do último mês trabalhado. Só totais: nenhum nome sai daqui.
  */
-export async function profissionaisPorServico(p: Planilhas): Promise<Map<string, number>> {
+export async function profissionaisPorServico(p: Dados): Promise<Map<string, number>> {
   const f = await lerFolha(p);
   const r = new Map<string, number>();
   for (const posto of f.postos) {
@@ -642,7 +642,7 @@ export async function profissionaisPorServico(p: Planilhas): Promise<Map<string,
 // Calendário de pagamentos (P1)
 // ---------------------------------------------------------------------------
 
-export async function calendarioDePagamentos(p: Planilhas, quem: Autorizador) {
+export async function calendarioDePagamentos(p: Dados, quem: Autorizador) {
   if (!quem.temPermissaoAlgumEscopo(PERM.ver)) throw new ErroPermissao();
   const f = await lerFolha(p);
   return {
@@ -657,7 +657,7 @@ export async function calendarioDePagamentos(p: Planilhas, quem: Autorizador) {
 }
 
 /** Grava as 12 linhas com vigência (só inclusões: os meses anteriores não mudam). Só `parametros.editar`. */
-export async function salvarCalendario(p: Planilhas, quem: Autorizador, linhas: LinhaCalendario[], vigencia: string): Promise<void> {
+export async function salvarCalendario(p: Dados, quem: Autorizador, linhas: LinhaCalendario[], vigencia: string): Promise<void> {
   exigir(quem, PERM.parametros);
   if (!DATA.test(vigencia)) throw new ErroValidacaoFolha('Informe a partir de quando vale o calendário.');
   const erros = validarCalendario(linhas);

@@ -8,7 +8,7 @@
  * Cedidos não entram: só postos da aba Funcionarios com código (ficha).
  */
 import { ErroPermissao, type Autorizador } from '@/nucleo/acesso/autorizador';
-import { atualizar, inserir, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, inserir, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { centavos, calcularLinha, distribuir, situacaoRateio, type LinhaRateio } from '../dominio/folha';
 import { calcularPassivo, validarFeriasTiradas, validarSaldoFgts, type PassivoDaPessoa } from '../dominio/passivo';
@@ -76,7 +76,7 @@ function calcularTodos(f: FolhaLida, aj: Ajustes, data: string): Calculo {
   return { pessoas, semDados };
 }
 
-async function lerAjustes(p: Planilhas): Promise<Ajustes> {
+async function lerAjustes(p: Dados): Promise<Ajustes> {
   const [ferias, saldos] = await lerTabelas(p, [FeriasTiradas, SaldoFGTS] as const);
   const mf = new Map<string, { inicio: string; dias: number }[]>();
   for (const x of ferias.ativos()) mf.set(x.posto_id, [...(mf.get(x.posto_id) ?? []), { inicio: x.inicio, dias: x.dias }]);
@@ -136,7 +136,7 @@ export interface PedidoSimulacao {
   data: string;
 }
 
-export async function painelDePassivo(p: Planilhas, quem: Autorizador, pedido?: PedidoSimulacao | null): Promise<PainelPassivo> {
+export async function painelDePassivo(p: Dados, quem: Autorizador, pedido?: PedidoSimulacao | null): Promise<PainelPassivo> {
   if (!quem.temPermissaoAlgumEscopo(PERM.ver)) throw new ErroPermissao();
   const [f, aj, fontesT, fontesFolhaT] = await Promise.all([lerFolha(p), lerAjustes(p), lerTabelas(p, [Fontes] as const), lerTabelas(p, [FontesFolha] as const)]);
   const [fontes] = fontesT;
@@ -281,7 +281,7 @@ export interface AjustesDaPessoa {
   podeEditar: boolean;
 }
 
-export async function ajustesDaPessoa(p: Planilhas, quem: Autorizador, postoId: string): Promise<AjustesDaPessoa> {
+export async function ajustesDaPessoa(p: Dados, quem: Autorizador, postoId: string): Promise<AjustesDaPessoa> {
   if (!quem.temPermissao(PERM.individual)) throw new ErroPermissao();
   const [ferias, saldos] = await lerTabelas(p, [FeriasTiradas, SaldoFGTS] as const);
   const aj = await lerAjustes(p);
@@ -299,14 +299,14 @@ export async function ajustesDaPessoa(p: Planilhas, quem: Autorizador, postoId: 
   };
 }
 
-async function admissaoDe(p: Planilhas, postoId: string): Promise<string> {
+async function admissaoDe(p: Dados, postoId: string): Promise<string> {
   const f = await lerFolha(p);
   const posto = f.postos.find((x) => x.id === postoId);
   if (!posto) throw new ErroValidacaoFolha('Funcionário não encontrado.');
   return posto.inicio;
 }
 
-export async function registrarFeriasTiradas(p: Planilhas, quem: Autorizador, d: { postoId: string; inicio: string; dias: number; observacao?: string | null }): Promise<void> {
+export async function registrarFeriasTiradas(p: Dados, quem: Autorizador, d: { postoId: string; inicio: string; dias: number; observacao?: string | null }): Promise<void> {
   if (!quem.temPermissao(PERM.editar)) throw new ErroPermissao();
   const erros = validarFeriasTiradas(d, await admissaoDe(p, d.postoId));
   if (erros.length) throw new ErroValidacaoFolha(erros.join(' '));
@@ -315,13 +315,13 @@ export async function registrarFeriasTiradas(p: Planilhas, quem: Autorizador, d:
 }
 
 /** Remover encerra o registro (ativo = FALSE); nada é apagado. */
-export async function removerFeriasTiradas(p: Planilhas, quem: Autorizador, id: string, versao: number): Promise<void> {
+export async function removerFeriasTiradas(p: Dados, quem: Autorizador, id: string, versao: number): Promise<void> {
   if (!quem.temPermissao(PERM.editar)) throw new ErroPermissao();
   await atualizar(p, FeriasTiradas, id, versao, { ativo: false }, { email: quem.email });
   await registrarAuditoria(p, { usuario: quem.email, acao: 'encerramento', entidade: 'FeriasTiradas', registroId: id, detalhes: { colunas: ['ativo'] } });
 }
 
-export async function registrarSaldoFgts(p: Planilhas, quem: Autorizador, d: { postoId: string; referencia: string; valor: number; observacao?: string | null }): Promise<void> {
+export async function registrarSaldoFgts(p: Dados, quem: Autorizador, d: { postoId: string; referencia: string; valor: number; observacao?: string | null }): Promise<void> {
   if (!quem.temPermissao(PERM.editar)) throw new ErroPermissao();
   const erros = validarSaldoFgts(d, await admissaoDe(p, d.postoId));
   if (erros.length) throw new ErroValidacaoFolha(erros.join(' '));

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { lerTabela, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { lerTabela, type Dados } from '@/nucleo/dados/tabela';
 import { EnviadorMemoria } from '@/nucleo/email/email';
 import { rodarAvisos } from '../aplicacao/avisos';
 import { salvarPublicacao } from '../aplicacao/publicacoes';
@@ -9,7 +9,7 @@ import { AGORA, auditoriaDe, como, dados, EDITOR, FUNCIONARIO, planilhasDeConhec
 
 const COM_EMAIL = { agora: AGORA, emailDisponivel: true };
 const URL = 'https://elo.exemplo.local';
-let p: Planilhas;
+let p: Dados;
 let email: EnviadorMemoria;
 beforeEach(async () => {
   p = await planilhasDeConhecimento();

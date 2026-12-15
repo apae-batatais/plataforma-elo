@@ -4,7 +4,7 @@
  * então os números batem com as outras telas.
  */
 import { ErroPermissao, type Autorizador } from '@/nucleo/acesso/autorizador';
-import { lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { Exercicios } from '../dados/tabelas';
 import { arred, type Indicadores } from '../dominio/previsao';
 import { GRUPO_CEDIDOS, lerPrevisao } from './previsao';
@@ -51,7 +51,7 @@ export interface PainelGeral {
 
 export const GRUPO_RH = 'Recursos Humanos';
 
-export async function painelGeral(p: Planilhas, quem: Autorizador, opcoes: { incluirCedidos?: boolean } = {}): Promise<PainelGeral> {
+export async function painelGeral(p: Dados, quem: Autorizador, opcoes: { incluirCedidos?: boolean } = {}): Promise<PainelGeral> {
   if (!quem.temPermissao('orcamento.painel.ver') && !quem.temPermissao('orcamento.previsao.editar')) throw new ErroPermissao();
   const [exercicios] = await lerTabelas(p, [Exercicios] as const);
   const lista = exercicios.ativos().sort((a, b) => a.ano - b.ano);

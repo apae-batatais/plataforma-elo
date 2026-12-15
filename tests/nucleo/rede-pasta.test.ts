@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
 import { bancoDaInstituicaoDeTeste, redeDeTeste } from '../apoio/rede-teste';
 import { idDaPasta, PastasMemoria } from '@/nucleo/armazenamento/pastas';
-import { lerTabela, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { lerTabela, type Dados } from '@/nucleo/dados/tabela';
 import { RegistrosAuditoria } from '@/nucleo/estrutura/tabelas';
 import {
   autorizadorDaRede,
@@ -23,7 +23,7 @@ import { ESTRUTURA_DOS_MODULOS } from '@/plataforma/registro-modulos';
 const PASTA_A = 'pastaAAAAAAAAAAAAAAAAAAAA';
 const PASTA_B = 'pastaBBBBBBBBBBBBBBBBBBBB';
 
-let rede: Planilhas;
+let rede: Dados;
 let pastas: PastasMemoria;
 const operadora = () => autorizadorDaRede(rede, 'rede@operadora.org', ['rede@operadora.org']);
 

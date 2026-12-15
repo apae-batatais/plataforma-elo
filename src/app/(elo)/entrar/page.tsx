@@ -3,7 +3,7 @@ import { configGeral, instituicaoAtual } from '@/plataforma/instituicao';
 import { instituicoesDoElo } from '@/plataforma/rede';
 import { MarcaElo, NOME_PLATAFORMA, textoVersao } from '@/ui/marca';
 import { redirect } from 'next/navigation';
-import { lerTabelas } from '@/nucleo/armazenamento/tabela';
+import { lerTabelas } from '@/nucleo/dados/tabela';
 import { USUARIOS_FICTICIOS } from '@/nucleo/estrutura/dados-ficticios';
 import { Areas, Atribuicoes, Perfis, Servicos, Usuarios } from '@/nucleo/estrutura/tabelas';
 import { obterAplicacao } from '@/plataforma/aplicacao';

@@ -1,7 +1,7 @@
 /** Indicadores da Comunicação: conjunto pequeno montado à mão (dados FICTÍCIOS), valores esperados escritos. */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
-import type { Planilhas } from '@/nucleo/armazenamento/tabela';
+import type { Dados } from '@/nucleo/dados/tabela';
 import { indicadoresComunicacao } from '../aplicacao/indicadores';
 import type { RegCalendario, RegHistorico, RegPedido } from '../dados/tabelas';
 import { montarIndicadores, periodoDe } from '../dominio/indicadores';
@@ -151,7 +151,7 @@ describe('período', () => {
 });
 
 describe('quem vê os indicadores', () => {
-  let p: Planilhas;
+  let p: Dados;
   beforeEach(async () => {
     p = await planilhasDeComunicacao();
     await popularComunicacaoFicticia(p);

@@ -5,7 +5,7 @@
  */
 import { z } from 'zod';
 import { CICLOS, PLANOS } from './planos';
-import { booleano, dataOpcional, definirTabela, numeroOpcional, texto, textoOpcional } from '@/nucleo/armazenamento/tabela';
+import { booleano, dataOpcional, definirTabela, numeroOpcional, texto, textoOpcional } from '@/nucleo/dados/tabela';
 
 export const SITUACOES_INSTITUICAO = ['preparacao', 'ativa', 'suspensa'] as const;
 

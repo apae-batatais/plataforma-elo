@@ -8,7 +8,7 @@ import { organizarComAgente, type EntradaDoCandidato } from '@/modulos/talentos/
 import type { RespostaDoAssistente } from '@/modulos/talentos/telas/assistente-do-curriculo';
 import { exigirCandidato } from '@/modulos/talentos/aplicacao/base';
 import { ErroAcessoCandidato, ErroTalentos, type ExperienciaEntrada, type FormacaoEntrada } from '@/modulos/talentos/dominio/regras';
-import { ErroConflito } from '@/nucleo/armazenamento/tabela';
+import { ErroConflito } from '@/nucleo/dados/tabela';
 import { agenteDoTalentos, aplicacaoDoTalentos, candidatoLogado, encerrarSessaoCandidato, enderecoDaInstituicao, iniciarSessaoCandidato } from '@/plataforma/talentos';
 
 const texto = (f: FormData, c: string) => String(f.get(c) ?? '');

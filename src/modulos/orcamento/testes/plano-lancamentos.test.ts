@@ -5,7 +5,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Autorizador, ErroPermissao } from '@/nucleo/acesso/autorizador';
 import { armazenamentoOrcamentoNoBanco } from './apoio-banco';
-import { inserirRegistros, lerTabela, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { inserirRegistros, lerTabela, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { popularDadosFicticios } from '@/nucleo/estrutura/dados-ficticios';
 import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
 import { Atribuicoes, PerfilPermissoes, RegistrosAuditoria, Servicos, Usuarios } from '@/nucleo/estrutura/tabelas';
@@ -19,7 +19,7 @@ import { avisoDoPlano, itensParaEscolher, versaoParaLancar, type LinhaGravada } 
 import { mesAnterior, mesAtualBrasilia } from '../dominio/tesouraria';
 import { manifesto } from '../manifesto';
 
-let p: Planilhas;
+let p: Dados;
 const MES = mesAnterior(mesAtualBrasilia());
 const ANO = Number(MES.slice(0, 4));
 
@@ -32,7 +32,7 @@ const fin = () => como('financeiro@exemplo.local');
 let ids: { g1: string; g2: string; f: string; a1: string; a2: string; i1: string; i2: string; i3: string };
 
 beforeEach(async () => {
-  p = { armazenamento: await armazenamentoOrcamentoNoBanco(), idDe: (c) => c };
+  p = { armazenamento: await armazenamentoOrcamentoNoBanco() };
   await prepararEstrutura(p, {
     tabelas: [...TABELAS_ORCAMENTO] as never,
     perfis: manifesto.perfis,

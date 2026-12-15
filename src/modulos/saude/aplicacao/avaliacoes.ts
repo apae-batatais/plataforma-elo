@@ -12,7 +12,7 @@
 import { calcularEscore, definirInstrumento, dominiosDeMenorPercentual, recusaDeFechamento, recusaDeResposta, vencimentoDaReavaliacao } from '@/capacidades/motor-avaliacao';
 import type { Escore, EscoreDominio, Faixa, Instrumento, Respostas as RespostasDoMotor } from '@/capacidades/motor-avaliacao';
 import { ErroPermissao, type Autorizador } from '@/nucleo/acesso/autorizador';
-import { atualizar, inserir, inserirRegistros, lerTabelas, type Planilhas, type Registro } from '@/nucleo/armazenamento/tabela';
+import { atualizar, inserir, inserirRegistros, lerTabelas, type Dados, type Registro } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { Pessoas, Servicos, Usuarios, VinculosFamiliares, VinculosServico } from '@/nucleo/estrutura/tabelas';
 import { Aplicacoes, Instrumentos, Respostas } from '../dados/tabelas';
@@ -43,7 +43,7 @@ function instrumentosDaTabela(linhas: { codigo: string; versao_instrumento: numb
 }
 
 /** Instrumento do CER na versão mais recente e todas as versões conhecidas. */
-export async function instrumentosDoCer(p: Planilhas): Promise<{ atual: Instrumento; porVersao: Map<number, Instrumento> }> {
+export async function instrumentosDoCer(p: Dados): Promise<{ atual: Instrumento; porVersao: Map<number, Instrumento> }> {
   const [tabela] = await lerTabelas(p, [Instrumentos] as const);
   const porVersao = instrumentosDaTabela(tabela.ativos());
   return { atual: porVersao.get(Math.max(...porVersao.keys()))!, porVersao };
@@ -66,7 +66,7 @@ export interface PessoaParaAvaliar {
 }
 
 /** Pessoas visíveis a quem avalia, com vínculo ativo em serviço de Saúde do escopo. */
-export async function pessoasParaAvaliar(p: Planilhas, quem: Autorizador, opcoes: { agora?: Date } = {}): Promise<PessoaParaAvaliar[]> {
+export async function pessoasParaAvaliar(p: Dados, quem: Autorizador, opcoes: { agora?: Date } = {}): Promise<PessoaParaAvaliar[]> {
   if (!quem.temPermissaoAlgumEscopo(PERM.avaliar)) throw new ErroPermissao();
   const hoje = hojeEm(opcoes.agora ?? new Date());
   const [pessoas, vinculos, familiares, servicos] = await lerTabelas(p, [Pessoas, VinculosServico, VinculosFamiliares, Servicos] as const);
@@ -121,7 +121,7 @@ export interface LinhaAplicacao {
 }
 
 /** Aplicações dos serviços de Saúde em que você avalia e de pessoas que você pode ver, da mais recente à mais antiga. */
-export async function listarAplicacoes(p: Planilhas, quem: Autorizador, opcoes: { agora?: Date } = {}): Promise<LinhaAplicacao[]> {
+export async function listarAplicacoes(p: Dados, quem: Autorizador, opcoes: { agora?: Date } = {}): Promise<LinhaAplicacao[]> {
   const hoje = hojeEm(opcoes.agora ?? new Date());
   if (!quem.temPermissaoAlgumEscopo(PERM.avaliar)) throw new ErroPermissao();
   const [aplicacoes, respostas, instrumentos, pessoas, vinculos, familiares] = await lerTabelas(p, [Aplicacoes, Respostas, Instrumentos, Pessoas, VinculosServico, VinculosFamiliares] as const);
@@ -193,7 +193,7 @@ export interface AplicacaoDetalhada {
 }
 
 /** Abre uma aplicação. Registra a leitura na auditoria (dado sensível). */
-export async function detalharAplicacao(p: Planilhas, quem: Autorizador, id: string, opcoes: { agora?: Date } = {}): Promise<AplicacaoDetalhada> {
+export async function detalharAplicacao(p: Dados, quem: Autorizador, id: string, opcoes: { agora?: Date } = {}): Promise<AplicacaoDetalhada> {
   if (!quem.temPermissaoAlgumEscopo(PERM.avaliar)) throw new ErroPermissao();
   const [aplicacoes, respostas, instrumentos, pessoas, vinculos, familiares, usuarios] = await lerTabelas(p, [Aplicacoes, Respostas, Instrumentos, Pessoas, VinculosServico, VinculosFamiliares, Usuarios] as const);
   const a = aplicacoes.porId(id);
@@ -273,7 +273,7 @@ export interface OpcoesDeGravacao {
  * Fechar exige os 10 itens, a justificativa, o profissional e a função (regras 3, 5 e 7).
  */
 export async function salvarAplicacao(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   bruto: DadosAplicacao,
   opcoes: OpcoesDeGravacao = {},
@@ -390,7 +390,7 @@ export async function salvarAplicacao(
 }
 
 /** Regra 11: só quem tem `saude.ciente` no serviço, só em aplicação fechada, uma vez; não mexe nas respostas. */
-export async function darCiente(p: Planilhas, quem: Autorizador, id: string, versao: number, opcoes: { agora?: Date } = {}): Promise<void> {
+export async function darCiente(p: Dados, quem: Autorizador, id: string, versao: number, opcoes: { agora?: Date } = {}): Promise<void> {
   const agora = opcoes.agora ?? new Date();
   const [aplicacoes] = await lerTabelas(p, [Aplicacoes] as const);
   const a = aplicacoes.porId(id);
@@ -403,7 +403,7 @@ export async function darCiente(p: Planilhas, quem: Autorizador, id: string, ver
 }
 
 /** Regra 15: avaliação aberta desistida fica com `ativo = FALSE` e o motivo. A fechada só é corrigida. */
-export async function desistirDaAplicacao(p: Planilhas, quem: Autorizador, id: string, versao: number, motivo: string, opcoes: { agora?: Date } = {}): Promise<void> {
+export async function desistirDaAplicacao(p: Dados, quem: Autorizador, id: string, versao: number, motivo: string, opcoes: { agora?: Date } = {}): Promise<void> {
   const agora = opcoes.agora ?? new Date();
   if (motivo.trim().length < 3) throw new ErroSaude('Escreva o motivo da desistência.');
   const [aplicacoes] = await lerTabelas(p, [Aplicacoes] as const);

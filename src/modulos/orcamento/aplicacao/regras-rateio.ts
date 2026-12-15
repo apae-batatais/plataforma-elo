@@ -6,7 +6,7 @@
  * Nada é apagado: excluir encerra (ativo = FALSE) e só vale sem uso ativo.
  */
 import { ErroPermissao, type Autorizador } from '@/nucleo/acesso/autorizador';
-import { atualizar, atualizarVarios, inserir, inserirRegistros, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, atualizarVarios, inserir, inserirRegistros, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { Areas, Servicos } from '@/nucleo/estrutura/tabelas';
 import {
@@ -77,7 +77,7 @@ const ordemNome = <T extends { nome: string }>(l: T[]) => l.sort((a, b) => a.nom
 export const nomeDaBase = (base: string, bases: { id: string; nome: string }[]) =>
   base.startsWith('propria:') ? (bases.find((b) => b.id === base.slice(8))?.nome ?? 'Base própria') : BASES_FIXAS[base as keyof typeof BASES_FIXAS];
 
-export async function listarRegras(p: Planilhas, quem: Autorizador): Promise<CadastroRateio> {
+export async function listarRegras(p: Dados, quem: Autorizador): Promise<CadastroRateio> {
   exigirVer(quem);
   const [regrasT, partT, basesT, valoresT, grupos, despesas, centros, servicos, areas] = await lerTabelas(p, [
     RegrasRateio, RegrasRateioParticipantes, BasesRateio, BasesRateioValores, GruposGasto, Despesas, CentrosCusto, Servicos, Areas,
@@ -137,7 +137,7 @@ export interface DadosRegra {
   participantes: string[];
 }
 
-async function conferirBase(p: Planilhas, base: string | null, rotulo: string) {
+async function conferirBase(p: Dados, base: string | null, rotulo: string) {
   if (base === null) return;
   if (base in BASES_FIXAS) return;
   if (base.startsWith('propria:')) {
@@ -148,7 +148,7 @@ async function conferirBase(p: Planilhas, base: string | null, rotulo: string) {
 }
 
 /** Grava a regra e os participantes. `usoApoio` vem dos serviços que a usam. */
-export async function salvarRegra(p: Planilhas, quem: Autorizador, dados: DadosRegra): Promise<string> {
+export async function salvarRegra(p: Dados, quem: Autorizador, dados: DadosRegra): Promise<string> {
   exigirEditar(quem);
   const nome = limpar(dados.nome);
   if (!nome) throw new ErroRateio('Informe o nome da regra.');
@@ -201,7 +201,7 @@ export async function salvarRegra(p: Planilhas, quem: Autorizador, dados: DadosR
   return id;
 }
 
-export async function encerrarRegra(p: Planilhas, quem: Autorizador, id: string, versao: number, ativo: boolean): Promise<void> {
+export async function encerrarRegra(p: Dados, quem: Autorizador, id: string, versao: number, ativo: boolean): Promise<void> {
   exigirEditar(quem);
   const [regrasT, grupos, despesas, centros, lancamentos] = await lerTabelas(p, [RegrasRateio, GruposGasto, Despesas, CentrosCusto, LancamentosRateio] as const);
   const alvo = regrasT.porId(id);
@@ -226,7 +226,7 @@ export async function encerrarRegra(p: Planilhas, quem: Autorizador, id: string,
 // Bases próprias
 // ---------------------------------------------------------------------------
 
-export async function salvarBase(p: Planilhas, quem: Autorizador, dados: { id?: string; versao?: number; nome: string }): Promise<string> {
+export async function salvarBase(p: Dados, quem: Autorizador, dados: { id?: string; versao?: number; nome: string }): Promise<string> {
   exigirEditar(quem);
   const nome = limpar(dados.nome);
   if (!nome) throw new ErroRateio('Informe o nome da base.');
@@ -245,7 +245,7 @@ export async function salvarBase(p: Planilhas, quem: Autorizador, dados: { id?: 
   return dados.id;
 }
 
-export async function encerrarBase(p: Planilhas, quem: Autorizador, id: string, versao: number, ativo: boolean): Promise<void> {
+export async function encerrarBase(p: Dados, quem: Autorizador, id: string, versao: number, ativo: boolean): Promise<void> {
   exigirEditar(quem);
   const [bases, regras] = await lerTabelas(p, [BasesRateio, RegrasRateio] as const);
   const alvo = bases.porId(id);
@@ -260,7 +260,7 @@ export async function encerrarBase(p: Planilhas, quem: Autorizador, id: string, 
   await registrarAuditoria(p, { usuario: quem.email, acao: ativo ? 'alteracao' : 'encerramento', entidade: 'BasesRateio', registroId: id, detalhes: { colunas: ['ativo'] } });
 }
 
-export async function valoresDaBase(p: Planilhas, quem: Autorizador, baseId: string, ano: number): Promise<{ servico: string; nome: string; valor: number | null }[]> {
+export async function valoresDaBase(p: Dados, quem: Autorizador, baseId: string, ano: number): Promise<{ servico: string; nome: string; valor: number | null }[]> {
   exigirVer(quem);
   const [valores, servicos] = await lerTabelas(p, [BasesRateioValores, Servicos] as const);
   const v = new Map(valores.ativos().filter((x) => x.base_id === baseId && x.ano === ano).map((x) => [x.servico, x.valor]));
@@ -268,7 +268,7 @@ export async function valoresDaBase(p: Planilhas, quem: Autorizador, baseId: str
 }
 
 /** Grava os valores da base por serviço (só os que mudaram; vazio zera). */
-export async function salvarValoresDaBase(p: Planilhas, quem: Autorizador, baseId: string, ano: number, lista: { servico: string; valor: number | null }[]): Promise<void> {
+export async function salvarValoresDaBase(p: Dados, quem: Autorizador, baseId: string, ano: number, lista: { servico: string; valor: number | null }[]): Promise<void> {
   exigirEditar(quem);
   const [bases, valoresT, servicos] = await lerTabelas(p, [BasesRateio, BasesRateioValores, Servicos] as const);
   if (!bases.ativos().some((b) => b.id === baseId)) throw new ErroRateio('Base não encontrada.');
@@ -302,7 +302,7 @@ export interface PreviaRateio {
 }
 
 /** Divide R$ `exemplo` pela regra (como ela está no formulário) com os números atuais dos serviços. */
-export async function previaDaRegra(p: Planilhas, quem: Autorizador, dados: DadosRegra, ano: number, exemplo = 10000): Promise<PreviaRateio> {
+export async function previaDaRegra(p: Dados, quem: Autorizador, dados: DadosRegra, ano: number, exemplo = 10000): Promise<PreviaRateio> {
   exigirVer(quem);
   const [servicos, centrosT, valoresT, basesT] = await lerTabelas(p, [Servicos, CentrosCusto, BasesRateioValores, BasesRateio] as const);
   const prof = quem.temPermissao('orcamento.folha.ver') ? await profissionaisPorServico(p) : new Map<string, number>();

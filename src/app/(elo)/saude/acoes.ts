@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { ErroConflito } from '@/nucleo/armazenamento/tabela';
+import { ErroConflito } from '@/nucleo/dados/tabela';
 import { darCiente, desistirDaAplicacao, salvarAplicacao, type DadosAplicacao } from '@/modulos/saude/aplicacao/avaliacoes';
 import { ErroSaude } from '@/modulos/saude/dominio/cer';
 import type { EstadoFormulario } from '@/modulos/saude/telas/formulario-aplicacao';

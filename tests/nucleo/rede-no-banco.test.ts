@@ -4,7 +4,7 @@
  */
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { lerTabela, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { lerTabela, type Dados } from '@/nucleo/dados/tabela';
 import { ArmazenamentoNucleoBanco } from '@/nucleo/banco/armazenamento-banco';
 import { fabricaDeDemonstracao } from '@/nucleo/banco/fabrica-demonstracao';
 import { migracoesDaRede, type Migracao } from '@/nucleo/banco/migracoes';
@@ -24,7 +24,7 @@ const dados = {
   unidades: [{ codigo: 'sede', nome: 'Sede' }],
 };
 
-let rede: Planilhas;
+let rede: Dados;
 const operadora = () => autorizadorDaRede(rede, 'rede@operadora.org', ['rede@operadora.org']);
 
 beforeAll(() => {
@@ -33,7 +33,7 @@ beforeAll(() => {
 
 beforeEach(async () => {
   const banco = await criarBancoPglite({ migracoes: migracoesDaRede() });
-  rede = { armazenamento: new ArmazenamentoNucleoBanco(banco, TABELAS_DA_REDE), idDe: (c) => c };
+  rede = { armazenamento: new ArmazenamentoNucleoBanco(banco, TABELAS_DA_REDE) };
 });
 
 describe('cadastro da rede no banco', () => {

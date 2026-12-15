@@ -5,7 +5,7 @@
 import { ErroPermissao, type Autorizador } from '@/nucleo/acesso/autorizador';
 import type { ArmazenamentoArquivos } from '@/nucleo/armazenamento/arquivos';
 import { lerTrechoDeAnexo, TRECHO_MAXIMO } from '@/nucleo/armazenamento/leitura-de-anexo';
-import { lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { PublicacoesConhecimento } from '../dados/tabelas';
 import { conferirAnexo, ErroConhecimento, extensaoDoMime } from '../dominio/publicacao';
@@ -28,7 +28,7 @@ export async function iniciarEnvioAnexo(
 }
 
 /** Mesma regra de `lerPublicacao`: o público, quem publica, e (arquivada) quem já deu ciência. */
-async function autorizar(p: Planilhas, quem: Autorizador, arquivos: ArmazenamentoArquivos | null, id: string) {
+async function autorizar(p: Dados, quem: Autorizador, arquivos: ArmazenamentoArquivos | null, id: string) {
   if (!arquivos) throw new ErroConhecimento('Anexos não estão ativos nesta instituição.');
   if (!quem.temPermissaoAlgumEscopo(PERM.acessar)) throw new ErroPermissao();
   const [publicacoes] = await lerTabelas(p, [PublicacoesConhecimento] as const);
@@ -42,7 +42,7 @@ async function autorizar(p: Planilhas, quem: Autorizador, arquivos: Armazenament
 }
 
 /** Abre o anexo inteiro: confere quem vê, registra a leitura uma vez e devolve a função que lê cada trecho. */
-export async function abrirAnexo(p: Planilhas, quem: Autorizador, arquivos: ArmazenamentoArquivos | null, id: string) {
+export async function abrirAnexo(p: Dados, quem: Autorizador, arquivos: ArmazenamentoArquivos | null, id: string) {
   const { x, arquivos: pasta } = await autorizar(p, quem, arquivos, id);
   await registrarAuditoria(p, { usuario: quem.email, acao: 'leitura', entidade: 'PublicacoesConhecimento', registroId: x.id });
   const total = x.anexo_tamanho!;
@@ -55,7 +55,7 @@ export async function abrirAnexo(p: Planilhas, quem: Autorizador, arquivos: Arma
 }
 
 /** Lê um trecho (pedido com faixa); cada trecho lido fica na auditoria (ADR-033). */
-export async function lerTrechoDoAnexo(p: Planilhas, quem: Autorizador, arquivos: ArmazenamentoArquivos | null, id: string, trecho: { inicio: number; fim: number | null }) {
+export async function lerTrechoDoAnexo(p: Dados, quem: Autorizador, arquivos: ArmazenamentoArquivos | null, id: string, trecho: { inicio: number; fim: number | null }) {
   const { x, arquivos: pasta } = await autorizar(p, quem, arquivos, id);
   return lerTrechoDeAnexo(
     p,

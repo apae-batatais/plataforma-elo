@@ -3,7 +3,7 @@
  * pelo endereço, sessão por instituição e dados isolados.
  */
 import { describe, expect, it, vi } from 'vitest';
-import { inserir, lerTabela } from '@/nucleo/armazenamento/tabela';
+import { inserir, lerTabela } from '@/nucleo/dados/tabela';
 import { acharInstituicao, lerConfigGeral, type ConfigGeral } from '@/nucleo/config';
 import { Unidades, Usuarios } from '@/nucleo/estrutura/tabelas';
 import { assinarSessao, lerSessao, sessaoValeNa } from '@/nucleo/sessao/token';

@@ -8,7 +8,7 @@
  */
 import type { Autorizador } from '@/nucleo/acesso/autorizador';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { atualizar, ErroConflito, lerTabelas, type Autoria, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, ErroConflito, lerTabelas, type Autoria, type Dados } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { segredoDaCredencial } from '@/nucleo/credenciais/credenciais';
 import { ErroInstagram } from '@/nucleo/credenciais/instagram';
@@ -46,7 +46,7 @@ const temNumero = (n: NumerosDaPostagem) => Object.values(n).some((v) => v !== n
  * Uma rodada para uma instituição. Falha de uma publicação (post apagado) só a pula; recusa de permissão em
  * todas registra o aviso da conta uma vez. Rodar de novo no mesmo dia não busca de novo o que já foi buscado.
  */
-export async function rodarResultados(p: Planilhas, ctx: ContextoDosResultados, agora = new Date()): Promise<Record<string, number>> {
+export async function rodarResultados(p: Dados, ctx: ContextoDosResultados, agora = new Date()): Promise<Record<string, number>> {
   const r: Record<string, number> = {};
   const conta = (k: string) => {
     r[k] = (r[k] ?? 0) + 1;
@@ -138,7 +138,7 @@ export interface ResultadoDasPostagens {
 }
 
 /** Painel de Indicadores: uma linha por postagem publicada no período e com resultado. `comunicacao.indicadores`. */
-export async function resultadoDasPostagens(p: Planilhas, quem: Autorizador, periodo: PeriodoIndicadores): Promise<ResultadoDasPostagens> {
+export async function resultadoDasPostagens(p: Dados, quem: Autorizador, periodo: PeriodoIndicadores): Promise<ResultadoDasPostagens> {
   if (!quem.temPermissao('comunicacao.indicadores')) throw new ErroPermissao();
   if (!dataValida(periodo.inicio) || !dataValida(periodo.fim) || periodo.fim < periodo.inicio) throw new ErroComunicacao('Informe um período válido.');
   const [pubs, pedidos] = await lerTabelas(p, [PublicacoesComunicacao, PedidosComunicacao] as const);

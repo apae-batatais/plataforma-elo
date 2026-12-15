@@ -1,18 +1,18 @@
 /** Categorias da Base de Conhecimento. Quem pode: `conhecimento.categorias.gerenciar`. */
 import { ErroPermissao, type Autorizador } from '@/nucleo/acesso/autorizador';
-import { atualizar, inserir, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, inserir, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { CategoriasConhecimento, PublicacoesConhecimento } from '../dados/tabelas';
 import { codigoDaCategoria, ErroConhecimento } from '../dominio/publicacao';
 import { auditar, autoriaDe, PERM, type Opcoes } from './base';
 
 /** Todas as categorias (ativas e desativadas). Qualquer pessoa com acesso ao app lê a lista. */
-export async function listarCategorias(p: Planilhas, quem: Autorizador) {
+export async function listarCategorias(p: Dados, quem: Autorizador) {
   if (!quem.temPermissaoAlgumEscopo(PERM.acessar)) throw new ErroPermissao();
   const [categorias] = await lerTabelas(p, [CategoriasConhecimento] as const);
   return categorias.todos().map((c) => ({ id: c.id, versao: c.versao, codigo: c.codigo, nome: c.nome, ativo: c.ativo }));
 }
 
-export async function criarCategoria(p: Planilhas, quem: Autorizador, nomeBruto: string, opcoes: Opcoes = {}): Promise<{ id: string }> {
+export async function criarCategoria(p: Dados, quem: Autorizador, nomeBruto: string, opcoes: Opcoes = {}): Promise<{ id: string }> {
   if (!quem.temPermissao(PERM.categorias)) throw new ErroPermissao();
   const agora = opcoes.agora ?? new Date();
   const nome = nomeBruto.trim().replace(/\s+/g, ' ');
@@ -32,7 +32,7 @@ export async function criarCategoria(p: Planilhas, quem: Autorizador, nomeBruto:
 }
 
 /** Desativa ou reativa. Categoria com publicações (que não estão arquivadas) não pode ser desativada. */
-export async function mudarSituacaoCategoria(p: Planilhas, quem: Autorizador, id: string, versao: number, ativo: boolean, opcoes: Opcoes = {}): Promise<void> {
+export async function mudarSituacaoCategoria(p: Dados, quem: Autorizador, id: string, versao: number, ativo: boolean, opcoes: Opcoes = {}): Promise<void> {
   if (!quem.temPermissao(PERM.categorias)) throw new ErroPermissao();
   const agora = opcoes.agora ?? new Date();
   const [categorias, publicacoes] = await lerTabelas(p, [CategoriasConhecimento, PublicacoesConhecimento] as const);

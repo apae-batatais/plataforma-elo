@@ -4,13 +4,13 @@
  * não avisa ninguém e não há limite.
  */
 import { ErroPermissao, type Autorizador } from '@/nucleo/acesso/autorizador';
-import { inserir, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { inserir, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { PerguntasConhecimento, PublicacoesConhecimento, TentativasTeste } from '../dados/tabelas';
 import { corrigirTeste, ErroConhecimento, type ResultadoDoTeste } from '../dominio/publicacao';
 import { auditar, autoriaDe, carregarPublico, PERM, type Opcoes } from './base';
 
 /** `respostas[i]` = posição (a partir de 0) da opção marcada na pergunta i+1; `null` = não respondida. */
-export async function enviarTeste(p: Planilhas, quem: Autorizador, id: string, respostas: readonly (number | null)[], opcoes: Opcoes = {}): Promise<ResultadoDoTeste> {
+export async function enviarTeste(p: Dados, quem: Autorizador, id: string, respostas: readonly (number | null)[], opcoes: Opcoes = {}): Promise<ResultadoDoTeste> {
   if (!quem.temPermissaoAlgumEscopo(PERM.ler)) throw new ErroPermissao();
   const agora = opcoes.agora ?? new Date();
   const [publicacoes, perguntas] = await lerTabelas(p, [PublicacoesConhecimento, PerguntasConhecimento] as const);

@@ -4,7 +4,7 @@
  * Nada é apagado: etapa retirada fica `ativo = FALSE`.
  */
 import { ErroPermissao, type Autorizador } from '@/nucleo/acesso/autorizador';
-import { atualizar, inserir, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, inserir, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { EtapasDoModelo, ModelosEtapas, Vagas } from '../dados/tabelas';
 import { CATALOGO_DE_ETAPAS, ErroTalentos, ETAPA_QUESTIONARIO, MAXIMO_DE_ETAPAS } from '../dominio/regras';
@@ -15,7 +15,7 @@ export interface Opcoes {
 }
 
 const autoriaDe = (quem: Autorizador, agora: Date) => ({ email: quem.email, agora: () => agora });
-const auditar = (p: Planilhas, quem: Autorizador, acao: 'inclusao' | 'alteracao' | 'encerramento', entidade: string, registroId: string, colunas: string[], agora: Date) =>
+const auditar = (p: Dados, quem: Autorizador, acao: 'inclusao' | 'alteracao' | 'encerramento', entidade: string, registroId: string, colunas: string[], agora: Date) =>
   registrarAuditoria(p, { usuario: quem.email, acao, entidade, registroId, detalhes: { colunas } }, agora);
 
 function exigir(quem: Autorizador) {
@@ -55,7 +55,7 @@ export interface ModeloDaTela {
   emUso: boolean;
 }
 
-export async function listarModelos(p: Planilhas, quem: Autorizador): Promise<ModeloDaTela[]> {
+export async function listarModelos(p: Dados, quem: Autorizador): Promise<ModeloDaTela[]> {
   exigir(quem);
   const [modelos, etapas, vagas] = await lerTabelas(p, [ModelosEtapas, EtapasDoModelo, Vagas] as const);
   const emUso = new Set(vagas.ativos().filter((v) => v.situacao === 'aberta' && v.modelo_etapas_id).map((v) => v.modelo_etapas_id));
@@ -73,7 +73,7 @@ export async function listarModelos(p: Planilhas, quem: Autorizador): Promise<Mo
   }));
 }
 
-async function gravarEtapas(p: Planilhas, quem: Autorizador, modeloId: string, nomes: string[], agora: Date) {
+async function gravarEtapas(p: Dados, quem: Autorizador, modeloId: string, nomes: string[], agora: Date) {
   const [etapas] = await lerTabelas(p, [EtapasDoModelo] as const);
   const atuais = etapas.ativos().filter((e) => e.modelo_id === modeloId);
   for (const [i, nome] of nomes.entries()) {
@@ -94,7 +94,7 @@ async function gravarEtapas(p: Planilhas, quem: Autorizador, modeloId: string, n
   }
 }
 
-export async function criarModelo(p: Planilhas, quem: Autorizador, dados: { nome: string; etapas: string[] }, opcoes: Opcoes = {}): Promise<{ id: string }> {
+export async function criarModelo(p: Dados, quem: Autorizador, dados: { nome: string; etapas: string[] }, opcoes: Opcoes = {}): Promise<{ id: string }> {
   exigir(quem);
   const agora = opcoes.agora ?? new Date();
   const nome = nomeDoModelo(dados.nome);
@@ -107,12 +107,12 @@ export async function criarModelo(p: Planilhas, quem: Autorizador, dados: { nome
   return { id: novo.id };
 }
 
-async function modeloEmUso(p: Planilhas, id: string): Promise<boolean> {
+async function modeloEmUso(p: Dados, id: string): Promise<boolean> {
   const [vagas] = await lerTabelas(p, [Vagas] as const);
   return vagas.ativos().some((v) => v.situacao === 'aberta' && v.modelo_etapas_id === id);
 }
 
-export async function editarModelo(p: Planilhas, quem: Autorizador, id: string, versao: number, dados: { nome: string; etapas: string[] }, opcoes: Opcoes = {}): Promise<void> {
+export async function editarModelo(p: Dados, quem: Autorizador, id: string, versao: number, dados: { nome: string; etapas: string[] }, opcoes: Opcoes = {}): Promise<void> {
   exigir(quem);
   const agora = opcoes.agora ?? new Date();
   const nome = nomeDoModelo(dados.nome);
@@ -127,7 +127,7 @@ export async function editarModelo(p: Planilhas, quem: Autorizador, id: string, 
   await gravarEtapas(p, quem, id, etapas, agora);
 }
 
-export async function copiarModelo(p: Planilhas, quem: Autorizador, id: string, nomeNovo: string, opcoes: Opcoes = {}): Promise<{ id: string }> {
+export async function copiarModelo(p: Dados, quem: Autorizador, id: string, nomeNovo: string, opcoes: Opcoes = {}): Promise<{ id: string }> {
   exigir(quem);
   const modelos = await listarModelos(p, quem);
   const origem = modelos.find((m) => m.id === id);
@@ -135,7 +135,7 @@ export async function copiarModelo(p: Planilhas, quem: Autorizador, id: string, 
   return criarModelo(p, quem, { nome: nomeNovo, etapas: origem.etapas }, opcoes);
 }
 
-export async function mudarSituacaoModelo(p: Planilhas, quem: Autorizador, id: string, versao: number, ativo: boolean, opcoes: Opcoes = {}): Promise<void> {
+export async function mudarSituacaoModelo(p: Dados, quem: Autorizador, id: string, versao: number, ativo: boolean, opcoes: Opcoes = {}): Promise<void> {
   exigir(quem);
   const agora = opcoes.agora ?? new Date();
   const [modelos] = await lerTabelas(p, [ModelosEtapas] as const);

@@ -1,6 +1,6 @@
 /** Apoio comum dos casos de uso do candidato (ADR-041): a identidade vem sempre da sessão, nunca do cliente. */
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
-import type { Planilhas } from '@/nucleo/armazenamento/tabela';
+import type { Dados } from '@/nucleo/dados/tabela';
 import { ErroAcessoCandidato } from '../dominio/regras';
 
 /** Quem é o candidato, já conferido pela plataforma (cookie próprio, tipo `candidato`, mesma instituição). */
@@ -19,7 +19,7 @@ export const quemFez = (candidatoId: string) => `candidato:${candidatoId}`;
 export const autoriaDe = (candidatoId: string, agora: Date) => ({ email: quemFez(candidatoId), agora: () => agora });
 
 export const auditar = (
-  p: Planilhas,
+  p: Dados,
   candidatoId: string,
   acao: 'inclusao' | 'alteracao' | 'encerramento' | 'entrada',
   entidade: string,

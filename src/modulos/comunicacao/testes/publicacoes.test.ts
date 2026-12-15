@@ -5,7 +5,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
 import { ArquivosMemoria } from '@/nucleo/armazenamento/arquivos';
-import { inserir, lerTabela, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { inserir, lerTabela, type Dados } from '@/nucleo/dados/tabela';
 import { conectarCredencial } from '@/nucleo/credenciais/credenciais';
 import { PublicadorInstagramMemoria } from '@/nucleo/credenciais/instagram-publicacao';
 import { RegistrosAuditoria } from '@/nucleo/estrutura/tabelas';
@@ -31,7 +31,7 @@ const HORA = '2026-11-20T15:00:00-03:00'; // 18h UTC
 const APOS_HORA = new Date('2026-11-20T18:05:00Z');
 const MIN = 60_000;
 const URL_BASE = 'https://elo.exemplo.local';
-let p: Planilhas;
+let p: Dados;
 let arq: ArquivosMemoria;
 let pub: PublicadorInstagramMemoria;
 

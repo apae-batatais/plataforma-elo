@@ -5,7 +5,7 @@
  */
 import type { Autorizador } from '@/nucleo/acesso/autorizador';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { atualizar, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { Atividades, Projetos, type RegProjeto } from '../dados/tabelas';
 import { linhaDoTempo, parcelasDoTermo, prazosDoTermo, type EventoDaLinhaDoTempo, type PrazosDoTermo } from '../dominio/ligacoes';
 import { hojeEmBrasilia } from '../dominio/planejamento';
@@ -32,7 +32,7 @@ const MOTIVO_SEM_PARCERIAS = 'Parcerias não está ativo nesta instituição';
  * e guarda o vínculo no projeto. Só projeto financiado, com a porta 2 aprovada e andando.
  */
 export async function criarRascunhoDoProjeto(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   projetoId: string,
   catalogo: CatalogoTermos | null | undefined,
@@ -75,7 +75,7 @@ export async function criarRascunhoDoProjeto(
 }
 
 /** Chamado pela decisão final de "seguir" na porta 2: nunca lança; a decisão já está gravada (regra L9). */
-export async function pedirRascunhoNaDecisao(p: Planilhas, quem: Autorizador, projetoId: string, catalogo: CatalogoTermos | null | undefined, agora: Date): Promise<ResultadoRascunho> {
+export async function pedirRascunhoNaDecisao(p: Dados, quem: Autorizador, projetoId: string, catalogo: CatalogoTermos | null | undefined, agora: Date): Promise<ResultadoRascunho> {
   const [tabela] = await lerTabelas(p, [Projetos] as const);
   const r = tabela.porId(projetoId);
   if (!r || r.tipo !== 'financiado') return { estado: 'nao_se_aplica' };
@@ -122,7 +122,7 @@ export interface LigacaoTermo {
 const dinheiro = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
 /** Lê a ligação com o termo para a aba Ligações. Devolve `null` se a pessoa não vê o projeto. */
-export async function lerLigacaoTermo(p: Planilhas, quem: Autorizador, projetoId: string, catalogo: CatalogoTermos | null | undefined, opcoes: Opcoes = {}): Promise<LigacaoTermo | null> {
+export async function lerLigacaoTermo(p: Dados, quem: Autorizador, projetoId: string, catalogo: CatalogoTermos | null | undefined, opcoes: Opcoes = {}): Promise<LigacaoTermo | null> {
   const agora = opcoes.agora ?? new Date();
   if (!quem.temPermissaoAlgumEscopo('projetos.acessar')) throw new ErroPermissao();
   const [[tabela], config, equipes] = await Promise.all([lerTabelas(p, [Projetos] as const), lerConfig(p), equipesAtivas(p)]);
@@ -183,7 +183,7 @@ export async function lerLigacaoTermo(p: Planilhas, quem: Autorizador, projetoId
 }
 
 /** Ids dos projetos cancelados ou parados que têm termo ligado (Parcerias mostra "Projeto de origem cancelado"). Regra L11. */
-export async function projetosComTermoParadosOuCancelados(p: Planilhas): Promise<Set<string>> {
+export async function projetosComTermoParadosOuCancelados(p: Dados): Promise<Set<string>> {
   const [tabela] = await lerTabelas(p, [Projetos] as const);
   return new Set(tabela.ativos().filter((r) => !!r.termo_id && (r.etapa === 'cancelado' || r.etapa === 'parado')).map((r) => r.id));
 }

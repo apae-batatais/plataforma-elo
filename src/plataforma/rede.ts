@@ -12,7 +12,7 @@
 import 'server-only';
 import { idsPrevisiveis } from '@/nucleo/armazenamento/ids-previsiveis';
 import { PastasGoogleDrive, PastasMemoria, type ArmazenamentoPastas } from '@/nucleo/armazenamento/pastas';
-import { inserir, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { inserir, type Dados } from '@/nucleo/dados/tabela';
 import { ArmazenamentoNucleoBanco } from '@/nucleo/banco/armazenamento-banco';
 import { aplicarMigracoes, migracoesDaRede, migracoesPendentes } from '@/nucleo/banco/migracoes';
 import { criarBancoPglite } from '@/nucleo/banco/pglite';
@@ -24,7 +24,7 @@ import { hojeEmBrasilia, somarDias } from '@/nucleo/rede/assinatura';
 
 export interface AplicacaoDaRede {
   rede: Rede;
-  planilhas: Planilhas;
+  planilhas: Dados;
   /** A pasta de cada instituição no Drive compartilhado, onde o Elo cria as planilhas (ADR-018). */
   pastas: ArmazenamentoPastas;
 }
@@ -57,7 +57,7 @@ export function aplicacaoDaRede(geral: ConfigGeral): Promise<AplicacaoDaRede | n
 async function montarRede(geral: ConfigGeral): Promise<AplicacaoDaRede | null> {
   if (geral.modo === 'demonstracao') {
     const banco = await criarBancoPglite({ migracoes: migracoesDaRede() });
-    const planilhas: Planilhas = { armazenamento: new ArmazenamentoNucleoBanco(banco, TABELAS_DA_REDE), idDe: (c) => c, novoId: idsPrevisiveis('rede') };
+    const planilhas: Dados = { armazenamento: new ArmazenamentoNucleoBanco(banco, TABELAS_DA_REDE), novoId: idsPrevisiveis('rede') };
     const autor = { email: 'demonstracao' };
     for (const i of INSTITUICOES_DEMONSTRACAO) {
       await inserir(
@@ -117,7 +117,7 @@ async function montarRede(geral: ConfigGeral): Promise<AplicacaoDaRede | null> {
   const banco = criarBancoNeon({ aplicacao: urlDoBanco, migracao: (process.env.BANCO_REDE_MIGRACAO_URL ?? '').trim() || undefined });
   // Aplicar migração exige a conexão de migração (BANCO_REDE_MIGRACAO_URL); sem ela, o erro diz o que falta.
   if ((await migracoesPendentes(banco, migracoesDaRede())).length) await aplicarMigracoes(banco, migracoesDaRede());
-  const planilhas: Planilhas = { armazenamento: new ArmazenamentoNucleoBanco(banco, TABELAS_DA_REDE), idDe: (c) => c };
+  const planilhas: Dados = { armazenamento: new ArmazenamentoNucleoBanco(banco, TABELAS_DA_REDE) };
   return { rede: geral.rede, planilhas, pastas: new PastasGoogleDrive(token) };
 }
 

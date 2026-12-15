@@ -28,7 +28,7 @@ Planilhas, que são só armazenamento.
 - Nada é apagado: registros são encerrados (`ativo = FALSE`, `fim`, `saida`).
 - Leitura individual de dado sensível registra auditoria com `acao: 'leitura'`.
 - Dados sensíveis de atendidos ficam em planilha própria do app ou serviço.
-- Nunca use dados reais: teste com a demonstração e com `tests/apoio/planilhas-teste.ts`.
+- Nunca use dados reais: teste com a demonstração e com `tests/apoio/dados-teste.ts`.
 
 ## Testes
 

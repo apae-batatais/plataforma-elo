@@ -3,7 +3,7 @@
  * Nunca grava currículo: devolve um rascunho que o candidato revisa e salva pelo caso de uso de sempre.
  * Só texto livre ou o arquivo do currículo vão ao serviço de IA, sem CPF nem endereço e sem nada do fit cultural.
  */
-import { lerTabela, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { lerTabela, type Dados } from '@/nucleo/dados/tabela';
 import { RegistrosAuditoria } from '@/nucleo/estrutura/tabelas';
 import { ErroAgente, type AgentePreenchimento, type EntradaDoAgente, type RascunhoDoCurriculo } from '../agente/contrato';
 import { conferirArquivo, ErroTalentos, tipoDoArquivo } from '../dominio/regras';
@@ -25,13 +25,13 @@ export type ResultadoDoAgente =
 /** O "dia" do limite é o dia em Brasília (UTC-3). */
 const diaDe = (d: Date) => new Date(d.getTime() - 3 * 3600_000).toISOString().slice(0, 10);
 
-async function usosDoDia(p: Planilhas, candidatoId: string, agora: Date): Promise<number> {
+async function usosDoDia(p: Dados, candidatoId: string, agora: Date): Promise<number> {
   const dia = diaDe(agora);
   const usuario = quemFez(candidatoId);
   return (await lerTabela(p, RegistrosAuditoria)).todos().filter((r) => r.usuario === usuario && r.entidade === ENTIDADE_AGENTE && diaDe(new Date(r.ocorrido_em)) === dia).length;
 }
 
-export async function usosRestantes(p: Planilhas, sessao: unknown, agora = new Date()): Promise<number> {
+export async function usosRestantes(p: Dados, sessao: unknown, agora = new Date()): Promise<number> {
   const { candidatoId } = exigirCandidato(sessao as never);
   return Math.max(0, LIMITE_DIARIO_DO_AGENTE - (await usosDoDia(p, candidatoId, agora)));
 }
@@ -51,7 +51,7 @@ function entradaConferida(e: EntradaDoCandidato): { entrada: EntradaDoAgente; or
   return { entrada: { arquivo: { tipo, dados: e.arquivo.dados } }, origem: 'arquivo' };
 }
 
-export async function organizarComAgente(p: Planilhas, sessao: unknown, agente: AgentePreenchimento | null, e: EntradaDoCandidato, agora = new Date()): Promise<ResultadoDoAgente> {
+export async function organizarComAgente(p: Dados, sessao: unknown, agente: AgentePreenchimento | null, e: EntradaDoCandidato, agora = new Date()): Promise<ResultadoDoAgente> {
   const { candidatoId } = exigirCandidato(sessao as never);
   if (!agente) throw new ErroTalentos('O agente de preenchimento não está ativo. Preencha o currículo à mão.');
   const { entrada, origem } = entradaConferida(e);

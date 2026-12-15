@@ -3,7 +3,7 @@
  * o candidato só lê e grava as próprias candidaturas, nunca move etapa e nunca vê a própria aderência.
  * Resposta do questionário é gravada uma vez e não é relida depois de enviada.
  */
-import { inserir, inserirVarios, lerTabela, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { inserir, inserirVarios, lerTabela, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { Candidaturas, CandidaturasAderencia, Cargos, HistoricoEtapaCandidatura, RespostasFit, Vagas } from '../dados/tabelas';
 import { NIVEL_MAXIMO, NIVEL_MINIMO } from '../dominio/aderencia';
 import { ErroTalentos, ETAPA_QUESTIONARIO, ROTULO_SITUACAO_CANDIDATURA, type SituacaoDaCandidatura } from '../dominio/regras';
@@ -20,7 +20,7 @@ export interface VagaAberta {
 }
 
 /** Vagas com situação "aberta": é o que o visitante e o candidato veem. Nada de área, modelo ou coordenação. */
-export async function vagasAbertas(p: Planilhas): Promise<VagaAberta[]> {
+export async function vagasAbertas(p: Dados): Promise<VagaAberta[]> {
   const [vagas, cargos] = await lerTabelas(p, [Vagas, Cargos] as const);
   return vagas
     .ativos()
@@ -30,7 +30,7 @@ export async function vagasAbertas(p: Planilhas): Promise<VagaAberta[]> {
 }
 
 /** Candidata o candidato da sessão à vaga aberta: uma candidatura por vaga, começando na etapa "Questionário". */
-export async function candidatar(p: Planilhas, sessao: unknown, vagaId: string, agora = new Date()): Promise<{ id: string }> {
+export async function candidatar(p: Dados, sessao: unknown, vagaId: string, agora = new Date()): Promise<{ id: string }> {
   const { candidatoId } = exigirCandidato(sessao as never);
   const [vagas, candidaturas] = await lerTabelas(p, [Vagas, Candidaturas] as const);
   const vaga = vagas.porId(vagaId);
@@ -61,12 +61,12 @@ export interface MinhaCandidatura {
   desde: string;
 }
 
-async function perguntasPendentes(p: Planilhas, cargoId: string | null, candidaturaId: string, jaRespondeu: boolean): Promise<PerguntaDoQuestionario[]> {
+async function perguntasPendentes(p: Dados, cargoId: string | null, candidaturaId: string, jaRespondeu: boolean): Promise<PerguntaDoQuestionario[]> {
   if (jaRespondeu || !cargoId) return [];
   return questionarioDoCargo(p, cargoId);
 }
 
-export async function minhasCandidaturas(p: Planilhas, sessao: unknown): Promise<MinhaCandidatura[]> {
+export async function minhasCandidaturas(p: Dados, sessao: unknown): Promise<MinhaCandidatura[]> {
   const { candidatoId } = exigirCandidato(sessao as never);
   const [candidaturas, vagas, respostas] = await lerTabelas(p, [Candidaturas, Vagas, RespostasFit] as const);
   const lista: MinhaCandidatura[] = [];
@@ -88,7 +88,7 @@ export async function minhasCandidaturas(p: Planilhas, sessao: unknown): Promise
   return lista.sort((a, b) => b.desde.localeCompare(a.desde));
 }
 
-async function minhaCandidatura(p: Planilhas, candidatoId: string, candidaturaId: string) {
+async function minhaCandidatura(p: Dados, candidatoId: string, candidaturaId: string) {
   const [candidaturas, vagas] = await lerTabelas(p, [Candidaturas, Vagas] as const);
   const c = candidaturas.porId(candidaturaId);
   // Candidatura de outra pessoa responde igual a "não existe".
@@ -99,7 +99,7 @@ async function minhaCandidatura(p: Planilhas, candidatoId: string, candidaturaId
 }
 
 /** Perguntas que faltam responder (só o texto e a escala; nunca o nível esperado). Vazio se já respondeu. */
-export async function questionarioDaCandidatura(p: Planilhas, sessao: unknown, candidaturaId: string): Promise<{ vagaTitulo: string; perguntas: PerguntaDoQuestionario[] }> {
+export async function questionarioDaCandidatura(p: Dados, sessao: unknown, candidaturaId: string): Promise<{ vagaTitulo: string; perguntas: PerguntaDoQuestionario[] }> {
   const { candidatoId } = exigirCandidato(sessao as never);
   const { c, vaga } = await minhaCandidatura(p, candidatoId, candidaturaId);
   if (c.situacao !== 'em_andamento') return { vagaTitulo: vaga.titulo, perguntas: [] };
@@ -109,7 +109,7 @@ export async function questionarioDaCandidatura(p: Planilhas, sessao: unknown, c
 }
 
 /** Grava as respostas (uma vez) e a faixa de aderência de cada característica, como estava o cargo na hora. */
-export async function responderQuestionario(p: Planilhas, sessao: unknown, candidaturaId: string, respostas: readonly { perguntaId: string; valor: number }[], agora = new Date()): Promise<void> {
+export async function responderQuestionario(p: Dados, sessao: unknown, candidaturaId: string, respostas: readonly { perguntaId: string; valor: number }[], agora = new Date()): Promise<void> {
   const { candidatoId } = exigirCandidato(sessao as never);
   const { c, vaga } = await minhaCandidatura(p, candidatoId, candidaturaId);
   if (c.situacao !== 'em_andamento') throw new ErroTalentos('Esta candidatura está encerrada.');

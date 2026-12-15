@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { instrumentoFicticio } from '@/capacidades/motor-avaliacao/testes/instrumento-ficticio';
 import { Autorizador, ErroPermissao } from '@/nucleo/acesso/autorizador';
 import { armazenamentoAvaliacaoNoBanco } from './apoio-banco';
-import { ErroConflito, lerTabela, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { ErroConflito, lerTabela, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { popularDadosFicticios } from '@/nucleo/estrutura/dados-ficticios';
 import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
 import { Atribuicoes, PerfilPermissoes, RegistrosAuditoria, Servicos, Usuarios } from '@/nucleo/estrutura/tabelas';
@@ -42,7 +42,7 @@ describe('regras puras', () => {
 });
 
 describe('aplicação por pessoa', () => {
-  let p: Planilhas;
+  let p: Dados;
 
   async function como(email: string) {
     const [usuarios, atribuicoes, perfilPermissoes, servicos] = await lerTabelas(p, [Usuarios, Atribuicoes, PerfilPermissoes, Servicos] as const);
@@ -71,7 +71,7 @@ describe('aplicação por pessoa', () => {
   });
 
   beforeEach(async () => {
-    p = { armazenamento: await armazenamentoAvaliacaoNoBanco(), idDe: (c) => c };
+    p = { armazenamento: await armazenamentoAvaliacaoNoBanco() };
     const permissoes = Object.entries(manifesto.permissoesPorPerfil).flatMap(([perfil, l]) => l.map((permissao) => ({ perfil, permissao })));
     await prepararEstrutura(p, { tabelas: [...TABELAS_AVALIACAO] as never, perfis: manifesto.perfis, permissoes });
     await popularDadosFicticios(p);

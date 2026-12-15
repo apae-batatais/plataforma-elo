@@ -2,7 +2,7 @@
  * Casos de uso do Cadastro Único de Pessoas (camada de aplicação).
  * Toda leitura passa pelo Autorizador; toda gravação é auditada.
  */
-import { lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import type { Autorizador } from '@/nucleo/acesso/autorizador';
 import { Papeis, Pessoas, Servicos, VinculosFamiliares, VinculosServico } from '@/nucleo/estrutura/tabelas';
 
@@ -13,7 +13,7 @@ export interface PessoaNaLista {
   servicos: string[];
 }
 
-export async function listarPessoasVisiveis(p: Planilhas, quem: Autorizador): Promise<PessoaNaLista[]> {
+export async function listarPessoasVisiveis(p: Dados, quem: Autorizador): Promise<PessoaNaLista[]> {
   const [pessoas, papeis, vinculosServico, vinculosFamiliares, servicos] = await lerTabelas(p, [
     Pessoas,
     Papeis,

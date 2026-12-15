@@ -3,8 +3,8 @@
  * (migrações pendentes) e conferir a situação. Só quem administra a rede faz; toda alteração registra auditoria
  * com as colunas, nunca com o endereço de conexão.
  */
-import type { Planilhas } from '@/nucleo/armazenamento/tabela';
-import { atualizar, lerTabela } from '@/nucleo/armazenamento/tabela';
+import type { Dados } from '@/nucleo/dados/tabela';
+import { atualizar, lerTabela } from '@/nucleo/dados/tabela';
 import type { Autorizador } from '@/nucleo/acesso/autorizador';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { ErroBanco } from '@/nucleo/banco/banco';
@@ -12,7 +12,7 @@ import { atualizarBancoDaInstituicao, criarBancoDaInstituicao, situacaoDoBanco, 
 import { ErroRede, exigir } from './rede';
 import { Instituicoes } from './tabelas';
 
-async function achar(p: Planilhas, id: string) {
+async function achar(p: Dados, id: string) {
   const alvo = (await lerTabela(p, Instituicoes)).porId(id);
   if (!alvo || !alvo.ativo) throw new ErroRede('Instituição não encontrada.');
   return alvo;
@@ -23,7 +23,7 @@ const comoErroDaRede = (e: unknown, padrao: string): never => {
   throw new ErroRede(e instanceof ErroBanco ? e.message : padrao);
 };
 
-export async function situacaoDoBancoDaInstituicao(p: Planilhas, quem: Autorizador, fabrica: FabricaDeBancos, id: string): Promise<SituacaoDoBanco> {
+export async function situacaoDoBancoDaInstituicao(p: Dados, quem: Autorizador, fabrica: FabricaDeBancos, id: string): Promise<SituacaoDoBanco> {
   exigir(quem);
   const alvo = await achar(p, id);
   return situacaoDoBanco(fabrica, alvo.codigo, alvo.banco_conexao ?? undefined);
@@ -33,7 +33,7 @@ export async function situacaoDoBancoDaInstituicao(p: Planilhas, quem: Autorizad
  * Cria o banco da instituição. Falha no meio não deixa nada pela metade: o projeto já criado fica no cadastro e
  * criar de novo reaproveita o projeto (nada é duplicado). Com o banco já criado e em dia, não faz nada de novo.
  */
-export async function criarBancoDaInstituicaoNaRede(p: Planilhas, quem: Autorizador, fabrica: FabricaDeBancos, id: string): Promise<{ migracoesAplicadas: number[] }> {
+export async function criarBancoDaInstituicaoNaRede(p: Dados, quem: Autorizador, fabrica: FabricaDeBancos, id: string): Promise<{ migracoesAplicadas: number[] }> {
   exigir(quem);
   let alvo = await achar(p, id);
   const grava = async (campos: { banco_projeto?: string; banco_conexao?: string }) => {
@@ -57,7 +57,7 @@ export async function criarBancoDaInstituicaoNaRede(p: Planilhas, quem: Autoriza
 }
 
 /** "Atualizar banco": aplica as migrações que faltam no banco da instituição. */
-export async function atualizarBancoDaInstituicaoNaRede(p: Planilhas, quem: Autorizador, fabrica: FabricaDeBancos, id: string): Promise<{ migracoesAplicadas: number[] }> {
+export async function atualizarBancoDaInstituicaoNaRede(p: Dados, quem: Autorizador, fabrica: FabricaDeBancos, id: string): Promise<{ migracoesAplicadas: number[] }> {
   exigir(quem);
   const alvo = await achar(p, id);
   if (!alvo.banco_conexao) throw new ErroRede('Esta instituição ainda não tem banco. Use "Criar banco".');

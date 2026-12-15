@@ -1,18 +1,16 @@
 /**
- * "Aplicar atualização": cria as abas que faltam, com o cabeçalho, e grava a
- * configuração inicial nas abas vazias. Pode rodar quantas vezes for preciso:
- * nunca apaga nem altera o que já existe.
- *
- * Feito com poucas chamadas ao Google (cerca de 4 por planilha + 5), para
- * caber no limite de tempo das funções da hospedagem.
+ * "Aplicar atualização": grava a configuração inicial (perfis, permissões, unidades,
+ * áreas) nas tabelas vazias. As tabelas em si vêm das migrações (ADR-042). Pode rodar
+ * quantas vezes for preciso: nunca apaga nem altera o que já existe.
  */
 import type { z } from 'zod';
-import { atualizarVarios, cabecalhoDe, inserirVarios, lerTabelas, type DefinicaoTabela, type Entrada, type Planilhas, type TabelaLida } from '@/nucleo/armazenamento/tabela';
+import { atualizarVarios, inserirVarios, lerTabelas, type DefinicaoTabela, type Entrada, type Dados, type TabelaLida } from '@/nucleo/dados/tabela';
 import { copiarFeriados } from '@/nucleo/feriados/feriados';
 import { AREAS_INICIAIS, PERFIS_INICIAIS, PERMISSOES_INICIAIS, UNIDADES_PADRAO } from './dados-iniciais';
 import { Areas, PerfilPermissoes, Perfis, TABELAS_DO_NUCLEO, Unidades } from './tabelas';
 
 export interface ResultadoPreparacao {
+  /** Sempre vazio: as tabelas vêm das migrações (ADR-042), não de "Aplicar atualização". */
   abasCriadas: string[];
   registrosIniciais: number;
   /** Ajustes de configuração aplicados em planilhas já preparadas antes. */
@@ -28,26 +26,17 @@ export interface EstruturaDosModulos {
   /** Permissões que uma versão anterior deu e que deixaram de valer: "Aplicar atualização" desativa. */
   permissoesRetiradas?: readonly { perfil: string; permissao: string }[];
   /** Feriados que um módulo guardava por conta própria; "Aplicar atualização" copia para o Núcleo (sem repetir data). */
-  feriadosAntigos?: { planilha: string; ler: (p: Planilhas) => Promise<readonly { data: string; nome: string }[]> };
+  feriadosAntigos?: { planilha: string; ler: (p: Dados) => Promise<readonly { data: string; nome: string }[]> };
 }
 
 export async function prepararEstrutura(
-  p: Planilhas,
+  p: Dados,
   modulos: EstruturaDosModulos = {},
   autor = 'sistema',
   /** Unidades da instituição (do cadastro dela); gravadas só se a aba estiver vazia. */
   unidadesIniciais: readonly { codigo: string; nome: string }[] = UNIDADES_PADRAO,
 ): Promise<ResultadoPreparacao> {
-  const tabelasDosModulos = modulos.tabelas ?? [];
-  const porPlanilha = new Map<string, { aba: string; cabecalho: string[] }[]>();
-  for (const def of [...TABELAS_DO_NUCLEO, ...tabelasDosModulos] as DefinicaoTabela<z.ZodObject>[]) {
-    porPlanilha.set(def.planilha, [...(porPlanilha.get(def.planilha) ?? []), { aba: def.aba, cabecalho: cabecalhoDe(def) }]);
-  }
-  const abasCriadas: string[] = [];
-  for (const [chave, abas] of porPlanilha) {
-    const criadas = await p.armazenamento.garantirAbas(p.idDe(chave), abas);
-    abasCriadas.push(...criadas.map((a) => `${chave} › ${a}`));
-  }
+  const porPlanilha = new Set<string>([...TABELAS_DO_NUCLEO, ...(modulos.tabelas ?? [])].map((def) => def.planilha));
 
   const [unidades, areas, perfis, permissoes] = await lerTabelas(p, [Unidades, Areas, Perfis, PerfilPermissoes] as const);
   const semear = async <E extends z.ZodObject>(tabela: TabelaLida<E>, linhas: Entrada<E>[]) =>
@@ -82,7 +71,7 @@ export async function prepararEstrutura(
     if (copiados) ajustes.push(`${copiados} feriados copiados para o Núcleo`);
   }
 
-  return { abasCriadas, registrosIniciais, ajustes };
+  return { abasCriadas: [], registrosIniciais, ajustes };
 }
 
 export interface ConferenciaEstrutura {
@@ -100,7 +89,7 @@ export interface ConferenciaEstrutura {
  * atualização que traz permissões novas, elas só valem após "Aplicar atualização":
  * até lá, itens de menu somem para os perfis afetados.
  */
-export async function conferirEstrutura(p: Planilhas, modulos: EstruturaDosModulos = {}): Promise<ConferenciaEstrutura> {
+export async function conferirEstrutura(p: Dados, modulos: EstruturaDosModulos = {}): Promise<ConferenciaEstrutura> {
   const [perfis, permissoes] = await lerTabelas(p, [Perfis, PerfilPermissoes] as const);
   const temPerfil = new Set(perfis.todos().map((x) => x.codigo));
   const temPermissao = new Set(permissoes.todos().map((x) => `${x.perfil}|${x.permissao}`));

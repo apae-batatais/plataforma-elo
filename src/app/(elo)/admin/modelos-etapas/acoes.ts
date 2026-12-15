@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { ErroConflito } from '@/nucleo/armazenamento/tabela';
+import { ErroConflito } from '@/nucleo/dados/tabela';
 import { copiarModelo, criarModelo, editarModelo, mudarSituacaoModelo } from '@/modulos/talentos/aplicacao/modelos';
 import { ErroTalentos } from '@/modulos/talentos/dominio/regras';
 import { obterAplicacao } from '@/plataforma/aplicacao';

@@ -1,7 +1,7 @@
 /** Portas de decisão: abrir, dar parecer, decidir (Diretoria e alçada), pendências e a ficha do projeto. */
 import type { Autorizador } from '@/nucleo/acesso/autorizador';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { atualizar, ErroConflito, inserir, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, ErroConflito, inserir, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { NOME_ITEM } from '../dominio/fases';
 import { Decisoes, HistoricoProjetos, Pareceres, PedidosMudanca, Portas, Projetos, type RegDecisao, type RegHistorico, type RegParecer, type RegPorta, type RegProjeto } from '../dados/tabelas';
 import {
@@ -37,7 +37,7 @@ const exigidosDe = (porta: Pick<RegPorta, 'pareceres_exigidos'>): TipoParecer[] 
   (porta.pareceres_exigidos ?? '').split(',').filter((t): t is TipoParecer => (TIPOS_PARECER as readonly string[]).includes(t));
 
 /** Regras 6 e 8: o responsável abre a porta 1; o valor e a exigência de alçada ficam gravados. */
-export async function abrirPorta(p: Planilhas, quem: Autorizador, projetoId: string, versao: number, opcoes: Opcoes = {}): Promise<{ portaId: string }> {
+export async function abrirPorta(p: Dados, quem: Autorizador, projetoId: string, versao: number, opcoes: Opcoes = {}): Promise<{ portaId: string }> {
   const agora = opcoes.agora ?? new Date();
   const [projetos, config] = await Promise.all([lerTabelas(p, [Projetos] as const).then(([t]) => t), lerConfig(p)]);
   const r = projetos.porId(projetoId);
@@ -87,7 +87,7 @@ export async function abrirPorta(p: Planilhas, quem: Autorizador, projetoId: str
   return { portaId: porta.id };
 }
 
-async function lerPortaAberta(p: Planilhas, portaId: string) {
+async function lerPortaAberta(p: Dados, portaId: string) {
   const [portas, projetos, pareceres] = await lerTabelas(p, [Portas, Projetos, Pareceres] as const);
   const porta = portas.porId(portaId);
   if (!porta || !porta.ativo) throw new ErroProjetos('Porta não encontrada.');
@@ -97,7 +97,7 @@ async function lerPortaAberta(p: Planilhas, portaId: string) {
 }
 
 /** Regra 9: parecer só por quem foi designado para o tipo, uma vez por porta; ressalvas e insatisfatório exigem texto. */
-export async function darParecer(p: Planilhas, quem: Autorizador, portaId: string, tipo: TipoParecer, resultado: ResultadoParecer, texto: string | null, opcoes: Opcoes = {}): Promise<void> {
+export async function darParecer(p: Dados, quem: Autorizador, portaId: string, tipo: TipoParecer, resultado: ResultadoParecer, texto: string | null, opcoes: Opcoes = {}): Promise<void> {
   const agora = opcoes.agora ?? new Date();
   if (!quem.temPermissaoAlgumEscopo('projetos.parecer')) throw new ErroPermissao();
   const config = await lerConfig(p);
@@ -120,7 +120,7 @@ export async function darParecer(p: Planilhas, quem: Autorizador, portaId: strin
  * Regras 10 a 12. Porta aberta: decide a Diretoria (todos os pareceres dados). Porta aguardando alçada:
  * decide quem a configuração designou para a alçada.
  */
-export async function decidirPorta(p: Planilhas, quem: Autorizador, portaId: string, versaoPorta: number, decisao: Decisao, justificativa: string, opcoes: Opcoes & { parcerias?: CatalogoTermos | null; orcamento?: CatalogoReceitas | null; resultado?: LeitorResultado | null } = {}): Promise<{ rascunho: ResultadoRascunho; receita: ResultadoReceita }> {
+export async function decidirPorta(p: Dados, quem: Autorizador, portaId: string, versaoPorta: number, decisao: Decisao, justificativa: string, opcoes: Opcoes & { parcerias?: CatalogoTermos | null; orcamento?: CatalogoReceitas | null; resultado?: LeitorResultado | null } = {}): Promise<{ rascunho: ResultadoRascunho; receita: ResultadoReceita }> {
   const agora = opcoes.agora ?? new Date();
   const config = await lerConfig(p);
   const { porta, projeto, pareceres } = await lerPortaAberta(p, portaId);
@@ -186,7 +186,7 @@ export interface PendenciaProjetos {
 }
 
 /** O que espera a pessoa: pareceres que ela pode dar e decisões que ela pode tomar. */
-export async function pendenciasDe(p: Planilhas, quem: Autorizador): Promise<PendenciaProjetos[]> {
+export async function pendenciasDe(p: Dados, quem: Autorizador): Promise<PendenciaProjetos[]> {
   if (!quem.temPermissaoAlgumEscopo('projetos.acessar')) return [];
   const config = await lerConfig(p);
   const [portas, projetos, pareceres] = await lerTabelas(p, [Portas, Projetos, Pareceres] as const);
@@ -257,7 +257,7 @@ export interface FichaProjeto {
 }
 
 /** Regra "quem vê o quê": devolve null se a pessoa não vê o projeto. */
-export async function lerFicha(p: Planilhas, quem: Autorizador, id: string): Promise<FichaProjeto | null> {
+export async function lerFicha(p: Dados, quem: Autorizador, id: string): Promise<FichaProjeto | null> {
   if (!quem.temPermissaoAlgumEscopo('projetos.acessar')) throw new ErroPermissao();
   const config = await lerConfig(p);
   const [[projetos, portas, pareceres, decisoes, historico], equipes] = await Promise.all([lerTabelas(p, [Projetos, Portas, Pareceres, Decisoes, HistoricoProjetos] as const), equipesAtivas(p)]);

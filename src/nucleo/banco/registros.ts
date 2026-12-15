@@ -7,7 +7,7 @@
  * mesmo assim são conferidos e entre aspas. Os valores vão sempre por parâmetro.
  */
 import type { Consultas, Valor } from './banco';
-import { ErroConflito, ErroNaoEncontrado } from '@/nucleo/armazenamento/tabela';
+import { ErroConflito, ErroNaoEncontrado } from '@/nucleo/dados/tabela';
 
 const IDENTIFICADOR = /^[a-z][a-z0-9_]*$/;
 

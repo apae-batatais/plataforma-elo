@@ -4,7 +4,7 @@ import type { Migracao } from '@/nucleo/banco/migracoes';
 
 /**
  * Banco para testes: Postgres em PGlite com as migrações do Núcleo (e as extras do teste), conectado como
- * o papel da aplicação (sem DELETE). Substitui `planilhasDeTeste` à medida que cada módulo troca de armazenamento.
+ * o papel da aplicação (sem DELETE). Substitui `dadosDeTeste` à medida que cada módulo troca de armazenamento.
  */
 export async function bancoDeTeste(opcoes: { migracoesExtras?: readonly Omit<Migracao, 'numero'>[] } = {}): Promise<Banco> {
   const { migracoesDoNucleo } = await import('@/nucleo/banco/migracoes');

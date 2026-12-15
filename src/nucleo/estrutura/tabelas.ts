@@ -5,7 +5,7 @@
  * planilha); referências a pessoas usam o id.
  */
 import { z } from 'zod';
-import { booleano, dataOpcional, definirTabela, numeroOpcional, texto, textoOpcional, type Registro } from '@/nucleo/armazenamento/tabela';
+import { booleano, dataOpcional, definirTabela, numeroOpcional, texto, textoOpcional, type Registro } from '@/nucleo/dados/tabela';
 
 export const EIXOS = ['assistencia_social', 'educacao', 'saude'] as const;
 export const PAPEIS = ['atendido', 'familiar', 'colaborador', 'voluntario', 'doador', 'parceiro'] as const;

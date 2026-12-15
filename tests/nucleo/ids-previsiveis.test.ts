@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { idsPrevisiveis } from '@/nucleo/armazenamento/ids-previsiveis';
-import { ArmazenamentoMemoria } from '@/nucleo/armazenamento/memoria';
-import { lerTabela, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { armazenamentoDeTeste } from '../apoio/dados-teste';
+import { lerTabela, type Dados } from '@/nucleo/dados/tabela';
 import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
 import { popularDadosFicticios } from '@/nucleo/estrutura/dados-ficticios';
 import { Servicos, Usuarios } from '@/nucleo/estrutura/tabelas';
@@ -31,9 +31,8 @@ describe('idsPrevisiveis', () => {
 });
 
 describe('demonstração com identificadores fixos', () => {
-  async function montar(): Promise<Planilhas> {
-    const chaves = ['nucleo', 'auditoria', ...new Set(TABELAS_DOS_MODULOS.map((t) => t.planilha))];
-    const p: Planilhas = { armazenamento: new ArmazenamentoMemoria(chaves), idDe: (c) => c, novoId: idsPrevisiveis('exemplo') };
+  async function montar(): Promise<Dados> {
+    const p: Dados = { armazenamento: await armazenamentoDeTeste(), novoId: idsPrevisiveis('exemplo') };
     await prepararEstrutura(p, ESTRUTURA_DOS_MODULOS, 'sistema');
     await popularDadosFicticios(p);
     await popularDemonstracaoDosModulos(p);
@@ -44,7 +43,7 @@ describe('demonstração com identificadores fixos', () => {
     const [a, b] = [await montar(), await montar()];
     for (const def of [Usuarios, Servicos, ...TABELAS_DOS_MODULOS]) {
       if (def.modo === 'somente_inclusao') continue;
-      const ids = async (p: Planilhas) => (await lerTabela(p, def)).todos().map((r) => (r as { id: string }).id);
+      const ids = async (p: Dados) => (await lerTabela(p, def)).todos().map((r) => (r as { id: string }).id);
       expect(await ids(b), def.aba).toEqual(await ids(a));
     }
   }, 60_000);

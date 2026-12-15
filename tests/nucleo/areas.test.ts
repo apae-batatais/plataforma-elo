@@ -5,11 +5,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Autorizador, ErroPermissao } from '@/nucleo/acesso/autorizador';
 import { cadastrarArea, cadastrarServico, editarArea, excluirArea, excluirServico, reativarArea } from '@/nucleo/acesso/gestao';
-import { lerTabela, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { lerTabela, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { Areas, Atribuicoes, PerfilPermissoes, RegistrosAuditoria, Servicos, Usuarios } from '@/nucleo/estrutura/tabelas';
-import { planilhasDeTeste } from '../apoio/planilhas-teste';
+import { dadosDeTeste } from '../apoio/dados-teste';
 
-let p: Planilhas;
+let p: Dados;
 const leitura = () => lerTabelas(p, [Usuarios, Atribuicoes, PerfilPermissoes, Servicos] as const);
 const admin = async () => {
   const [usuarios, atribuicoes, perfilPermissoes, servicos] = await leitura();
@@ -18,7 +18,7 @@ const admin = async () => {
 const area = async (codigo: string) => (await lerTabela(p, Areas)).todos().find((a) => a.codigo === codigo)!;
 
 beforeEach(async () => {
-  p = await planilhasDeTeste();
+  p = await dadosDeTeste();
 });
 
 describe('áreas', () => {

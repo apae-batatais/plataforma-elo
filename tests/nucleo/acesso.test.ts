@@ -4,14 +4,14 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { Autorizador } from '@/nucleo/acesso/autorizador';
-import { inserir, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { inserir, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import {
   Atribuicoes, PerfilPermissoes, Pessoas, Servicos, Usuarios, VinculosFamiliares, VinculosServico,
 } from '@/nucleo/estrutura/tabelas';
 import { listarPessoasVisiveis } from '@/nucleo/pessoas/servico';
-import { planilhasDeTeste } from '../apoio/planilhas-teste';
+import { dadosDeTeste } from '../apoio/dados-teste';
 
-let p: Planilhas;
+let p: Dados;
 const sistema = { email: 'sistema' };
 const ids: Record<string, string> = {};
 
@@ -33,7 +33,7 @@ async function nomesVisiveis(email: string) {
 }
 
 beforeAll(async () => {
-  p = await planilhasDeTeste();
+  p = await dadosDeTeste();
   await inserir(p, Servicos, { codigo: 'ur', nome: 'Unidade Referenciada', unidade: 'sede', area: 'assistencia_social' }, sistema);
   await inserir(p, Servicos, { codigo: 'cer_reab', nome: 'Reabilitação', unidade: 'cer', area: 'saude' }, sistema);
   ids.ana = (await inserir(p, Pessoas, { nome: 'Ana Atendida UR' }, sistema)).id;
