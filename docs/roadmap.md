@@ -417,3 +417,12 @@ Especificada em 10/12/2026. Ficou para depois:
 - [ ] Corrigir início ou fim de um papel já gravado, pela tela.
 - [ ] Motivo ao encerrar papel (exige coluna nova em `Papeis`).
 - [ ] Etiquetas de todos os papéis ao lado do nome na lista de Pessoas (sugestão).
+
+## Núcleo: perfis de acesso editáveis (issue #375, especificação em `docs/especificacao-perfis-de-acesso.md`, ADR-049)
+
+Especificada em 15/12/2026. Ficou para depois:
+
+- [ ] Editar pela tela as permissões dos módulos (Orçamento, Avaliação, Talentos etc.).
+- [ ] Tela de cadastro de Unidades (as permissões de escrever e excluir já existem).
+- [ ] Desativar pessoa (hoje "excluir" em Pessoas só encerra papel).
+- [ ] Duplicar perfil e mostrar o que cada pessoa pode fazer na linha de Acessos (sugestões).
