@@ -5,15 +5,15 @@ import ExcelJS from 'exceljs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Autorizador, ErroPermissao } from '@/nucleo/acesso/autorizador';
 import { ErroValidacao } from '@/nucleo/acesso/gestao';
-import { inserir, lerTabela, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { inserir, lerTabela, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { lerXlsx } from '@/nucleo/importacao/leitura-xlsx';
 import { mapeamentoSugerido, sugerirColunas } from '@/nucleo/importacao/planilha';
 import { Atribuicoes, Papeis, PerfilPermissoes, Pessoas, RegistrosAuditoria, Servicos, Usuarios, VinculosServico } from '@/nucleo/estrutura/tabelas';
 import { cadastrarPessoa } from '@/nucleo/pessoas/gravacao';
 import { analisarPessoas, CAMPOS_PESSOA, descreverArquivoDePessoas, importarPessoas, MAXIMO_PESSOAS } from '@/nucleo/pessoas/importacao';
-import { planilhasDeTeste } from '../apoio/planilhas-teste';
+import { dadosDeTeste } from '../apoio/dados-teste';
 
-let p: Planilhas;
+let p: Dados;
 const sistema = { email: 'sistema' };
 const AGORA = new Date('2026-11-20T12:00:00Z');
 const CPF_A = '529.982.247-25';
@@ -48,7 +48,7 @@ async function analisar(linhas: Celula[][], email = 'diretora@teste.org') {
 const total = async () => (await lerTabela(p, Pessoas)).todos().length;
 
 beforeEach(async () => {
-  p = await planilhasDeTeste();
+  p = await dadosDeTeste();
   await inserir(p, Servicos, { codigo: 'ur', nome: 'Unidade Referenciada', unidade: 'sede', area: 'assistencia_social' }, sistema);
   await usuario('diretora@teste.org', 'diretoria');
   await usuario('coord.ur@teste.org', 'coordenacao_servico', 'servico', 'ur');

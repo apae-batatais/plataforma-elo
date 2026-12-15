@@ -9,7 +9,7 @@
 import { z } from 'zod';
 import { ErroValidacao } from '@/nucleo/acesso/gestao';
 import { ErroPermissao, type Autorizador } from '@/nucleo/acesso/autorizador';
-import { lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { Pessoas } from '@/nucleo/estrutura/tabelas';
 import {
   linhasDeDados,
@@ -193,7 +193,7 @@ export const mascararCpf = (cpf: string | null | undefined) => {
 const ERRO_MUITAS = `O arquivo tem mais de ${MAXIMO_PESSOAS} pessoas. Divida em partes e importe uma de cada vez.`;
 
 export async function analisarPessoas(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   abas: AbaImportada[],
   mapeamento: MapeamentoPessoas,
@@ -286,7 +286,7 @@ export interface ResultadoDaImportacao {
   deFora: { linha: number; motivo: string }[];
 }
 
-export async function importarPessoas(p: Planilhas, quem: Autorizador, bruta: unknown, agora = new Date()): Promise<ResultadoDaImportacao> {
+export async function importarPessoas(p: Dados, quem: Autorizador, bruta: unknown, agora = new Date()): Promise<ResultadoDaImportacao> {
   exigirPoderImportar(quem);
   const lida = esquemaProposta.safeParse(bruta);
   if (!lida.success) {
