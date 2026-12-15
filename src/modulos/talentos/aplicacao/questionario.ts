@@ -3,7 +3,7 @@
  * Só entra pergunta ativa, de característica ativa e ligada ao cargo (regra 14): questionário novo nunca
  * traz o que foi desativado. O nível esperado do cargo NUNCA sai daqui para o candidato.
  */
-import { lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { Cargos, Caracteristicas, CaracteristicasCargo, PerguntasFit } from '../dados/tabelas';
 import { calcularAderencia, type AderenciaDaCaracteristica, type NivelEsperado, type RespostaDeFit } from '../dominio/aderencia';
 
@@ -15,7 +15,7 @@ export interface PerguntaDoQuestionario {
 }
 
 /** Só o que o candidato pode ver: o texto da pergunta e a escala, na ordem de cadastro. */
-export async function questionarioDoCargo(p: Planilhas, cargoId: string): Promise<PerguntaDoQuestionario[]> {
+export async function questionarioDoCargo(p: Dados, cargoId: string): Promise<PerguntaDoQuestionario[]> {
   const [cargos, caracteristicas, ligacoes, perguntas] = await lerTabelas(p, [Cargos, Caracteristicas, CaracteristicasCargo, PerguntasFit] as const);
   if (!cargos.porId(cargoId)?.ativo) return [];
   const doCargo = new Set(
@@ -32,7 +32,7 @@ export async function questionarioDoCargo(p: Planilhas, cargoId: string): Promis
 }
 
 /** Níveis esperados hoje no cargo (só características ativas). Uso interno da camada de gestão. */
-export async function niveisEsperadosDoCargo(p: Planilhas, cargoId: string): Promise<NivelEsperado[]> {
+export async function niveisEsperadosDoCargo(p: Dados, cargoId: string): Promise<NivelEsperado[]> {
   const [caracteristicas, ligacoes] = await lerTabelas(p, [Caracteristicas, CaracteristicasCargo] as const);
   return ligacoes
     .ativos()
@@ -41,7 +41,7 @@ export async function niveisEsperadosDoCargo(p: Planilhas, cargoId: string): Pro
 }
 
 /** Aderência do candidato ao cargo, por característica (só a faixa). As respostas vêm em memória; a T3 as guarda. */
-export async function aderenciaAoCargo(p: Planilhas, cargoId: string, respostas: readonly { perguntaId: string; valor: number }[]): Promise<AderenciaDaCaracteristica[]> {
+export async function aderenciaAoCargo(p: Dados, cargoId: string, respostas: readonly { perguntaId: string; valor: number }[]): Promise<AderenciaDaCaracteristica[]> {
   const [perguntas] = await lerTabelas(p, [PerguntasFit] as const);
   const porPergunta = new Map(perguntas.todos().map((q) => [q.id, q.caracteristica_id]));
   const respostasPorCaracteristica: RespostaDeFit[] = respostas.flatMap((r) => {

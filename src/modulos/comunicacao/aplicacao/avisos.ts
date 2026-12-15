@@ -10,7 +10,7 @@
  *   gravado é resumido e a auditoria guarda só colunas. Nada é apagado (aviso sem efeito fica "cancelado").
  */
 import { Autorizador } from '@/nucleo/acesso/autorizador';
-import { atualizar, ErroConflito, inserir, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, ErroConflito, inserir, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { Atribuicoes, PerfilPermissoes, Servicos, Usuarios } from '@/nucleo/estrutura/tabelas';
 import { emailValido, ErroEmail, type EnviadorDeEmail } from '@/nucleo/email/email';
@@ -32,16 +32,16 @@ const minutos = (agora: Date, n: number) => new Date(agora.getTime() + n * 60_00
 const ehAviso = (e: RegEnvio) => e.tipo === 'aviso' || e.tipo === 'lembrete';
 const modeloDe = (e: RegEnvio): ModeloAviso | null => (MODELOS_AVISO as readonly string[]).includes(e.modelo ?? '') ? (e.modelo as ModeloAviso) : null;
 
-async function auditar(p: Planilhas, usuario: string, acao: 'inclusao' | 'alteracao', id: string, colunas: string[], agora: Date) {
+async function auditar(p: Dados, usuario: string, acao: 'inclusao' | 'alteracao', id: string, colunas: string[], agora: Date) {
   await registrarAuditoria(p, { usuario, acao, entidade: 'EnviosComunicacao', registroId: id, detalhes: { colunas } }, agora);
 }
 
-async function historico(p: Planilhas, pedido: RegPedido, acao: string, comentario: string, agora: Date) {
+async function historico(p: Dados, pedido: RegPedido, acao: string, comentario: string, agora: Date) {
   await inserir(p, HistoricoComunicacao, { pedido_id: pedido.id, em: agora.toISOString(), usuario: SISTEMA, acao, de: pedido.situacao, para: pedido.situacao, comentario }, { email: SISTEMA, agora: () => agora });
 }
 
 async function novoAviso(
-  p: Planilhas,
+  p: Dados,
   usuario: string,
   d: { pedidoId: string; modelo: ModeloAviso; assunto: string; origem?: string | null; tipo?: 'aviso' | 'lembrete'; previstoPara?: string },
   agora: Date,
@@ -74,7 +74,7 @@ async function novoAviso(
  * se falhar, a mudança de situação já gravada continua valendo (o aviso dentro do Elo é o principal).
  */
 export async function criarAvisoDoPedido(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   pedido: Pick<RegPedido, 'id' | 'numero'>,
   modelo: ModeloAviso | null,
@@ -103,13 +103,13 @@ export interface MeiosDeAviso {
 const motivoResumido = (erro: unknown) =>
   erro instanceof ErroEmail || erro instanceof ErroComunicacao ? erro.message.slice(0, 300) : 'Erro inesperado ao enviar. A rotina tenta de novo; se repetir, avise a Operadora do Elo.';
 
-async function cancelar(p: Planilhas, e: RegEnvio, motivo: string, agora: Date) {
+async function cancelar(p: Dados, e: RegEnvio, motivo: string, agora: Date) {
   const { colunasAlteradas } = await atualizar(p, EnviosComunicacao, e.id, e.versao, { situacao: 'cancelado', erro: motivo }, { email: SISTEMA, agora: () => agora });
   await auditar(p, SISTEMA, 'alteracao', e.id, colunasAlteradas, agora);
 }
 
 /** Cria o aviso de falha (um por envio que falhou, e de novo só se falhar outra vez) e os resumos do dia. */
-async function criarAvisosDaRodada(p: Planilhas, agora: Date): Promise<number> {
+async function criarAvisosDaRodada(p: Dados, agora: Date): Promise<number> {
   const [envios, pedidos, historicos] = await lerTabelas(p, [EnviosComunicacao, PedidosComunicacao, HistoricoComunicacao] as const);
   const todos = envios.ativos();
   let criados = 0;
@@ -151,7 +151,7 @@ function contarDoDia(pedidos: RegPedido[], dia: string): number {
 }
 
 /** E-mails de quem tem a permissão (ou de quem pediu), só de contas ativas, sem repetir. */
-async function destinatariosDoAviso(p: Planilhas, modelo: ModeloAviso, pedido: RegPedido | undefined): Promise<string[]> {
+async function destinatariosDoAviso(p: Dados, modelo: ModeloAviso, pedido: RegPedido | undefined): Promise<string[]> {
   const [usuarios, atribuicoes, perfilPermissoes, servicos] = await lerTabelas(p, [Usuarios, Atribuicoes, PerfilPermissoes, Servicos] as const);
   const dados = { usuarios: usuarios.ativos(), atribuicoes: atribuicoes.ativos(), perfilPermissoes: perfilPermissoes.ativos(), servicos: servicos.todos() };
   const destino = DESTINO_DO_AVISO[modelo];
@@ -164,7 +164,7 @@ async function destinatariosDoAviso(p: Planilhas, modelo: ModeloAviso, pedido: R
 }
 
 /** Cria o que a rodada pede e envia o que está pendente. Devolve só contagens. */
-export async function rodarAvisos(p: Planilhas, meios: MeiosDeAviso, agora: Date = new Date()): Promise<Record<string, number>> {
+export async function rodarAvisos(p: Dados, meios: MeiosDeAviso, agora: Date = new Date()): Promise<Record<string, number>> {
   const r = { criados: 0, enviados: 0, falhas: 0, esgotados: 0, cancelados: 0, adiados: 0 };
   const ligado = (await lerAvisosPorEmail(p)).ligado;
   if (!ligado || !meios.email) {
@@ -252,7 +252,7 @@ export async function rodarAvisos(p: Planilhas, meios: MeiosDeAviso, agora: Date
 }
 
 /** Quantos avisos esgotaram as tentativas nos últimos dias (somam ao "e-mails não saíram" da tela inicial). */
-export async function contarAvisosFalhos(p: Planilhas, quem: Autorizador, agora: Date = new Date()): Promise<number> {
+export async function contarAvisosFalhos(p: Dados, quem: Autorizador, agora: Date = new Date()): Promise<number> {
   if (!quem.temPermissao('comunicacao.revisar')) return 0;
   const [envios] = await lerTabelas(p, [EnviosComunicacao] as const);
   const desde = agora.getTime() - DIAS_DE_AVISO_FALHO * 86_400_000;

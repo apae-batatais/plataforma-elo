@@ -1,7 +1,7 @@
 /** Entrega L2 (regras L7 a L11 e L14): rascunho do termo ao aprovar a porta 2 de projeto financiado. */
 import { describe, expect, it } from 'vitest';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { lerTabela } from '@/nucleo/armazenamento/tabela';
+import { lerTabela } from '@/nucleo/dados/tabela';
 import { avancarFase, lerFase, salvarDocumento } from '../aplicacao/fases';
 import { cancelarProjeto } from '../aplicacao/ideias';
 import { abrirPorta, darParecer, decidirPorta } from '../aplicacao/portas';

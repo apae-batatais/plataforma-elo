@@ -8,9 +8,9 @@ import { PERM as PERM_AVALIACAO, listarAvaliacoes, painelDaAvaliacao } from '@/m
 import { pendenciasDaPessoa as pendenciasConhecimento } from '@/modulos/conhecimento/aplicacao/publicacoes';
 import { painelDePrazos } from '@/modulos/requisicoes/aplicacao/requisicoes';
 import type { Autorizador } from '@/nucleo/acesso/autorizador';
-import type { Planilhas } from '@/nucleo/armazenamento/tabela';
+import type { Dados } from '@/nucleo/dados/tabela';
 
-export async function appsComPendenciaVencida(p: Planilhas, quem: Autorizador, opcoes: { agora?: Date } = {}): Promise<Set<string>> {
+export async function appsComPendenciaVencida(p: Dados, quem: Autorizador, opcoes: { agora?: Date } = {}): Promise<Set<string>> {
   const vencidas = new Set<string>();
   // Planilha do app ainda não preparada ou sem acesso: o app simplesmente fica sem anel.
   try {

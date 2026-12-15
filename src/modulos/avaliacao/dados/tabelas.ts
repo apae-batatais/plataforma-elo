@@ -9,7 +9,7 @@
  *   Avaliação retirada fica com ativo = FALSE e o motivo (nada é apagado).
  */
 import { z } from 'zod';
-import { definirTabela, texto, textoOpcional } from '@/nucleo/armazenamento/tabela';
+import { definirTabela, texto, textoOpcional } from '@/nucleo/dados/tabela';
 import { EVOLUCOES, GRAUS_DEFICIENCIA, GRAUS_DEPENDENCIA, SEXOS, SIM_NAO, TIPOS_AVALIACAO, TRANSPORTES } from '../dominio/avaliacao';
 
 export const PLANILHA_AVALIACAO = 'avaliacao_assistencia';

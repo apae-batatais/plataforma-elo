@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { Autorizador, ErroPermissao } from '@/nucleo/acesso/autorizador';
 import { ArmazenamentoNucleoBanco } from '@/nucleo/banco/armazenamento-banco';
 import { novoBancoMigrado } from '../../../../tests/apoio/banco-migrado';
-import { inserir, lerTabela, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { inserir, lerTabela, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { popularDadosFicticios } from '@/nucleo/estrutura/dados-ficticios';
 import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
 import { Atribuicoes, TABELAS_DO_NUCLEO, PerfilPermissoes, RegistrosAuditoria, Servicos, Usuarios, VinculosServico } from '@/nucleo/estrutura/tabelas';
@@ -28,7 +28,7 @@ import { popularParceriasFicticias } from '../dados/ficticios';
 import { manifesto } from '../manifesto';
 import { acumulado, alertaDeOciosas, avisoDeSoma, dividirEmPartesIguais, mesesDeCobertura, previstoPorMes, quadroDoServico, textoDaConta, valorInicialDaFonte } from '../dominio/termos';
 
-let p: Planilhas;
+let p: Dados;
 async function como(email: string) {
   const [usuarios, atribuicoes, perfilPermissoes, servicos] = await lerTabelas(p, [Usuarios, Atribuicoes, PerfilPermissoes, Servicos] as const);
   return new Autorizador(email, { usuarios: usuarios.ativos(), atribuicoes: atribuicoes.ativos(), perfilPermissoes: perfilPermissoes.ativos(), servicos: servicos.todos() });
@@ -49,7 +49,7 @@ const termoBase = (x: Partial<DadosTermo> = {}): DadosTermo => ({
 beforeEach(async () => {
   // Núcleo e Parcerias no banco (PGlite, como em produção); o Orçamento fica em memória.
   const armazenamento = new ArmazenamentoNucleoBanco(await novoBancoMigrado(), [...TABELAS_DO_NUCLEO, ...TABELAS_PARCERIAS]);
-  p = { armazenamento, idDe: (c) => c };
+  p = { armazenamento };
   const permissoes = Object.entries(manifesto.permissoesPorPerfil).flatMap(([perfil, l]) => l.map((permissao) => ({ perfil, permissao })));
   await prepararEstrutura(p, { tabelas: [...TABELAS_PARCERIAS] as never, perfis: manifesto.perfis, permissoes });
   await popularDadosFicticios(p);

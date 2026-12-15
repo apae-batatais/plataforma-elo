@@ -5,15 +5,15 @@
  */
 import { describe, expect, it } from 'vitest';
 import { ErroArmazenamento } from '@/nucleo/armazenamento/armazenamento';
-import { armazenamentoDeTeste } from '../apoio/planilhas-teste';
-import { type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { armazenamentoDeTeste } from '../apoio/dados-teste';
+import { type Dados } from '@/nucleo/dados/tabela';
 import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
 import { carregarUsuario, podeEntrar } from '@/nucleo/sessao/carregar';
 
 const ADMIN = { email: 'diretoria@inst-a-exemplo.org.br', nome: 'Diretoria' };
 
-async function planilhasEmBranco(): Promise<Planilhas> {
-  return { armazenamento: await armazenamentoDeTeste(), idDe: (c) => c };
+async function planilhasEmBranco(): Promise<Dados> {
+  return { armazenamento: await armazenamentoDeTeste() };
 }
 
 describe('primeiro uso com planilhas em branco', () => {
@@ -33,9 +33,9 @@ describe('primeiro uso com planilhas em branco', () => {
   });
 
   it('planilha sem acesso: o login mostra o motivo, mesmo para a administradora inicial', async () => {
-    const semAcesso: Planilhas = {
+    const semAcesso: Dados = {
       armazenamento: { ...await armazenamentoDeTeste(), lerAbas: async () => { throw new ErroArmazenamento('A conta de serviço da plataforma não tem acesso à planilha nucleo.'); } } as never,
-      idDe: (c) => c,
+
     };
     await expect(podeEntrar(semAcesso, ADMIN.email, true)).rejects.toThrow(/não tem acesso/);
     await expect(carregarUsuario(semAcesso, ADMIN, { administradorInicial: true })).rejects.toThrow(/não tem acesso/);

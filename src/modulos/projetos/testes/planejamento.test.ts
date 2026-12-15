@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { lerTabela } from '@/nucleo/armazenamento/tabela';
+import { lerTabela } from '@/nucleo/dados/tabela';
 import { adicionarMembro, avancarFase, iniciarImplementacao, lerFase, salvarDocumento } from '../aplicacao/fases';
 import { projetosParaCompra } from '../aplicacao/ligacao';
 import {
@@ -258,7 +258,7 @@ describe('fim da fase 3 e início da implementação', () => {
     await comBanca(p);
     // atalho: leva um projeto completo à fase 3 pelos mesmos casos de uso do enxuto e troca o porte
     const r = await naFase3(p);
-    const { atualizar } = await import('@/nucleo/armazenamento/tabela');
+    const { atualizar } = await import('@/nucleo/dados/tabela');
     await atualizar(p, Projetos, r.id, await versaoDe(p, r.id), { porte: 'completo' }, { email: DIRETORIA, agora: () => AGORA });
     const coord = r.coord;
     await adicionarAtividade(p, coord, r.id, atividade(), o);

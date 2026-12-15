@@ -1,6 +1,6 @@
 /** Entrega L5, parte 3 (regra L20): campo Projeto no pedido de divulgação e leitura para o Projetos, com dados FICTÍCIOS. */
 import { describe, expect, it } from 'vitest';
-import { atualizar, lerTabela } from '@/nucleo/armazenamento/tabela';
+import { atualizar, lerTabela } from '@/nucleo/dados/tabela';
 import { cancelarPedido, enviarPedido, pedidosDoProjeto, reenviarPedido, type DadosPedido, type ProjetoParaPedido } from '../aplicacao/pedidos';
 import { PedidosComunicacao } from '../dados/tabelas';
 import { auditoriaDe, COMUNICACAO, como, FUNCIONARIO, OUTRO_FUNCIONARIO, planilhasDeComunicacao } from './apoio';

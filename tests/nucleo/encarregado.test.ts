@@ -1,13 +1,13 @@
 /** Encarregado de dados (DPO): quem vê, quem altera, validação, troca com histórico e auditoria. */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Autorizador, ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { lerTabela, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { lerTabela, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { cnpjValido, cpfValido } from '@/nucleo/encarregado/documento';
 import {
   cadastrarEncarregado, corrigirEncarregado, lerEncarregadoAdmin, lerEncarregadoPublico, trocarEncarregado,
 } from '@/nucleo/encarregado/encarregado';
 import { Atribuicoes, Encarregados, PerfilPermissoes, RegistrosAuditoria, Servicos, Usuarios } from '@/nucleo/estrutura/tabelas';
-import { planilhasDeTeste } from '../apoio/planilhas-teste';
+import { dadosDeTeste } from '../apoio/dados-teste';
 
 /** Gera CPF/CNPJ válidos a partir de uma base, para os testes não usarem documentos reais. */
 function dv(base: number[], pesos: number[]) {
@@ -28,7 +28,7 @@ const CPF = gerarCpf([1, 2, 3, 4, 5, 6, 7, 8, 9]);
 const CPF2 = gerarCpf([9, 8, 7, 6, 5, 4, 3, 2, 1]);
 const CNPJ = gerarCnpj([1, 1, 2, 2, 2, 3, 3, 3, 0, 0, 0, 1]);
 
-let p: Planilhas;
+let p: Dados;
 async function como(email: string, perfil: string | null) {
   const [usuarios, atribuicoes, perfilPermissoes, servicos] = await lerTabelas(p, [Usuarios, Atribuicoes, PerfilPermissoes, Servicos] as const);
   const u = usuarios.ativos().map((x) => x);
@@ -40,7 +40,7 @@ async function como(email: string, perfil: string | null) {
 const dados = (extra = {}) => ({ tipo: 'fisica', nome: 'Pessoa Teste', documento: CPF, email: 'Encarregado@Exemplo.local', ...extra });
 
 beforeEach(async () => {
-  p = await planilhasDeTeste();
+  p = await dadosDeTeste();
 });
 
 describe('documentos', () => {

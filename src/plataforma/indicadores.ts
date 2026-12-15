@@ -4,7 +4,7 @@
  * Para um app novo entrar, exporte `indicadoresDaPlataforma` no `index.ts` dele e liste aqui.
  */
 import { ErroPermissao, type Autorizador } from '@/nucleo/acesso/autorizador';
-import type { Planilhas } from '@/nucleo/armazenamento/tabela';
+import type { Dados } from '@/nucleo/dados/tabela';
 import type { IndicadorCalculado, PeriodoDoPainel } from '@/capacidades/indicadores';
 import { indicadoresComunicacaoDaPlataforma } from '@/modulos/comunicacao';
 import { indicadoresOrcamento } from '@/modulos/orcamento';
@@ -17,7 +17,7 @@ export interface FonteDeIndicadores {
   id: string;
   nome: string;
   rota: string;
-  calcular: (p: Planilhas, quem: Autorizador, periodo: PeriodoDoPainel) => Promise<IndicadorCalculado[]>;
+  calcular: (p: Dados, quem: Autorizador, periodo: PeriodoDoPainel) => Promise<IndicadorCalculado[]>;
 }
 
 /** Na ordem do menu dos apps. */
@@ -37,7 +37,7 @@ export interface BlocoDoPainel {
 
 /** Lança `ErroPermissao` se a pessoa não é da Diretoria. Um app que falha ou não é permitido não derruba os outros. */
 export async function painelDeIndicadores(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   periodo: PeriodoDoPainel,
   opcoes: { fontes?: readonly FonteDeIndicadores[]; desligados?: ReadonlySet<string> } = {},

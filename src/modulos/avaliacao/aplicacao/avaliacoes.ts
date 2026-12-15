@@ -9,7 +9,7 @@
  * retirar registram as colunas alteradas (nunca os valores).
  */
 import { ErroPermissao, type Autorizador } from '@/nucleo/acesso/autorizador';
-import { atualizar, inserir, lerTabelas, type Planilhas, type Registro } from '@/nucleo/armazenamento/tabela';
+import { atualizar, inserir, lerTabelas, type Dados, type Registro } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { Areas, Servicos } from '@/nucleo/estrutura/tabelas';
 import type { ItemDaAgenda } from '@/nucleo/modulos/agenda-busca';
@@ -54,7 +54,7 @@ export interface ServicoParaAvaliar {
 }
 
 /** Serviços ativos em que a pessoa pode aplicar avaliações (a lista do campo "Serviço atual"). */
-export async function servicosParaAvaliar(p: Planilhas, quem: Autorizador, opcoes: { agora?: Date } = {}): Promise<ServicoParaAvaliar[]> {
+export async function servicosParaAvaliar(p: Dados, quem: Autorizador, opcoes: { agora?: Date } = {}): Promise<ServicoParaAvaliar[]> {
   if (!quem.temPermissaoAlgumEscopo(PERM.avaliar)) throw new ErroPermissao();
   const hoje = hojeEm(opcoes.agora ?? new Date());
   const [servicos, areas] = await lerTabelas(p, [Servicos, Areas] as const);
@@ -127,7 +127,7 @@ export interface LinhaAvaliacao {
 }
 
 /** Avaliações ativas dos serviços em que a pessoa avalia, da mais recente para a mais antiga. */
-export async function listarAvaliacoes(p: Planilhas, quem: Autorizador, opcoes: { agora?: Date } = {}): Promise<LinhaAvaliacao[]> {
+export async function listarAvaliacoes(p: Dados, quem: Autorizador, opcoes: { agora?: Date } = {}): Promise<LinhaAvaliacao[]> {
   if (!quem.temPermissaoAlgumEscopo(PERM.avaliar)) throw new ErroPermissao();
   const hoje = hojeEm(opcoes.agora ?? new Date());
   const [avaliacoes, ligacoes] = await lerTabelas(p, [Avaliacoes, LigacoesPessoa] as const);
@@ -180,7 +180,7 @@ export interface HistoricoPessoa {
  * em que você avalia, da mais antiga para a mais recente, com o comparativo.
  * Registra uma leitura na auditoria.
  */
-export async function historicoDaPessoa(p: Planilhas, quem: Autorizador, id: string, opcoes: { agora?: Date } = {}): Promise<HistoricoPessoa> {
+export async function historicoDaPessoa(p: Dados, quem: Autorizador, id: string, opcoes: { agora?: Date } = {}): Promise<HistoricoPessoa> {
   const hoje = hojeEm(opcoes.agora ?? new Date());
   const [avaliacoes, ligacoes] = await lerTabelas(p, [Avaliacoes, LigacoesPessoa] as const);
   const ligadas = new Map(ligacoes.ativos().map((l) => [l.avaliacao_id, l.pessoa_id]));
@@ -218,7 +218,7 @@ export interface AvaliacaoDetalhada {
 }
 
 /** Abre uma avaliação para corrigir. Registra a leitura na auditoria. */
-export async function detalharAvaliacao(p: Planilhas, quem: Autorizador, id: string): Promise<AvaliacaoDetalhada> {
+export async function detalharAvaliacao(p: Dados, quem: Autorizador, id: string): Promise<AvaliacaoDetalhada> {
   return abrir(p, quem, id, 'leitura');
 }
 
@@ -226,11 +226,11 @@ export async function detalharAvaliacao(p: Planilhas, quem: Autorizador, id: str
  * Ficha para imprimir ou salvar em PDF: o mesmo acesso de abrir, registrado na
  * auditoria como exportação (o papel sai do Elo).
  */
-export async function fichaDaAvaliacao(p: Planilhas, quem: Autorizador, id: string): Promise<AvaliacaoDetalhada> {
+export async function fichaDaAvaliacao(p: Dados, quem: Autorizador, id: string): Promise<AvaliacaoDetalhada> {
   return abrir(p, quem, id, 'exportacao');
 }
 
-async function abrir(p: Planilhas, quem: Autorizador, id: string, acao: 'leitura' | 'exportacao'): Promise<AvaliacaoDetalhada> {
+async function abrir(p: Dados, quem: Autorizador, id: string, acao: 'leitura' | 'exportacao'): Promise<AvaliacaoDetalhada> {
   const [avaliacoes] = await lerTabelas(p, [Avaliacoes] as const);
   const r = avaliacoes.porId(id);
   if (!r || !r.ativo) throw new ErroAvaliacao('Avaliação não encontrada.');
@@ -292,7 +292,7 @@ const paraRegistro = (d: DadosAvaliacao, servicoNome: string) => ({
  * A pessoa precisa avaliar no serviço escolhido e, na correção, também no serviço anterior.
  */
 export async function salvarAvaliacao(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   bruto: Partial<DadosAvaliacao>,
   opcoes: { id?: string; versao?: number; agora?: Date } = {},
@@ -331,7 +331,7 @@ export async function salvarAvaliacao(
 
 /** Retira uma avaliação lançada por engano (ativo = FALSE, com o motivo). Nada é apagado. */
 export async function retirarAvaliacao(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   id: string,
   versao: number,
@@ -366,7 +366,7 @@ export interface FiltroPainel {
  * Cada pessoa conta uma vez no retrato atual (pela avaliação mais recente do período).
  */
 export async function painelDaAvaliacao(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   filtro: FiltroPainel = {},
   opcoes: { agora?: Date } = {},
@@ -405,7 +405,7 @@ export interface AvaliacaoDoServico {
 
 /** Só agregados, para quem acompanha o painel do serviço (`avaliacao.painel`). Nenhum dado de pessoa. */
 export async function avaliacaoDoServico(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   servico: string,
   opcoes: { agora?: Date } = {},
@@ -424,7 +424,7 @@ export async function avaliacaoDoServico(
 }
 
 /** Agenda única (ADR-024): a reavaliação anual de quem a pessoa já avalia no serviço. Avaliação não entra na busca (dado sensível). */
-export async function itensDaAgenda(p: Planilhas, quem: Autorizador, opcoes: { agora?: Date } = {}): Promise<ItemDaAgenda[]> {
+export async function itensDaAgenda(p: Dados, quem: Autorizador, opcoes: { agora?: Date } = {}): Promise<ItemDaAgenda[]> {
   if (!quem.temPermissaoAlgumEscopo(PERM.avaliar)) return [];
   return (await listarAvaliacoes(p, quem, opcoes))
     .filter((a) => a.reavaliacao)
@@ -456,7 +456,7 @@ export interface IndicadoresDoServico {
  * Sem permissão própria e sem dado pessoal: devolve só `valor`, `base` e `motivo` de cada número
  * (nenhuma inicial, nascimento, prontuário ou id). Não grava auditoria: não há leitura de registro individual.
  */
-export async function indicadoresDoServico(p: Planilhas, servico: string, opcoes: { agora?: Date } = {}): Promise<IndicadoresDoServico> {
+export async function indicadoresDoServico(p: Dados, servico: string, opcoes: { agora?: Date } = {}): Promise<IndicadoresDoServico> {
   const hoje = hojeEm(opcoes.agora ?? new Date());
   const [avaliacoes] = await lerTabelas(p, [Avaliacoes] as const);
   const lista = avaliacoes

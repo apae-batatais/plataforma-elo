@@ -8,7 +8,7 @@
  * Nada é apagado: aplicação aberta desistida fica com ativo = FALSE e o motivo; fechada só é corrigida.
  */
 import { z } from 'zod';
-import { dataOpcional, definirTabela, texto, textoOpcional } from '@/nucleo/armazenamento/tabela';
+import { dataOpcional, definirTabela, texto, textoOpcional } from '@/nucleo/dados/tabela';
 
 export const PLANILHA_EDUCACAO = 'avaliacao_educacao';
 

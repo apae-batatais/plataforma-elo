@@ -5,7 +5,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Autorizador, ErroPermissao } from '@/nucleo/acesso/autorizador';
 import { armazenamentoOrcamentoNoBanco } from './apoio-banco';
-import { inserirRegistros, lerTabela, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { inserirRegistros, lerTabela, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { popularDadosFicticios } from '@/nucleo/estrutura/dados-ficticios';
 import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
 import { Atribuicoes, PerfilPermissoes, RegistrosAuditoria, Servicos, Usuarios } from '@/nucleo/estrutura/tabelas';
@@ -19,7 +19,7 @@ import {
 import type { AbaImportada } from '../dominio/importacao';
 import { manifesto } from '../manifesto';
 
-let p: Planilhas;
+let p: Dados;
 const autor = { email: 'teste' };
 
 async function como(email: string) {
@@ -44,7 +44,7 @@ const aba: AbaImportada = {
 };
 
 beforeEach(async () => {
-  p = { armazenamento: await armazenamentoOrcamentoNoBanco(), idDe: (c) => c };
+  p = { armazenamento: await armazenamentoOrcamentoNoBanco() };
   await prepararEstrutura(p, {
     tabelas: [...TABELAS_ORCAMENTO] as never,
     perfis: manifesto.perfis,

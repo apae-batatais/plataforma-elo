@@ -1,7 +1,7 @@
 /** Entrega L5, parte 2 (regras L15 a L17 e L21): tipo captacao, modelo curto, série e receita "A captar" na porta 2. */
 import { describe, expect, it } from 'vitest';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { lerTabela } from '@/nucleo/armazenamento/tabela';
+import { lerTabela } from '@/nucleo/dados/tabela';
 import { lancarReceitaDoEvento, lerLigacaoEvento } from '../aplicacao/evento';
 import type { CatalogoReceitas, PedidoReceitaDoEvento } from '../aplicacao/catalogo-orcamento';
 import { avancarFase, lerFase, salvarDocumento } from '../aplicacao/fases';

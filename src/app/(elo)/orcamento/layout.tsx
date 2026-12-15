@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 import { manifesto } from '@/modulos/orcamento';
 import { Parametros } from '@/modulos/orcamento/dados/tabelas';
 import { ErroArmazenamento, ErroEstruturaAusente } from '@/nucleo/armazenamento/armazenamento';
-import { lerTabelas } from '@/nucleo/armazenamento/tabela';
+import { lerTabelas } from '@/nucleo/dados/tabela';
 import { menuDoUsuario } from '@/nucleo/modulos/registro';
 import { obterAplicacao } from '@/plataforma/aplicacao';
 import { ConfiguracaoInvalida } from '../configuracao-invalida';

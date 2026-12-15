@@ -21,7 +21,7 @@ import {
   type Respostas,
 } from '@/capacidades/motor-avaliacao';
 import { ErroPermissao, type Autorizador } from '@/nucleo/acesso/autorizador';
-import { atualizar, atualizarVarios, inserir, inserirRegistros, lerTabelas, type Planilhas, type Registro } from '@/nucleo/armazenamento/tabela';
+import { atualizar, atualizarVarios, inserir, inserirRegistros, lerTabelas, type Dados, type Registro } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { Pessoas, Servicos, VinculosFamiliares, VinculosServico } from '@/nucleo/estrutura/tabelas';
 import { Aplicacoes, Instrumentos, Respostas as AbaRespostas, TIPOS_APLICACAO } from '../dados/tabelas';
@@ -73,7 +73,7 @@ export interface LinhaInstrumento {
 }
 
 /** Última versão de cada instrumento ativo. */
-export async function listarInstrumentos(p: Planilhas, quem: Autorizador): Promise<LinhaInstrumento[]> {
+export async function listarInstrumentos(p: Dados, quem: Autorizador): Promise<LinhaInstrumento[]> {
   exigirAvaliador(quem);
   const [instrumentos, aplicacoes] = await lerTabelas(p, [Instrumentos, Aplicacoes] as const);
   const ultimas = new Map<string, Registro<typeof Instrumentos.esquema>>();
@@ -98,7 +98,7 @@ export async function listarInstrumentos(p: Planilhas, quem: Autorizador): Promi
 }
 
 /** Instrumento para aplicar: sempre a última versão ativa. */
-export async function instrumentoParaAplicar(p: Planilhas, quem: Autorizador, codigo: string): Promise<Instrumento> {
+export async function instrumentoParaAplicar(p: Dados, quem: Autorizador, codigo: string): Promise<Instrumento> {
   exigirAvaliador(quem);
   const [instrumentos] = await lerTabelas(p, [Instrumentos] as const);
   const versoes = instrumentos.ativos().filter((r) => r.codigo === codigo);
@@ -111,7 +111,7 @@ export async function instrumentoParaAplicar(p: Planilhas, quem: Autorizador, co
  * `avaliacao.avaliar` em todos os serviços. Depois de usado, o instrumento não muda: só nova versão.
  */
 export async function cadastrarInstrumento(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   proposto: Parameters<typeof definirInstrumento>[0],
   opcoes: { agora?: Date } = {},
@@ -168,7 +168,7 @@ export interface PessoaParaAplicar {
   servicos: { codigo: string; nome: string }[];
 }
 
-async function dadosDePessoas(p: Planilhas) {
+async function dadosDePessoas(p: Dados) {
   const [pessoas, vinculosServico, vinculosFamiliares, servicos] = await lerTabelas(p, [Pessoas, VinculosServico, VinculosFamiliares, Servicos] as const);
   return {
     pessoas: pessoas.ativos(),
@@ -188,7 +188,7 @@ function servicosDaPessoa(d: Awaited<ReturnType<typeof dadosDePessoas>>, quem: A
 }
 
 /** Pessoas que quem avalia já vê no serviço (Autorizador) e que têm vínculo ativo num serviço do seu escopo. */
-export async function pessoasParaAplicar(p: Planilhas, quem: Autorizador, opcoes: { agora?: Date } = {}): Promise<PessoaParaAplicar[]> {
+export async function pessoasParaAplicar(p: Dados, quem: Autorizador, opcoes: { agora?: Date } = {}): Promise<PessoaParaAplicar[]> {
   exigirAvaliador(quem);
   const hoje = hojeEm(opcoes.agora ?? new Date());
   const d = await dadosDePessoas(p);
@@ -228,7 +228,7 @@ export interface ResultadoAplicacao {
   escore: Escore;
 }
 
-async function respostasDaAplicacao(p: Planilhas, id: string) {
+async function respostasDaAplicacao(p: Dados, id: string) {
   const [respostas] = await lerTabelas(p, [AbaRespostas] as const);
   return respostas.ativos().filter((r) => r.aplicacao_id === id);
 }
@@ -238,7 +238,7 @@ async function respostasDaAplicacao(p: Planilhas, id: string) {
  * Aplicação concluída não se edita (regra 6); a correção cria outra (`corrigirAplicacao`).
  */
 export async function salvarAplicacao(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   entrada: EntradaAplicacao,
   fechar: boolean,
@@ -370,7 +370,7 @@ export async function salvarAplicacao(
   return { id, versao: r.registro.versao, fechada: true, escore };
 }
 
-async function instrumentoDaVersao(p: Planilhas, codigo: string, versao: number): Promise<Instrumento> {
+async function instrumentoDaVersao(p: Dados, codigo: string, versao: number): Promise<Instrumento> {
   const [instrumentos] = await lerTabelas(p, [Instrumentos] as const);
   const r = instrumentos.ativos().find((x) => x.codigo === codigo && x.versao_instrumento === versao);
   if (!r) throw new ErroAvaliacao(`Falta o instrumento "${codigo}" na versão ${versao}.`);
@@ -381,7 +381,7 @@ async function instrumentoDaVersao(p: Planilhas, codigo: string, versao: number)
  * Regra 6: a correção de uma aplicação concluída cria outra, ligada à anterior (`corrige`), com as mesmas
  * respostas para a equipe ajustar. A anterior continua no histórico.
  */
-export async function corrigirAplicacao(p: Planilhas, quem: Autorizador, id: string, opcoes: { agora?: Date } = {}): Promise<{ id: string }> {
+export async function corrigirAplicacao(p: Dados, quem: Autorizador, id: string, opcoes: { agora?: Date } = {}): Promise<{ id: string }> {
   const agora = opcoes.agora ?? new Date();
   exigirAvaliador(quem);
   const [aplicacoes, abaRespostas] = await lerTabelas(p, [Aplicacoes, AbaRespostas] as const);
@@ -424,7 +424,7 @@ export async function corrigirAplicacao(p: Planilhas, quem: Autorizador, id: str
 
 /** Regra 12: aplicação aberta desistida fica com `ativo = FALSE` e o motivo. Nada é apagado. */
 export async function desistirDaAplicacao(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   id: string,
   versao: number,
@@ -448,7 +448,7 @@ export async function desistirDaAplicacao(
 }
 
 /** Serviço da aplicação no escopo de quem avalia E pessoa visível pelo Autorizador. */
-async function autorizarAplicacao(p: Planilhas, quem: Autorizador, a: RegAplicacao): Promise<void> {
+async function autorizarAplicacao(p: Dados, quem: Autorizador, a: RegAplicacao): Promise<void> {
   if (!podeAvaliar(quem, a.servico)) throw new ErroPermissao();
   const d = await dadosDePessoas(p);
   if (!quem.podeVerPessoa(a.pessoa_id, d)) throw new ErroPermissao();
@@ -475,7 +475,7 @@ export interface LinhaAplicacao {
 }
 
 /** Aplicações ativas dos serviços em que quem avalia tem permissão, da mais recente para a mais antiga. */
-export async function listarAplicacoes(p: Planilhas, quem: Autorizador): Promise<LinhaAplicacao[]> {
+export async function listarAplicacoes(p: Dados, quem: Autorizador): Promise<LinhaAplicacao[]> {
   exigirAvaliador(quem);
   const [aplicacoes, instrumentos] = await lerTabelas(p, [Aplicacoes, Instrumentos] as const);
   const d = await dadosDePessoas(p);
@@ -525,7 +525,7 @@ export interface AplicacaoDetalhada {
 }
 
 /** Abre uma aplicação (inclui respostas e justificativa). Registra a leitura na auditoria. */
-export async function detalharAplicacao(p: Planilhas, quem: Autorizador, id: string): Promise<AplicacaoDetalhada> {
+export async function detalharAplicacao(p: Dados, quem: Autorizador, id: string): Promise<AplicacaoDetalhada> {
   exigirAvaliador(quem);
   const [aplicacoes] = await lerTabelas(p, [Aplicacoes] as const);
   const a = aplicacoes.porId(id);
@@ -575,7 +575,7 @@ export interface ComparativoDaPessoa {
  * Comparativo das aplicações concluídas da mesma pessoa e instrumento (só da mesma versão; o motor avisa
  * quando as versões diferem). Aplicação já corrigida sai: vale a correção. Registra leitura na auditoria.
  */
-export async function comparativoDaPessoa(p: Planilhas, quem: Autorizador, id: string, opcoes: { agora?: Date } = {}): Promise<ComparativoDaPessoa> {
+export async function comparativoDaPessoa(p: Dados, quem: Autorizador, id: string, opcoes: { agora?: Date } = {}): Promise<ComparativoDaPessoa> {
   const hoje = hojeEm(opcoes.agora ?? new Date());
   exigirAvaliador(quem);
   const [aplicacoes, instrumentos] = await lerTabelas(p, [Aplicacoes, Instrumentos] as const);

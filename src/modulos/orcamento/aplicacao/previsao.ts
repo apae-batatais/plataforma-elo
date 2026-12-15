@@ -11,7 +11,7 @@
  * Nada é apagado: itens cancelados e cadastros excluídos ficam com ativo = FALSE.
  */
 import { ErroPermissao, type Autorizador } from '@/nucleo/acesso/autorizador';
-import { atualizar, inserir, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, inserir, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { Areas, Servicos } from '@/nucleo/estrutura/tabelas';
 import {
@@ -55,12 +55,12 @@ export const colunasDosMeses = (lista: number[]) => Object.fromEntries(lista.map
 // ---------------------------------------------------------------------------
 
 /** Ano padrão: o da folha (Parâmetros), que é o ano em elaboração. */
-async function anoPadrao(p: Planilhas): Promise<number> {
+async function anoPadrao(p: Dados): Promise<number> {
   const [parametros] = await lerTabelas(p, [Parametros] as const);
   return parametrosCom(Object.fromEntries(parametros.ativos().map((x) => [x.chave, x.valor]))).ano;
 }
 
-export async function abrirExercicio(p: Planilhas, quem: Autorizador, ano: number): Promise<void> {
+export async function abrirExercicio(p: Dados, quem: Autorizador, ano: number): Promise<void> {
   exigir(quem, PERM.editar);
   if (!Number.isInteger(ano) || ano < 2020 || ano > 2100) throw new ErroPrevisao('Ano inválido.');
   const [exercicios] = await lerTabelas(p, [Exercicios] as const);
@@ -87,7 +87,7 @@ export interface Cadastros {
 }
 
 /** Itens que contam como "em uso": não cancelados, de exercícios não encerrados. */
-async function usoDosCadastros(p: Planilhas) {
+async function usoDosCadastros(p: Dados) {
   const [despesas, receitas, fontesFolha, exercicios] = await lerTabelas(p, [Despesas, Receitas, FontesFolha, Exercicios] as const);
   const abertos = new Set(exercicios.ativos().filter((e) => e.situacao !== 'encerrado').map((e) => e.ano));
   const grupos: Record<string, number> = {};
@@ -105,7 +105,7 @@ async function usoDosCadastros(p: Planilhas) {
   return { grupos, fontes };
 }
 
-export async function listarCadastros(p: Planilhas, quem: Autorizador): Promise<Cadastros> {
+export async function listarCadastros(p: Dados, quem: Autorizador): Promise<Cadastros> {
   exigirVer(quem);
   const [grupos, fontes] = await lerTabelas(p, [GruposGasto, Fontes] as const);
   const uso = await usoDosCadastros(p);
@@ -143,7 +143,7 @@ function conferirCodigo(lista: { id: string; nome: string; ativo: boolean; codig
   return codigo;
 }
 
-export async function salvarGrupo(p: Planilhas, quem: Autorizador, dados: { id?: string; versao?: number; nome: string; rh: boolean; regra_rateio_id?: string | null; codigo_conta?: string | null }): Promise<void> {
+export async function salvarGrupo(p: Dados, quem: Autorizador, dados: { id?: string; versao?: number; nome: string; rh: boolean; regra_rateio_id?: string | null; codigo_conta?: string | null }): Promise<void> {
   exigir(quem, PERM.editar);
   const nome = limparNome(dados.nome);
   const [grupos, regras] = await lerTabelas(p, [GruposGasto, RegrasRateio] as const);
@@ -162,7 +162,7 @@ export async function salvarGrupo(p: Planilhas, quem: Autorizador, dados: { id?:
 }
 
 export async function salvarFonte(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   dados: { id?: string; versao?: number; nome: string; natureza: 'publica' | 'propria'; uso: 'livre' | 'restrita'; codigo_conta?: string | null },
 ): Promise<void> {
@@ -185,7 +185,7 @@ export async function salvarFonte(
   if (colunasAlteradas.length) await registrarAuditoria(p, { usuario: quem.email, acao: 'alteracao', entidade: 'Fontes', registroId: dados.id, detalhes: { colunas: colunasAlteradas } });
 }
 
-async function encerrarCadastro(p: Planilhas, quem: Autorizador, tipo: 'grupo' | 'fonte', id: string, versao: number, ativo: boolean) {
+async function encerrarCadastro(p: Dados, quem: Autorizador, tipo: 'grupo' | 'fonte', id: string, versao: number, ativo: boolean) {
   exigir(quem, PERM.editar);
   const tabela = (tipo === 'grupo' ? GruposGasto : Fontes) as typeof GruposGasto;
   const [lida] = await lerTabelas(p, [tabela] as const);
@@ -217,10 +217,10 @@ async function encerrarCadastro(p: Planilhas, quem: Autorizador, tipo: 'grupo' |
   });
 }
 
-export const excluirGrupo = (p: Planilhas, q: Autorizador, id: string, v: number) => encerrarCadastro(p, q, 'grupo', id, v, false);
-export const reativarGrupo = (p: Planilhas, q: Autorizador, id: string, v: number) => encerrarCadastro(p, q, 'grupo', id, v, true);
-export const excluirFonte = (p: Planilhas, q: Autorizador, id: string, v: number) => encerrarCadastro(p, q, 'fonte', id, v, false);
-export const reativarFonte = (p: Planilhas, q: Autorizador, id: string, v: number) => encerrarCadastro(p, q, 'fonte', id, v, true);
+export const excluirGrupo = (p: Dados, q: Autorizador, id: string, v: number) => encerrarCadastro(p, q, 'grupo', id, v, false);
+export const reativarGrupo = (p: Dados, q: Autorizador, id: string, v: number) => encerrarCadastro(p, q, 'grupo', id, v, true);
+export const excluirFonte = (p: Dados, q: Autorizador, id: string, v: number) => encerrarCadastro(p, q, 'fonte', id, v, false);
+export const reativarFonte = (p: Dados, q: Autorizador, id: string, v: number) => encerrarCadastro(p, q, 'fonte', id, v, true);
 
 // ---------------------------------------------------------------------------
 // Despesas e receitas
@@ -265,7 +265,7 @@ export function mesesDaDistribuicao(valor: number, d: DadosDistribuicao): number
 
 const TRAVADA_POR_RATEIO = 'Esta despesa foi gerada por um Lançamento de rateio e não muda por aqui. Altere o Lançamento de origem.';
 
-export async function salvarDespesa(p: Planilhas, quem: Autorizador, dados: DadosDespesa, existente?: { id: string; versao: number }): Promise<string> {
+export async function salvarDespesa(p: Dados, quem: Autorizador, dados: DadosDespesa, existente?: { id: string; versao: number }): Promise<string> {
   exigir(quem, PERM.editar);
   const [exercicios, servicos, grupos, fontes, despesas, regras] = await lerTabelas(p, [Exercicios, Servicos, GruposGasto, Fontes, Despesas, RegrasRateio] as const);
   exigirEmElaboracao(exercicios, dados.ano);
@@ -330,7 +330,7 @@ export interface DadosReceita extends DadosDistribuicao {
   observacao?: string | null;
 }
 
-export async function salvarReceita(p: Planilhas, quem: Autorizador, dados: DadosReceita, existente?: { id: string; versao: number }): Promise<string> {
+export async function salvarReceita(p: Dados, quem: Autorizador, dados: DadosReceita, existente?: { id: string; versao: number }): Promise<string> {
   exigir(quem, PERM.editar);
   const [exercicios, fontes, receitas, areas] = await lerTabelas(p, [Exercicios, Fontes, Receitas, Areas] as const);
   exigirEmElaboracao(exercicios, dados.ano);
@@ -368,7 +368,7 @@ export async function salvarReceita(p: Planilhas, quem: Autorizador, dados: Dado
 }
 
 /** Cancelar um item: sai do orçamento (ativo = FALSE), mas fica na planilha. */
-export async function cancelarItem(p: Planilhas, quem: Autorizador, tipo: 'despesa' | 'receita', id: string, versao: number): Promise<void> {
+export async function cancelarItem(p: Dados, quem: Autorizador, tipo: 'despesa' | 'receita', id: string, versao: number): Promise<void> {
   exigir(quem, PERM.editar);
   const tabela = (tipo === 'despesa' ? Despesas : Receitas) as typeof Despesas;
   const [exercicios, lida] = await lerTabelas(p, [Exercicios, tabela] as const);
@@ -392,7 +392,7 @@ export function fontesDaFolhaVigentes<T extends { ano: number; servico: string; 
   return [...m.values()];
 }
 
-export async function definirFonteDaFolha(p: Planilhas, quem: Autorizador, ano: number, servico: string, fonteId: string | null): Promise<void> {
+export async function definirFonteDaFolha(p: Dados, quem: Autorizador, ano: number, servico: string, fonteId: string | null): Promise<void> {
   exigir(quem, PERM.editar);
   const [exercicios, fontes, servicos] = await lerTabelas(p, [Exercicios, Fontes, Servicos] as const);
   exigirEmElaboracao(exercicios, ano);
@@ -548,7 +548,7 @@ function agrupar<T>(lista: T[], chave: (x: T) => string, nome: (x: T) => string,
     .sort((a, b) => b.anual - a.anual);
 }
 
-export async function lerPrevisao(p: Planilhas, quem: Autorizador, anoEscolhido?: number, opcoes: { incluirCedidos?: boolean } = {}): Promise<Previsao> {
+export async function lerPrevisao(p: Dados, quem: Autorizador, anoEscolhido?: number, opcoes: { incluirCedidos?: boolean } = {}): Promise<Previsao> {
   exigirVer(quem);
   const [exercicios, despesasT, receitasT, gruposT, fontesT, fontesFolhaT, servicosT, areasT, ajustesT, regrasT] = await lerTabelas(p, [
     Exercicios, Despesas, Receitas, GruposGasto, Fontes, FontesFolha, Servicos, Areas, Ajustes, RegrasRateio,

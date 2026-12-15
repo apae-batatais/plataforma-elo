@@ -8,7 +8,7 @@ import Link from 'next/link';
 import { antesDaPorta1Aprovada } from '@/modulos/projetos/dominio/projeto';
 import { NIVEIS_MARCO, NIVEL_ACIMA, NOME_NIVEL, pendenciasDoMarco } from '@/modulos/projetos/dominio/fases';
 import { AbasProjeto } from '@/modulos/projetos/telas/abas-projeto';
-import { lerTabela } from '@/nucleo/armazenamento/tabela';
+import { lerTabela } from '@/nucleo/dados/tabela';
 import { Servicos } from '@/nucleo/estrutura/tabelas';
 import { obterAplicacao } from '@/plataforma/aplicacao';
 import { numerosDePessoas } from '@/plataforma/ligacoes';

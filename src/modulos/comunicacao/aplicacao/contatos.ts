@@ -8,7 +8,7 @@
  */
 import type { Autorizador } from '@/nucleo/acesso/autorizador';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { atualizar, inserir, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, inserir, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import {
   ContatoGruposComunicacao,
@@ -48,10 +48,10 @@ function exigir(quem: Autorizador): void {
 
 const autoriaDe = (quem: Autorizador, agora: Date) => ({ email: quem.email, agora: () => agora });
 
-const auditar = (p: Planilhas, quem: Autorizador, acao: 'inclusao' | 'alteracao', entidade: string, registroId: string, colunas: string[], agora: Date) =>
+const auditar = (p: Dados, quem: Autorizador, acao: 'inclusao' | 'alteracao', entidade: string, registroId: string, colunas: string[], agora: Date) =>
   registrarAuditoria(p, { usuario: quem.email, acao, entidade, registroId, detalhes: { colunas } }, agora);
 
-export async function salvarContato(p: Planilhas, quem: Autorizador, d: DadosContato, opcoes: Opcoes = {}): Promise<{ id: string }> {
+export async function salvarContato(p: Dados, quem: Autorizador, d: DadosContato, opcoes: Opcoes = {}): Promise<{ id: string }> {
   exigir(quem);
   const agora = opcoes.agora ?? new Date();
   const [contatos, grupos, ligacoes] = await lerTabelas(p, [ContatosComunicacao, GruposComunicacao, ContatoGruposComunicacao] as const);
@@ -89,7 +89,7 @@ export async function salvarContato(p: Planilhas, quem: Autorizador, d: DadosCon
   return { id };
 }
 
-export async function mudarSituacaoContato(p: Planilhas, quem: Autorizador, id: string, versao: number, ativo: boolean, opcoes: Opcoes = {}): Promise<void> {
+export async function mudarSituacaoContato(p: Dados, quem: Autorizador, id: string, versao: number, ativo: boolean, opcoes: Opcoes = {}): Promise<void> {
   exigir(quem);
   const agora = opcoes.agora ?? new Date();
   const [contatos] = await lerTabelas(p, [ContatosComunicacao] as const);
@@ -109,7 +109,7 @@ export async function mudarSituacaoContato(p: Planilhas, quem: Autorizador, id: 
   );
 }
 
-export async function salvarGrupo(p: Planilhas, quem: Autorizador, d: DadosGrupo, opcoes: Opcoes = {}): Promise<{ id: string }> {
+export async function salvarGrupo(p: Dados, quem: Autorizador, d: DadosGrupo, opcoes: Opcoes = {}): Promise<{ id: string }> {
   exigir(quem);
   const agora = opcoes.agora ?? new Date();
   const nome = d.nome.trim().replace(/\s+/g, ' ');
@@ -128,7 +128,7 @@ export async function salvarGrupo(p: Planilhas, quem: Autorizador, d: DadosGrupo
   return { id: d.id };
 }
 
-export async function mudarSituacaoGrupo(p: Planilhas, quem: Autorizador, id: string, versao: number, ativo: boolean, opcoes: Opcoes = {}): Promise<void> {
+export async function mudarSituacaoGrupo(p: Dados, quem: Autorizador, id: string, versao: number, ativo: boolean, opcoes: Opcoes = {}): Promise<void> {
   exigir(quem);
   const agora = opcoes.agora ?? new Date();
   const [grupos] = await lerTabelas(p, [GruposComunicacao] as const);
@@ -144,7 +144,7 @@ export async function mudarSituacaoGrupo(p: Planilhas, quem: Autorizador, id: st
 }
 
 export async function listarContatos(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
 ): Promise<{ grupos: Array<RegGrupo & { contatos: number }>; contatos: Array<RegContato & { grupos: string[] }> }> {
   exigir(quem);
@@ -168,7 +168,7 @@ export async function listarContatos(
  * E-mails de quem recebe: contatos ativos escolhidos um a um e os ativos dos grupos ativos escolhidos.
  * Sem repetir (maiúsculas não contam), em minúsculas e em ordem. Uso interno: quem chama já conferiu a permissão.
  */
-export async function destinatariosDe(p: Planilhas, d: { grupos: string[]; contatos: string[] }): Promise<string[]> {
+export async function destinatariosDe(p: Dados, d: { grupos: string[]; contatos: string[] }): Promise<string[]> {
   const [contatos, grupos, ligacoes] = await lerTabelas(p, [ContatosComunicacao, GruposComunicacao, ContatoGruposComunicacao] as const);
   const gruposAtivos = new Set(grupos.ativos().filter((g) => d.grupos.includes(g.id)).map((g) => g.id));
   const ids = new Set(d.contatos);
@@ -182,7 +182,7 @@ export async function destinatariosDe(p: Planilhas, d: { grupos: string[]; conta
 
 /** Grupos e contatos ativos para escolher ao agendar (quem agenda, não só quem gerencia a lista). */
 export async function opcoesDeDestinatarios(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
 ): Promise<{ grupos: Array<{ id: string; nome: string }>; contatos: Array<{ id: string; rotulo: string }> }> {
   if (!quem.temPermissao('comunicacao.revisar')) throw new ErroPermissao();

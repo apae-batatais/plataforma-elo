@@ -3,7 +3,7 @@
  * (Diretoria e Financeiro). O Elo não corrige nada nem aceita justificativa digitada.
  */
 import { ErroPermissao, type Autorizador } from '@/nucleo/acesso/autorizador';
-import type { Planilhas } from '@/nucleo/armazenamento/tabela';
+import type { Dados } from '@/nucleo/dados/tabela';
 import { conferirRecursoLivre, conferirTermo, type ResultadoConferencia } from '../dominio/conferencia';
 import { mesAnterior, mesAtualBrasilia, mesValido } from '../dominio/tesouraria';
 import { ErroTesouraria } from './tesouraria';
@@ -81,7 +81,7 @@ export function conferirMes(b: BaseExecucao, mes: string): Omit<ConferenciaDoMes
   return { mes, termos, recursoLivre };
 }
 
-export async function lerConferencia(p: Planilhas, quem: Autorizador, mes: string, agora: Date = new Date()): Promise<ConferenciaDoMes> {
+export async function lerConferencia(p: Dados, quem: Autorizador, mes: string, agora: Date = new Date()): Promise<ConferenciaDoMes> {
   if (!quem.temPermissao(PERM_VER)) throw new ErroPermissao();
   const atual = mesAtualBrasilia(agora);
   if (!mesValido(mes) || mes > atual) throw new ErroTesouraria('Escolha um mês até o mês atual.');

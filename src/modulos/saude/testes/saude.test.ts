@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { calcularEscore, dominiosDeMenorPercentual } from '@/capacidades/motor-avaliacao';
 import { Autorizador, ErroPermissao } from '@/nucleo/acesso/autorizador';
 import { armazenamentoSaudeNoBanco } from './apoio-banco';
-import { ErroConflito, inserir, lerTabela, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { ErroConflito, inserir, lerTabela, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { popularDadosFicticios } from '@/nucleo/estrutura/dados-ficticios';
 import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
 import { Atribuicoes, PerfilPermissoes, Pessoas, RegistrosAuditoria, Servicos, Usuarios, VinculosServico } from '@/nucleo/estrutura/tabelas';
@@ -77,7 +77,7 @@ describe('instrumento do CER (dado do motor)', () => {
 });
 
 describe('casos de uso', () => {
-  let p: Planilhas;
+  let p: Dados;
   let pessoaId: string;
 
   async function como(email: string) {
@@ -104,7 +104,7 @@ describe('casos de uso', () => {
   });
 
   beforeEach(async () => {
-    p = { armazenamento: await armazenamentoSaudeNoBanco(), idDe: (c) => c };
+    p = { armazenamento: await armazenamentoSaudeNoBanco() };
     const permissoes = Object.entries(manifesto.permissoesPorPerfil).flatMap(([perfil, l]) => l.map((permissao) => ({ perfil, permissao })));
     await prepararEstrutura(p, { tabelas: [...TABELAS_SAUDE] as never, perfis: manifesto.perfis, permissoes });
     await popularDadosFicticios(p);

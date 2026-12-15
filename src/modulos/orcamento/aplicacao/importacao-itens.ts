@@ -12,7 +12,7 @@
  */
 import { z } from 'zod';
 import { ErroPermissao, type Autorizador } from '@/nucleo/acesso/autorizador';
-import { atualizarVarios, inserirRegistros, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizarVarios, inserirRegistros, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { Areas, Servicos } from '@/nucleo/estrutura/tabelas';
 import { Despesas, Exercicios, Fontes, GruposGasto, ItensImportados, Parametros, Receitas } from '../dados/tabelas';
@@ -105,7 +105,7 @@ export function descreverArquivoItens(quem: Autorizador, abas: AbaImportada[], t
 }
 
 /** O exercício em elaboração (o da folha, se houver mais de um). */
-async function anoEmElaboracao(p: Planilhas): Promise<number> {
+async function anoEmElaboracao(p: Dados): Promise<number> {
   const [exercicios, parametros] = await lerTabelas(p, [Exercicios, Parametros] as const);
   const abertos = exercicios.ativos().filter((e) => e.situacao === 'elaboracao').map((e) => e.ano);
   if (abertos.length === 0) throw new ErroValidacaoFolha('Não há exercício em elaboração. Abra o exercício na Previsão do ano antes de importar.');
@@ -113,7 +113,7 @@ async function anoEmElaboracao(p: Planilhas): Promise<number> {
   return abertos.includes(daFolha) ? daFolha : Math.max(...abertos);
 }
 
-async function cadastros(p: Planilhas) {
+async function cadastros(p: Dados) {
   const [servicos, areas, grupos, fontes] = await lerTabelas(p, [Servicos, Areas, GruposGasto, Fontes] as const);
   const nomeArea = new Map(areas.ativos().map((a) => [a.codigo, a.nome]));
   const opcoes: AnaliseItens['opcoes'] = {
@@ -151,7 +151,7 @@ async function cadastros(p: Planilhas) {
 }
 
 /** Passo 2: lê pelo DE-PARA e mostra o que será importado. Não grava nada. */
-export async function analisarImportacaoItens(p: Planilhas, quem: Autorizador, abas: AbaImportada[], m: MapeamentoItens): Promise<AnaliseItens> {
+export async function analisarImportacaoItens(p: Dados, quem: Autorizador, abas: AbaImportada[], m: MapeamentoItens): Promise<AnaliseItens> {
   exigir(quem);
   const erros = conferirMapeamentoItens(abas, m);
   if (erros.length) throw new ErroValidacaoFolha(erros.join(' '));
@@ -200,7 +200,7 @@ export async function analisarImportacaoItens(p: Planilhas, quem: Autorizador, a
 }
 
 /** Passo 3: grava os itens e cancela os da importação anterior do mesmo ano e tipo. */
-export async function importarItens(p: Planilhas, quem: Autorizador, bruta: unknown): Promise<{ itens: number; substituidos: number }> {
+export async function importarItens(p: Dados, quem: Autorizador, bruta: unknown): Promise<{ itens: number; substituidos: number }> {
   exigir(quem);
   const r = esquemaProposta.safeParse(bruta);
   if (!r.success) throw new ErroValidacaoFolha('A importação veio incompleta. Envie o arquivo de novo.');

@@ -3,7 +3,7 @@
  * Cadastro Único fictício que estão no serviço "escola". Algumas concluídas (com e sem ciente) e um rascunho.
  */
 import { Autorizador } from '@/nucleo/acesso/autorizador';
-import { lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { Atribuicoes, PerfilPermissoes, Servicos, Usuarios, VinculosServico } from '@/nucleo/estrutura/tabelas';
 import { darCiente, salvarAplicacao } from '../aplicacao/avaliacoes';
 
@@ -16,7 +16,7 @@ const NOTAS = [
   [2, 1, 2, 1, 1, 2, 2, 1, 2, 1], // 15
 ] as const;
 
-export async function popularEducacaoFicticia(p: Planilhas): Promise<void> {
+export async function popularEducacaoFicticia(p: Dados): Promise<void> {
   const [usuarios, atribuicoes, perfilPermissoes, servicos, vinculos] = await lerTabelas(p, [Usuarios, Atribuicoes, PerfilPermissoes, Servicos, VinculosServico] as const);
   if (!servicos.ativos().some((s) => s.codigo === SERVICO)) return;
   const diretoria = new Autorizador('diretoria@exemplo.local', {

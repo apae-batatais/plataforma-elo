@@ -1,6 +1,6 @@
 /** Peças comuns dos casos de uso de Projetos: autoria, auditoria, histórico, configuração e quem vê o quê. */
 import type { Autorizador } from '@/nucleo/acesso/autorizador';
-import { inserir, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { inserir, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { ConfigProjetos, HistoricoProjetos, ProjetoEquipe, type RegConfig, type RegProjeto } from '../dados/tabelas';
 import { CONFIG_PADRAO, PAPEIS_DESIGNADOS, PORTES, TIPOS_PARECER, type ConfigProjetos as Config, type PapelDesignado, type TipoParecer } from '../dominio/projeto';
@@ -12,7 +12,7 @@ export interface Opcoes {
 export const autoriaDe = (quem: Autorizador, agora: Date) => ({ email: quem.email, agora: () => agora });
 
 export async function auditar(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   acao: 'inclusao' | 'alteracao',
   entidade: string,
@@ -24,7 +24,7 @@ export async function auditar(
 }
 
 /** Uma linha no histórico do projeto. Nunca recebe o texto de um parecer. */
-export async function registrarHistorico(p: Planilhas, quem: Autorizador, projetoId: string, acao: string, comentario: string | null, agora: Date): Promise<void> {
+export async function registrarHistorico(p: Dados, quem: Autorizador, projetoId: string, acao: string, comentario: string | null, agora: Date): Promise<void> {
   await inserir(p, HistoricoProjetos, { projeto_id: projetoId, em: agora.toISOString(), usuario: quem.email, acao, comentario: comentario?.trim() || null }, autoriaDe(quem, agora));
 }
 
@@ -61,7 +61,7 @@ export function configDeLinhas(linhas: readonly Pick<RegConfig, 'chave' | 'valor
   };
 }
 
-export async function lerConfig(p: Planilhas): Promise<Config> {
+export async function lerConfig(p: Dados): Promise<Config> {
   const [linhas] = await lerTabelas(p, [ConfigProjetos] as const);
   return configDeLinhas(linhas.ativos());
 }
@@ -99,7 +99,7 @@ export function podeVerPareceres(quem: Autorizador, r: Pick<RegProjeto, 'respons
 }
 
 /** E-mails da equipe ativa de cada projeto (quem está na equipe vê o projeto, nunca os pareceres). */
-export async function equipesAtivas(p: Planilhas): Promise<Map<string, string[]>> {
+export async function equipesAtivas(p: Dados): Promise<Map<string, string[]>> {
   const [equipe] = await lerTabelas(p, [ProjetoEquipe] as const);
   const mapa = new Map<string, string[]>();
   for (const m of equipe.ativos().filter((x) => !x.fim)) mapa.set(m.projeto_id, [...(mapa.get(m.projeto_id) ?? []), m.email.toLowerCase()]);

@@ -15,7 +15,7 @@
  * - ResumosEnviados: um dia por linha, para o resumo diário por e-mail nunca sair duas vezes (entrega 7).
  */
 import { z } from 'zod';
-import { dataOpcional, definirTabela, numeroOpcional, texto, textoOpcional, type Registro } from '@/nucleo/armazenamento/tabela';
+import { dataOpcional, definirTabela, numeroOpcional, texto, textoOpcional, type Registro } from '@/nucleo/dados/tabela';
 import { CATEGORIAS, FORMULARIOS, SITUACOES } from '../dominio/requisicao';
 
 const vazio = (v: unknown) => v === undefined || v === null || v === '';

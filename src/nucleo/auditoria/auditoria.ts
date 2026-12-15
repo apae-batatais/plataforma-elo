@@ -3,7 +3,7 @@
  * Fica na planilha "auditoria", que só recebe inclusões.
  * Nunca guarda VALORES dos dados, só os nomes das colunas alteradas.
  */
-import { inserir, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { inserir, type Dados } from '@/nucleo/dados/tabela';
 import { RegistrosAuditoria, type ACOES_AUDITORIA } from '@/nucleo/estrutura/tabelas';
 
 export interface EventoAuditoria {
@@ -15,7 +15,7 @@ export interface EventoAuditoria {
   detalhes?: Record<string, unknown>;
 }
 
-export async function registrarAuditoria(p: Planilhas, e: EventoAuditoria, agora = new Date()): Promise<void> {
+export async function registrarAuditoria(p: Dados, e: EventoAuditoria, agora = new Date()): Promise<void> {
   await inserir(
     p,
     RegistrosAuditoria,

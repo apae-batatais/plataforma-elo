@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { Autorizador, ErroPermissao } from '@/nucleo/acesso/autorizador';
 import { ArmazenamentoNucleoBanco } from '@/nucleo/banco/armazenamento-banco';
 import { novoBancoMigrado } from '../../../../tests/apoio/banco-migrado';
-import { lerTabela, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { lerTabela, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { popularDadosFicticios } from '@/nucleo/estrutura/dados-ficticios';
 import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
 import { Atribuicoes, TABELAS_DO_NUCLEO, PerfilPermissoes, RegistrosAuditoria, Servicos, Usuarios } from '@/nucleo/estrutura/tabelas';
@@ -11,7 +11,7 @@ import { buscar, criarRascunhoDeTermo, itensDaAgenda, listarRascunhos, listarTer
 import { TABELAS_PARCERIAS, TermoFontes, TermoServicos, Termos } from '../dados/tabelas';
 import { manifesto } from '../manifesto';
 
-let p: Planilhas;
+let p: Dados;
 async function como(email: string) {
   const [usuarios, atribuicoes, perfilPermissoes, servicos] = await lerTabelas(p, [Usuarios, Atribuicoes, PerfilPermissoes, Servicos] as const);
   return new Autorizador(email, { usuarios: usuarios.ativos(), atribuicoes: atribuicoes.ativos(), perfilPermissoes: perfilPermissoes.ativos(), servicos: servicos.todos() });
@@ -32,7 +32,7 @@ const pedido = (x: Partial<PedidoRascunho> = {}): PedidoRascunho => ({
 beforeEach(async () => {
   // Núcleo e Parcerias no banco (PGlite, como em produção); o Orçamento fica em memória.
   const armazenamento = new ArmazenamentoNucleoBanco(await novoBancoMigrado(), [...TABELAS_DO_NUCLEO, ...TABELAS_PARCERIAS]);
-  p = { armazenamento, idDe: (c) => c };
+  p = { armazenamento };
   const permissoes = Object.entries(manifesto.permissoesPorPerfil).flatMap(([perfil, l]) => l.map((permissao) => ({ perfil, permissao })));
   await prepararEstrutura(p, { tabelas: [...TABELAS_PARCERIAS] as never, perfis: manifesto.perfis, permissoes });
   await popularDadosFicticios(p);

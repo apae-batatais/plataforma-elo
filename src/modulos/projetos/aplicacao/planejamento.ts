@@ -5,7 +5,7 @@
  */
 import type { Autorizador } from '@/nucleo/acesso/autorizador';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { atualizar, inserir, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, inserir, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { Usuarios } from '@/nucleo/estrutura/tabelas';
 import { Atividades, ProjetoDocumentos, ProjetoOrcamento, type RegAtividade, type RegLinhaOrcamento, type RegProjeto } from '../dados/tabelas';
 import {
@@ -37,7 +37,7 @@ export interface DadosAtividade {
   peso: number | string | null;
 }
 
-async function conferirAtividade(p: Planilhas, d: DadosAtividade) {
+async function conferirAtividade(p: Dados, d: DadosAtividade) {
   const descricao = d.descricao.trim();
   if (!descricao) throw new ErroProjetos('Descreva a atividade.');
   const responsavel = d.responsavel.trim().toLowerCase();
@@ -51,21 +51,21 @@ async function conferirAtividade(p: Planilhas, d: DadosAtividade) {
 /** Atividades mudam na fase 3 e na implementação (quem gerencia o projeto). */
 const FASES_ATIVIDADES = [3] as const;
 
-async function projetoParaAtividades(p: Planilhas, quem: Autorizador, id: string): Promise<RegProjeto> {
+async function projetoParaAtividades(p: Dados, quem: Autorizador, id: string): Promise<RegProjeto> {
   const r = await projetoVisivel(p, quem, id);
   if (!podeGerenciar(quem, r)) throw new ErroPermissao('Só quem gerencia o projeto altera as atividades.');
   if (r.etapa === 'implementacao') return r;
   return projetoParaAlterar(p, quem, id, [...FASES_ATIVIDADES]);
 }
 
-async function atividadeDoProjeto(p: Planilhas, projetoId: string, id: string): Promise<RegAtividade> {
+async function atividadeDoProjeto(p: Dados, projetoId: string, id: string): Promise<RegAtividade> {
   const [atividades] = await lerTabelas(p, [Atividades] as const);
   const a = atividades.porId(id);
   if (!a || !a.ativo || a.projeto_id !== projetoId) throw new ErroProjetos('Atividade não encontrada.');
   return a;
 }
 
-export async function adicionarAtividade(p: Planilhas, quem: Autorizador, projetoId: string, d: DadosAtividade, opcoes: Opcoes = {}): Promise<void> {
+export async function adicionarAtividade(p: Dados, quem: Autorizador, projetoId: string, d: DadosAtividade, opcoes: Opcoes = {}): Promise<void> {
   const agora = opcoes.agora ?? new Date();
   await projetoParaAtividades(p, quem, projetoId);
   const campos = { projeto_id: projetoId, ...(await conferirAtividade(p, d)), inicio_real: null, fim_real: null, situacao: 'a_fazer' as const };
@@ -74,7 +74,7 @@ export async function adicionarAtividade(p: Planilhas, quem: Autorizador, projet
   await registrarHistorico(p, quem, projetoId, 'Atividade incluída', null, agora);
 }
 
-export async function alterarAtividade(p: Planilhas, quem: Autorizador, projetoId: string, atividadeId: string, versao: number, d: DadosAtividade, opcoes: Opcoes = {}): Promise<void> {
+export async function alterarAtividade(p: Dados, quem: Autorizador, projetoId: string, atividadeId: string, versao: number, d: DadosAtividade, opcoes: Opcoes = {}): Promise<void> {
   const agora = opcoes.agora ?? new Date();
   await projetoParaAtividades(p, quem, projetoId);
   await atividadeDoProjeto(p, projetoId, atividadeId);
@@ -92,7 +92,7 @@ export interface MudancaSituacao {
 }
 
 /** Regra 20: concluir exige a data real. Iniciar sem data usa o dia de hoje. */
-export async function mudarSituacaoAtividade(p: Planilhas, quem: Autorizador, projetoId: string, atividadeId: string, versao: number, m: MudancaSituacao, opcoes: Opcoes = {}): Promise<void> {
+export async function mudarSituacaoAtividade(p: Dados, quem: Autorizador, projetoId: string, atividadeId: string, versao: number, m: MudancaSituacao, opcoes: Opcoes = {}): Promise<void> {
   const agora = opcoes.agora ?? new Date();
   const hoje = hojeEmBrasilia(agora);
   await projetoParaAtividades(p, quem, projetoId);
@@ -115,7 +115,7 @@ export async function mudarSituacaoAtividade(p: Planilhas, quem: Autorizador, pr
 }
 
 /** Nada é apagado: a atividade fica inativa. */
-export async function retirarAtividade(p: Planilhas, quem: Autorizador, projetoId: string, atividadeId: string, versao: number, opcoes: Opcoes = {}): Promise<void> {
+export async function retirarAtividade(p: Dados, quem: Autorizador, projetoId: string, atividadeId: string, versao: number, opcoes: Opcoes = {}): Promise<void> {
   const agora = opcoes.agora ?? new Date();
   await projetoParaAtividades(p, quem, projetoId);
   await atividadeDoProjeto(p, projetoId, atividadeId);
@@ -142,22 +142,22 @@ function conferirLinha(d: DadosLinhaOrcamento) {
 }
 
 /** O orçamento só muda na fase 3; depois da aprovação do plano, mudanças passam por pedido de mudança (P4). */
-const projetoParaOrcamento = (p: Planilhas, quem: Autorizador, id: string) => projetoParaAlterar(p, quem, id, [3]);
+const projetoParaOrcamento = (p: Dados, quem: Autorizador, id: string) => projetoParaAlterar(p, quem, id, [3]);
 
-async function versaoDoTermo(p: Planilhas, projetoId: string): Promise<number | null> {
+async function versaoDoTermo(p: Dados, projetoId: string): Promise<number | null> {
   const [docs] = await lerTabelas(p, [ProjetoDocumentos] as const);
   const aprovado = docs.ativos().find((d) => d.projeto_id === projetoId && d.tipo === 'termo_abertura' && d.situacao === 'aprovado');
   return aprovado?.numero ?? null;
 }
 
-async function linhaDoProjeto(p: Planilhas, projetoId: string, id: string): Promise<RegLinhaOrcamento> {
+async function linhaDoProjeto(p: Dados, projetoId: string, id: string): Promise<RegLinhaOrcamento> {
   const [linhas] = await lerTabelas(p, [ProjetoOrcamento] as const);
   const l = linhas.porId(id);
   if (!l || !l.ativo || l.projeto_id !== projetoId) throw new ErroProjetos('Linha do orçamento não encontrada.');
   return l;
 }
 
-export async function adicionarLinhaOrcamento(p: Planilhas, quem: Autorizador, projetoId: string, d: DadosLinhaOrcamento, opcoes: Opcoes = {}): Promise<void> {
+export async function adicionarLinhaOrcamento(p: Dados, quem: Autorizador, projetoId: string, d: DadosLinhaOrcamento, opcoes: Opcoes = {}): Promise<void> {
   const agora = opcoes.agora ?? new Date();
   await projetoParaOrcamento(p, quem, projetoId);
   const campos = { projeto_id: projetoId, ...conferirLinha(d), versao_termo: await versaoDoTermo(p, projetoId) };
@@ -166,7 +166,7 @@ export async function adicionarLinhaOrcamento(p: Planilhas, quem: Autorizador, p
   await registrarHistorico(p, quem, projetoId, 'Linha do orçamento incluída', null, agora);
 }
 
-export async function alterarLinhaOrcamento(p: Planilhas, quem: Autorizador, projetoId: string, linhaId: string, versao: number, d: DadosLinhaOrcamento, opcoes: Opcoes = {}): Promise<void> {
+export async function alterarLinhaOrcamento(p: Dados, quem: Autorizador, projetoId: string, linhaId: string, versao: number, d: DadosLinhaOrcamento, opcoes: Opcoes = {}): Promise<void> {
   const agora = opcoes.agora ?? new Date();
   await projetoParaOrcamento(p, quem, projetoId);
   await linhaDoProjeto(p, projetoId, linhaId);
@@ -175,7 +175,7 @@ export async function alterarLinhaOrcamento(p: Planilhas, quem: Autorizador, pro
   await registrarHistorico(p, quem, projetoId, 'Linha do orçamento alterada', null, agora);
 }
 
-export async function retirarLinhaOrcamento(p: Planilhas, quem: Autorizador, projetoId: string, linhaId: string, versao: number, opcoes: Opcoes = {}): Promise<void> {
+export async function retirarLinhaOrcamento(p: Dados, quem: Autorizador, projetoId: string, linhaId: string, versao: number, opcoes: Opcoes = {}): Promise<void> {
   const agora = opcoes.agora ?? new Date();
   await projetoParaOrcamento(p, quem, projetoId);
   await linhaDoProjeto(p, projetoId, linhaId);
@@ -201,7 +201,7 @@ export interface Planejamento {
 }
 
 /** Regra "quem vê o quê": null se a pessoa não vê o projeto. */
-export async function lerPlanejamento(p: Planilhas, quem: Autorizador, projetoId: string, opcoes: Opcoes = {}): Promise<Planejamento | null> {
+export async function lerPlanejamento(p: Dados, quem: Autorizador, projetoId: string, opcoes: Opcoes = {}): Promise<Planejamento | null> {
   const hoje = hojeEmBrasilia(opcoes.agora ?? new Date());
   let r: RegProjeto;
   try {

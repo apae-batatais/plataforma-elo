@@ -6,7 +6,7 @@
  * Toda alteração é auditada (só nomes de colunas, nunca valores pessoais).
  * Nada é apagado: atribuições são encerradas (fim) e usuários desativados.
  */
-import { atualizar, inserir, inserirRegistros, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, inserir, inserirRegistros, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import {
   Areas, Atribuicoes, Papeis, Perfis, Pessoas, Servicos, Unidades, Usuarios, VinculosServico,
@@ -39,7 +39,7 @@ export interface PainelAcessos {
   escopos: { tipo: EscopoTipo; codigo: string; nome: string }[];
 }
 
-export async function painelDeAcessos(p: Planilhas, quem: Autorizador): Promise<PainelAcessos> {
+export async function painelDeAcessos(p: Dados, quem: Autorizador): Promise<PainelAcessos> {
   exigir(quem, 'core.acessos.gerenciar');
   const [usuarios, atribuicoes, perfis, servicos, unidades, areas, pessoas] = await lerTabelas(p, [
     Usuarios, Atribuicoes, Perfis, Servicos, Unidades, Areas, Pessoas,
@@ -89,7 +89,7 @@ export async function painelDeAcessos(p: Planilhas, quem: Autorizador): Promise<
 // ---------------------------------------------------------------------------
 
 export async function cadastrarUsuario(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   dados: { email: string; nome: string; perfil?: string | null },
   dominio: string | null,
@@ -126,7 +126,7 @@ export async function cadastrarUsuario(
   await registrarAuditoria(p, { usuario: quem.email, acao: 'inclusao', entidade: 'Usuarios', registroId: usuario.id });
 }
 
-export async function desativarUsuario(p: Planilhas, quem: Autorizador, id: string, versao: number): Promise<void> {
+export async function desativarUsuario(p: Dados, quem: Autorizador, id: string, versao: number): Promise<void> {
   exigir(quem, 'core.acessos.gerenciar');
   const [usuarios] = await lerTabelas(p, [Usuarios] as const);
   const alvo = usuarios.porId(id);
@@ -141,7 +141,7 @@ export async function desativarUsuario(p: Planilhas, quem: Autorizador, id: stri
 // ---------------------------------------------------------------------------
 
 export async function atribuirPerfil(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   dados: { email: string; perfil: string; escopoTipo: EscopoTipo; escopo: string | null },
 ): Promise<void> {
@@ -167,7 +167,7 @@ export async function atribuirPerfil(
   await registrarAuditoria(p, { usuario: quem.email, acao: 'inclusao', entidade: 'Atribuicoes', registroId: nova.id });
 }
 
-export async function encerrarAtribuicao(p: Planilhas, quem: Autorizador, id: string, versao: number): Promise<void> {
+export async function encerrarAtribuicao(p: Dados, quem: Autorizador, id: string, versao: number): Promise<void> {
   exigir(quem, 'core.acessos.gerenciar');
   const ontem = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
   const { colunasAlteradas } = await atualizar(p, Atribuicoes, id, versao, { fim: ontem }, { email: quem.email });
@@ -179,7 +179,7 @@ export async function encerrarAtribuicao(p: Planilhas, quem: Autorizador, id: st
 // ---------------------------------------------------------------------------
 
 export async function cadastrarServico(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   dados: { codigo: string; nome: string; unidade: string; area: string; vagas: number | null },
 ): Promise<void> {
@@ -251,7 +251,7 @@ function acharPorNome<T extends { codigo: string; nome: string }>(lista: T[], te
  * tabulação ou ponto e vírgula): Nome; Área; Unidade (opcional); Vagas (opcional).
  * Não grava nada: devolve o que seria cadastrado, para a pessoa conferir.
  */
-export async function analisarServicosEmLote(p: Planilhas, quem: Autorizador, texto: string): Promise<LinhaServicoLote[]> {
+export async function analisarServicosEmLote(p: Dados, quem: Autorizador, texto: string): Promise<LinhaServicoLote[]> {
   exigir(quem, 'core.organizacao.gerenciar');
   const [servicos, unidades, areas] = await lerTabelas(p, [Servicos, Unidades, Areas] as const);
   const usados = new Set(servicos.todos().map((s) => s.codigo));
@@ -311,7 +311,7 @@ export async function analisarServicosEmLote(p: Planilhas, quem: Autorizador, te
 
 /** Cadastra as linhas conferidas, com uma gravação só e um registro de auditoria. */
 export async function cadastrarServicosEmLote(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   linhas: { codigo: string; nome: string; area: string; unidade: string; vagas: number | null }[],
 ): Promise<number> {
@@ -350,7 +350,7 @@ export async function cadastrarServicosEmLote(
  * à lotação da folha, aos perfis de acesso e aos atendidos.
  */
 export async function editarServico(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   id: string,
   versao: number,
@@ -382,7 +382,7 @@ export async function editarServico(
  * registro fica guardado e pode ser reativado. Não deixa excluir enquanto houver
  * perfis de acesso ou atendidos ligados a ele.
  */
-export async function excluirServico(p: Planilhas, quem: Autorizador, id: string, versao: number): Promise<void> {
+export async function excluirServico(p: Dados, quem: Autorizador, id: string, versao: number): Promise<void> {
   exigir(quem, 'core.organizacao.gerenciar');
   const [servicos, atribuicoes, vinculos] = await lerTabelas(p, [Servicos, Atribuicoes, VinculosServico] as const);
   const alvo = servicos.porId(id);
@@ -407,7 +407,7 @@ export async function excluirServico(p: Planilhas, quem: Autorizador, id: string
 }
 
 /** Volta a mostrar um serviço excluído por engano. */
-export async function reativarServico(p: Planilhas, quem: Autorizador, id: string, versao: number): Promise<void> {
+export async function reativarServico(p: Dados, quem: Autorizador, id: string, versao: number): Promise<void> {
   exigir(quem, 'core.organizacao.gerenciar');
   const [servicos] = await lerTabelas(p, [Servicos] as const);
   const alvo = servicos.porId(id);
@@ -436,7 +436,7 @@ function conferirNomeDeArea(lista: { id: string; nome: string; ativo: boolean }[
 }
 
 /** Cadastra uma área. O nome é único (sem diferença de acento ou maiúsculas); o código é gerado do nome. */
-export async function cadastrarArea(p: Planilhas, quem: Autorizador, dados: { nome: string }): Promise<string> {
+export async function cadastrarArea(p: Dados, quem: Autorizador, dados: { nome: string }): Promise<string> {
   exigir(quem, 'core.organizacao.gerenciar');
   const nome = dados.nome.trim().replace(/\s+/g, ' ');
   const [areas] = await lerTabelas(p, [Areas] as const);
@@ -448,7 +448,7 @@ export async function cadastrarArea(p: Planilhas, quem: Autorizador, dados: { no
 }
 
 /** Muda o nome da área (o código fica o mesmo, os serviços continuam ligados). */
-export async function editarArea(p: Planilhas, quem: Autorizador, id: string, versao: number, dados: { nome: string }): Promise<void> {
+export async function editarArea(p: Dados, quem: Autorizador, id: string, versao: number, dados: { nome: string }): Promise<void> {
   exigir(quem, 'core.organizacao.gerenciar');
   const nome = dados.nome.trim().replace(/\s+/g, ' ');
   const [areas] = await lerTabelas(p, [Areas] as const);
@@ -461,7 +461,7 @@ export async function editarArea(p: Planilhas, quem: Autorizador, id: string, ve
 }
 
 /** "Excluir" uma área: sai das listas (ativo = FALSE). Só se nenhum serviço ou perfil de acesso usar a área. */
-export async function excluirArea(p: Planilhas, quem: Autorizador, id: string, versao: number): Promise<void> {
+export async function excluirArea(p: Dados, quem: Autorizador, id: string, versao: number): Promise<void> {
   exigir(quem, 'core.organizacao.gerenciar');
   const [areas, servicos, atribuicoes] = await lerTabelas(p, [Areas, Servicos, Atribuicoes] as const);
   const alvo = areas.porId(id);
@@ -484,7 +484,7 @@ export async function excluirArea(p: Planilhas, quem: Autorizador, id: string, v
 }
 
 /** Volta a mostrar uma área excluída (se nenhuma ativa tiver o mesmo nome). */
-export async function reativarArea(p: Planilhas, quem: Autorizador, id: string, versao: number): Promise<void> {
+export async function reativarArea(p: Dados, quem: Autorizador, id: string, versao: number): Promise<void> {
   exigir(quem, 'core.organizacao.gerenciar');
   const [areas] = await lerTabelas(p, [Areas] as const);
   const alvo = areas.porId(id);
@@ -527,7 +527,7 @@ const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
  * (opcional, padrão Funcionário); Vale para (opcional: unidade, área ou
  * serviço; vazio = toda a instituição). Não grava nada.
  */
-export async function analisarUsuariosEmLote(p: Planilhas, quem: Autorizador, texto: string, dominio: string | null): Promise<LinhaUsuarioLote[]> {
+export async function analisarUsuariosEmLote(p: Dados, quem: Autorizador, texto: string, dominio: string | null): Promise<LinhaUsuarioLote[]> {
   exigir(quem, 'core.acessos.gerenciar');
   const [usuarios, atribuicoes, perfis, servicos, unidades, areas] = await lerTabelas(p, [Usuarios, Atribuicoes, Perfis, Servicos, Unidades, Areas] as const);
   const h = hoje();
@@ -597,7 +597,7 @@ export async function analisarUsuariosEmLote(p: Planilhas, quem: Autorizador, te
  * Confere tudo de novo antes: se algo mudou desde a prévia, nada é gravado.
  */
 export async function cadastrarUsuariosEmLote(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   linhas: { nome: string; email: string; perfil: string; escopoTipo: EscopoTipo; escopo: string | null }[],
   dominio: string | null,

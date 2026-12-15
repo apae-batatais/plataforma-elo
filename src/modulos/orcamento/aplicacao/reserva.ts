@@ -10,7 +10,7 @@
  * A auditoria guarda as colunas alteradas, nunca os valores.
  */
 import { ErroPermissao, type Autorizador } from '@/nucleo/acesso/autorizador';
-import { atualizar, inserir, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, inserir, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { PoliticaReserva, UsosReserva, type RegPoliticaReserva, type RegUsoReserva } from '../dados/tabelas';
 import {
@@ -65,7 +65,7 @@ export interface ReservaDaTela {
   propostaEhMinha: boolean;
 }
 
-export async function lerReserva(p: Planilhas, quem: Autorizador, agora: Date = new Date()): Promise<ReservaDaTela> {
+export async function lerReserva(p: Dados, quem: Autorizador, agora: Date = new Date()): Promise<ReservaDaTela> {
   exigir(quem, PERM.ver);
   const atual = mesAtualBrasilia(agora);
   const [politicaT, usosT] = await lerTabelas(p, [PoliticaReserva, UsosReserva] as const);
@@ -98,7 +98,7 @@ export async function lerReserva(p: Planilhas, quem: Autorizador, agora: Date = 
 // ---------------------------------------------------------------------------
 
 /** R2: o Financeiro propõe; só vale depois de aprovada pela Diretoria. Uma proposta pendente por vez. */
-export async function proporPolitica(p: Planilhas, quem: Autorizador, faixas: Faixas, agora: Date = new Date()): Promise<string> {
+export async function proporPolitica(p: Dados, quem: Autorizador, faixas: Faixas, agora: Date = new Date()): Promise<string> {
   exigir(quem, PERM.editar);
   const erros = conferirFaixas(faixas);
   if (erros.length) throw new ErroReserva(erros.join(' '));
@@ -118,7 +118,7 @@ function exigirOutraPessoa(quem: Autorizador, criadoPor: string) {
 }
 
 export async function decidirPolitica(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   id: string,
   versao: number,
@@ -142,7 +142,7 @@ export async function decidirPolitica(
 
 /** R4: pedido de uso; não move saldo. O valor não passa do saldo da reserva do último mês com saldo. */
 export async function pedirUsoDaReserva(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   e: { valor: number; motivo: string; prazo: string },
   agora: Date = new Date(),
@@ -164,7 +164,7 @@ export async function pedirUsoDaReserva(
   return novo.id;
 }
 
-async function usoEm(p: Planilhas, id: string, situacoes: string[], mensagem: string): Promise<RegUsoReserva> {
+async function usoEm(p: Dados, id: string, situacoes: string[], mensagem: string): Promise<RegUsoReserva> {
   const [usosT] = await lerTabelas(p, [UsosReserva] as const);
   const alvo = usosT.porId(id);
   if (!alvo || !alvo.ativo || !situacoes.includes(alvo.situacao)) throw new ErroReserva(mensagem);
@@ -172,7 +172,7 @@ async function usoEm(p: Planilhas, id: string, situacoes: string[], mensagem: st
 }
 
 /** R6: o Financeiro cancela o pedido enquanto está em `pedido` (encerra, nada é apagado). */
-export async function cancelarPedidoDeUso(p: Planilhas, quem: Autorizador, id: string, versao: number): Promise<void> {
+export async function cancelarPedidoDeUso(p: Dados, quem: Autorizador, id: string, versao: number): Promise<void> {
   exigir(quem, PERM.editar);
   await usoEm(p, id, ['pedido'], 'Só dá para cancelar um pedido que ainda não foi decidido.');
   await atualizar(p, UsosReserva, id, versao, { ativo: false } as never, { email: quem.email });
@@ -181,7 +181,7 @@ export async function cancelarPedidoDeUso(p: Planilhas, quem: Autorizador, id: s
 
 /** R4 e R7: a Diretoria aprova ou recusa (recusa pede motivo). */
 export async function decidirUsoDaReserva(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   id: string,
   versao: number,
@@ -198,7 +198,7 @@ export async function decidirUsoDaReserva(
 }
 
 /** R4: o Financeiro marca quando devolveu à reserva, com o mês. */
-export async function marcarRecomposicao(p: Planilhas, quem: Autorizador, id: string, versao: number, mes: string, agora: Date = new Date()): Promise<void> {
+export async function marcarRecomposicao(p: Dados, quem: Autorizador, id: string, versao: number, mes: string, agora: Date = new Date()): Promise<void> {
   exigir(quem, PERM.editar);
   await usoEm(p, id, ['aprovado'], 'Só um uso aprovado pode ser marcado como recomposto.');
   if (!mesValido(mes) || mes > mesAtualBrasilia(agora)) throw new ErroReserva('Escolha o mês da recomposição, até o mês atual.');

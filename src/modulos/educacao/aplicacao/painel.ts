@@ -5,7 +5,7 @@
  */
 import { calcularEscore, dominiosDeMenorPercentual, type Escore } from '@/capacidades/motor-avaliacao';
 import { ErroPermissao, type Autorizador } from '@/nucleo/acesso/autorizador';
-import type { Planilhas } from '@/nucleo/armazenamento/tabela';
+import type { Dados } from '@/nucleo/dados/tabela';
 import { numeroAgregado, type NumeroAgregado } from '@/nucleo/ligacoes/numero-agregado';
 import { INSTRUMENTOS_EDUCACAO } from '../dados/instrumentos';
 import { carregar, instrumentoDaAplicacao, PERM } from './avaliacoes';
@@ -109,7 +109,7 @@ export function resumirPainel(
  * Números agregados dos serviços de Educação que a pessoa acompanha (`educacao.painel`).
  * Não depende de ver cada pessoa: o painel nunca identifica ninguém.
  */
-export async function painelDeEducacao(p: Planilhas, quem: Autorizador, filtro: FiltroPainelEducacao = {}, opcoes: { agora?: Date } = {}): Promise<PainelDeEducacao> {
+export async function painelDeEducacao(p: Dados, quem: Autorizador, filtro: FiltroPainelEducacao = {}, opcoes: { agora?: Date } = {}): Promise<PainelDeEducacao> {
   if (!quem.temPermissaoAlgumEscopo(PERM.painel)) throw new ErroPermissao();
   const b = await carregar(p, opcoes.agora ?? new Date());
   const nomes = new Map(b.servicos.todos().map((s) => [s.codigo, s.nome]));

@@ -8,7 +8,7 @@
  * - orcamento.painel.ver (Leitura): só os totais do ano e do período; não acessa Recursos livres.
  */
 import { ErroPermissao, type Autorizador } from '@/nucleo/acesso/autorizador';
-import { lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { Areas, Servicos } from '@/nucleo/estrutura/tabelas';
 import { Ajustes, Despesas, Exercicios, Fontes, GruposGasto, Realizado, Receitas, type RegRealizado } from '../dados/tabelas';
 import { deltasDosAjustes, mesesComAjuste } from '../dominio/ajustes';
@@ -94,7 +94,7 @@ interface Base {
   todas: RegRealizado[];
 }
 
-async function carregar(p: Planilhas, quem: Autorizador, ano: number): Promise<Base> {
+async function carregar(p: Dados, quem: Autorizador, ano: number): Promise<Base> {
   const nivel = nivelDe(quem);
   const [exercicios, despesasT, receitasT, gruposT, fontesT, servicosT, areasT, ajustesT, realizadoT] = await lerTabelas(p, [
     Exercicios, Despesas, Receitas, GruposGasto, Fontes, Servicos, Areas, Ajustes, Realizado,
@@ -150,7 +150,7 @@ const medida = (realizado: number, previsto: number | null): Medida => ({ realiz
 // Painel de execução
 // ---------------------------------------------------------------------------
 
-export async function lerPainelExecucao(p: Planilhas, quem: Autorizador, pedido: { ano?: number; mes?: string | null } = {}, hoje?: string): Promise<PainelExecucao> {
+export async function lerPainelExecucao(p: Dados, quem: Autorizador, pedido: { ano?: number; mes?: string | null } = {}, hoje?: string): Promise<PainelExecucao> {
   const ano = anoPedido(pedido.ano);
   const b = await carregar(p, quem, ano);
   const informados = mesesInformados(b.visiveis, ano);
@@ -334,7 +334,7 @@ export interface RecursosLivres {
 
 const NATUREZAS_TABELA: Natureza[] = ['rh', 'encargos', 'custeio', 'investimento', 'tarifas', 'adiantamento_termo'];
 
-export async function lerRecursosLivres(p: Planilhas, quem: Autorizador, pedido: { ano?: number } = {}, hoje?: string): Promise<RecursosLivres> {
+export async function lerRecursosLivres(p: Dados, quem: Autorizador, pedido: { ano?: number } = {}, hoje?: string): Promise<RecursosLivres> {
   const nivel = nivelDe(quem);
   if (nivel === 'totais') throw new ErroPermissao();
   const ano = anoPedido(pedido.ano);

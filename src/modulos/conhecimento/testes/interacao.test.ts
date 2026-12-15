@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { lerTabela, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { lerTabela, type Dados } from '@/nucleo/dados/tabela';
 import { alternarCurtida, comentar, lerInteracao, mudarVisibilidadeComentario } from '../aplicacao/interacao';
 import { darCiencia, lerPublicacao, mudarArquivamento, salvarPublicacao } from '../aplicacao/publicacoes';
 import { ComentariosConhecimento, CurtidasConhecimento } from '../dados/tabelas';
 import { AGORA, auditoriaDe, como, COZINHA, dados, EDITOR, FUNCIONARIO, LEITURA, planilhasDeConhecimento, publicada } from './apoio';
 
 const opc = { agora: AGORA };
-let p: Planilhas;
+let p: Dados;
 beforeEach(async () => {
   p = await planilhasDeConhecimento();
 });

@@ -3,7 +3,7 @@
  * valores de termos, vagas e equipe por função (sem nomes).
  */
 import { z } from 'zod';
-import { booleano, dataOpcional, definirTabela, numeroOpcional, texto, textoOpcional, type Registro } from '@/nucleo/armazenamento/tabela';
+import { booleano, dataOpcional, definirTabela, numeroOpcional, texto, textoOpcional, type Registro } from '@/nucleo/dados/tabela';
 import { FONTES_NUMERO, TIPOS_APORTE, TIPOS_INSTRUMENTO } from '../dominio/termos';
 
 export const PLANILHA_PARCERIAS = 'parcerias';

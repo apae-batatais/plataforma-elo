@@ -15,7 +15,7 @@
  */
 import { z } from 'zod';
 import { ErroPermissao, type Autorizador } from '@/nucleo/acesso/autorizador';
-import { inserirRegistros, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { inserirRegistros, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { Areas, Servicos } from '@/nucleo/estrutura/tabelas';
 import { calcularLinha, COMPONENTES, parametrosCom, somaRateio, validarRateio, type LinhaRateio } from '../dominio/folha';
@@ -206,7 +206,7 @@ export function descreverArquivo(quem: Autorizador, abas: AbaImportada[]): { aba
 }
 
 /** Passo 2: lê o arquivo pelo DE-PARA escolhido e compara com o que já está cadastrado. Não grava nada. */
-export async function analisarImportacao(p: Planilhas, quem: Autorizador, abas: AbaImportada[], mapeamento?: Mapeamento): Promise<Analise> {
+export async function analisarImportacao(p: Dados, quem: Autorizador, abas: AbaImportada[], mapeamento?: Mapeamento): Promise<Analise> {
   exigirImportar(quem);
   if (mapeamento) {
     const erros = conferirMapeamento(abas, mapeamento);
@@ -441,7 +441,7 @@ function lotacaoEmServicos(lotacao: { nome: string; percentual: number }[], mapa
   }));
 }
 
-export async function importarFolha(p: Planilhas, quem: Autorizador, bruta: unknown): Promise<{ postos: number; lotacoes: number }> {
+export async function importarFolha(p: Dados, quem: Autorizador, bruta: unknown): Promise<{ postos: number; lotacoes: number }> {
   exigirImportar(quem);
   const r = esquemaProposta.safeParse(bruta);
   if (!r.success) throw new ErroValidacaoFolha('A importação veio incompleta. Envie o arquivo de novo.');

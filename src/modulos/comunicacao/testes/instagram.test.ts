@@ -4,7 +4,7 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { lerTabela, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { lerTabela, type Dados } from '@/nucleo/dados/tabela';
 import { cifrar, decifrar, ErroCifra } from '@/nucleo/credenciais/cifra';
 import { renovarCredencial, segredoDaCredencial } from '@/nucleo/credenciais/credenciais';
 import {
@@ -23,7 +23,7 @@ const SESSAO = 'segredo-da-sessao-de-teste-com-32-caracteres!!';
 const RETORNO = 'https://exemplo.local/comunicacao/instagram/retorno';
 const AGORA = new Date('2026-11-17T12:00:00Z');
 const DIA = 86400000;
-let p: Planilhas;
+let p: Dados;
 
 beforeEach(async () => {
   process.env.ELO_CHAVE_CREDENCIAIS = SEGREDO;

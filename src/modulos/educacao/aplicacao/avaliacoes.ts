@@ -26,10 +26,10 @@ import {
   inserir,
   inserirRegistros,
   lerTabelas,
-  type Planilhas,
+  type Dados,
   type Registro,
   type TabelaLida,
-} from '@/nucleo/armazenamento/tabela';
+} from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { Pessoas, Servicos, VinculosFamiliares, VinculosServico } from '@/nucleo/estrutura/tabelas';
 import { REFERENCIAIS, INSTRUMENTOS_EDUCACAO } from '../dados/instrumentos';
@@ -69,7 +69,7 @@ export interface InstrumentoDisponivel {
 }
 
 /** Garante que os instrumentos da versão atual do Elo estão na aba Instrumentos (idempotente) e os devolve. */
-async function instrumentosGravados(p: Planilhas, tabela: TabelaLida<typeof Instrumentos.esquema>, agora: Date) {
+async function instrumentosGravados(p: Dados, tabela: TabelaLida<typeof Instrumentos.esquema>, agora: Date) {
   const existentes = tabela.ativos();
   const faltam = INSTRUMENTOS_EDUCACAO.filter((i) => !existentes.some((e) => e.codigo === i.codigo && e.versao_instrumento === i.versao));
   let lista = existentes;
@@ -99,7 +99,7 @@ export const chaveInstrumento = (codigo: string, versao: number) => `${codigo}@$
 
 // Leitura básica -----------------------------------------------------------------
 
-export async function carregar(p: Planilhas, agora: Date) {
+export async function carregar(p: Dados, agora: Date) {
   const [servicos, pessoas, vinculos, familiares, instrumentos, aplicacoes, respostas] = await lerTabelas(p, [
     Servicos,
     Pessoas,
@@ -171,7 +171,7 @@ export interface OpcoesParaNova {
 }
 
 /** O que a tela "Nova avaliação" precisa: serviços de Educação do escopo, pessoas visíveis e instrumentos. */
-export async function opcoesParaNova(p: Planilhas, quem: Autorizador, opcoes: { agora?: Date } = {}): Promise<OpcoesParaNova> {
+export async function opcoesParaNova(p: Dados, quem: Autorizador, opcoes: { agora?: Date } = {}): Promise<OpcoesParaNova> {
   const agora = opcoes.agora ?? new Date();
   if (!quem.temPermissaoAlgumEscopo(PERM.avaliar)) throw new ErroPermissao();
   const b = await carregar(p, agora);
@@ -232,7 +232,7 @@ export interface LinhaAplicacao {
 }
 
 /** Aplicações ativas dos serviços em que a pessoa avalia, das mais recentes para as mais antigas. */
-export async function listarAplicacoes(p: Planilhas, quem: Autorizador, opcoes: { agora?: Date } = {}): Promise<LinhaAplicacao[]> {
+export async function listarAplicacoes(p: Dados, quem: Autorizador, opcoes: { agora?: Date } = {}): Promise<LinhaAplicacao[]> {
   if (!quem.temPermissaoAlgumEscopo(PERM.avaliar)) throw new ErroPermissao();
   const b = await carregar(p, opcoes.agora ?? new Date());
   const dados = dadosDePessoas(b);
@@ -309,7 +309,7 @@ export interface AplicacaoDetalhada {
 }
 
 /** Abre uma aplicação. Registra a leitura na auditoria (dado sensível). */
-export async function detalharAplicacao(p: Planilhas, quem: Autorizador, id: string, opcoes: { agora?: Date } = {}): Promise<AplicacaoDetalhada> {
+export async function detalharAplicacao(p: Dados, quem: Autorizador, id: string, opcoes: { agora?: Date } = {}): Promise<AplicacaoDetalhada> {
   const agora = opcoes.agora ?? new Date();
   if (!quem.temPermissaoAlgumEscopo(PERM.avaliar)) throw new ErroPermissao();
   const b = await carregar(p, agora);
@@ -375,7 +375,7 @@ const vazioParaNulo = (t?: string | null) => (t && t.trim() !== '' ? t.trim() : 
  * a correção cria nova aplicação (`corrigirAplicacao`). Grava respostas e dados juntos; erros mantêm tudo.
  */
 export async function salvarAplicacao(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   entrada: EntradaAplicacao,
   opcoes: { id?: string; versao?: number; concluir?: boolean; agora?: Date } = {},
@@ -478,7 +478,7 @@ export async function salvarAplicacao(
 }
 
 /** Inclui as respostas novas e altera as que mudaram (uma linha por item), com auditoria das colunas. */
-async function gravarRespostas(p: Planilhas, quem: Autorizador, aplicacaoId: string, respostas: Respostas, agora: Date) {
+async function gravarRespostas(p: Dados, quem: Autorizador, aplicacaoId: string, respostas: Respostas, agora: Date) {
   const [tabela] = await lerTabelas(p, [TabelaRespostas] as const);
   const atuais = new Map(tabela.ativos().filter((r) => r.aplicacao_id === aplicacaoId).map((r) => [r.item, r]));
   const autoria = { email: quem.email, agora: () => agora };
@@ -505,7 +505,7 @@ async function gravarRespostas(p: Planilhas, quem: Autorizador, aplicacaoId: str
 }
 
 /** Corrigir: cria nova aplicação aberta a partir de uma fechada; a anterior fica no histórico (regra 8). */
-export async function corrigirAplicacao(p: Planilhas, quem: Autorizador, id: string, opcoes: { agora?: Date } = {}): Promise<{ id: string }> {
+export async function corrigirAplicacao(p: Dados, quem: Autorizador, id: string, opcoes: { agora?: Date } = {}): Promise<{ id: string }> {
   const agora = opcoes.agora ?? new Date();
   if (!quem.temPermissaoAlgumEscopo(PERM.avaliar)) throw new ErroPermissao();
   const b = await carregar(p, agora);
@@ -542,7 +542,7 @@ export async function corrigirAplicacao(p: Planilhas, quem: Autorizador, id: str
 }
 
 /** Desistir de uma aplicação aberta: fica com ativo = FALSE e o motivo (nada é apagado). */
-export async function desistirAplicacao(p: Planilhas, quem: Autorizador, id: string, versao: number, motivo: string, opcoes: { agora?: Date } = {}): Promise<void> {
+export async function desistirAplicacao(p: Dados, quem: Autorizador, id: string, versao: number, motivo: string, opcoes: { agora?: Date } = {}): Promise<void> {
   const agora = opcoes.agora ?? new Date();
   if (!quem.temPermissaoAlgumEscopo(PERM.avaliar)) throw new ErroPermissao();
   if (motivo.trim().length < 3) throw new ErroEducacao('Escreva o motivo da desistência.');
@@ -558,7 +558,7 @@ export async function desistirAplicacao(p: Planilhas, quem: Autorizador, id: str
 }
 
 /** Ciente da coordenação técnica: só em aplicação fechada, por quem tem "educacao.ciente" no serviço. Não altera as respostas. */
-export async function darCiente(p: Planilhas, quem: Autorizador, id: string, versao: number, opcoes: { agora?: Date } = {}): Promise<void> {
+export async function darCiente(p: Dados, quem: Autorizador, id: string, versao: number, opcoes: { agora?: Date } = {}): Promise<void> {
   const agora = opcoes.agora ?? new Date();
   if (!quem.temPermissaoAlgumEscopo(PERM.avaliar)) throw new ErroPermissao();
   const b = await carregar(p, agora);
@@ -601,7 +601,7 @@ export interface ComparativoDaPessoa {
  * Comparativo da pessoa no instrumento da aplicação aberta: só aplicações concluídas e vigentes (não corrigidas),
  * de serviços em que quem lê avalia. Registra `leitura` na auditoria.
  */
-export async function comparativoDaPessoa(p: Planilhas, quem: Autorizador, aplicacaoId: string, opcoes: { agora?: Date } = {}): Promise<ComparativoDaPessoa> {
+export async function comparativoDaPessoa(p: Dados, quem: Autorizador, aplicacaoId: string, opcoes: { agora?: Date } = {}): Promise<ComparativoDaPessoa> {
   const agora = opcoes.agora ?? new Date();
   if (!quem.temPermissaoAlgumEscopo(PERM.avaliar)) throw new ErroPermissao();
   const b = await carregar(p, agora);
@@ -647,7 +647,7 @@ export async function comparativoDaPessoa(p: Planilhas, quem: Autorizador, aplic
 }
 
 /** Dados da ficha para imprimir: só aplicação concluída. Registra `exportacao` (e a leitura de abrir). */
-export async function fichaDaAplicacao(p: Planilhas, quem: Autorizador, id: string, opcoes: { agora?: Date } = {}): Promise<AplicacaoDetalhada> {
+export async function fichaDaAplicacao(p: Dados, quem: Autorizador, id: string, opcoes: { agora?: Date } = {}): Promise<AplicacaoDetalhada> {
   const agora = opcoes.agora ?? new Date();
   const a = await detalharAplicacao(p, quem, id, { agora });
   if (a.situacao !== 'fechada') throw new ErroEducacao('A ficha só existe para avaliação concluída.');

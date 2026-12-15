@@ -4,7 +4,7 @@
  * pessoa vê o projeto.
  */
 import type { Autorizador } from '@/nucleo/acesso/autorizador';
-import { lerTabela, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { lerTabela, type Dados } from '@/nucleo/dados/tabela';
 import { ligacaoOk, ligacaoSemPermissao, type Ligacao } from '@/nucleo/ligacoes/ligacao';
 import { Realizado } from '../dados/tabelas';
 
@@ -23,7 +23,7 @@ const arred = (v: number) => Math.round(v * 100) / 100;
 /** Quem pode ver os valores do projeto: a permissão de painel do Orçamento (Financeiro, Diretoria e Leitura). */
 export const podeVerResultadoDoProjeto = (quem: Autorizador) => quem.temPermissao('orcamento.painel.ver');
 
-export async function resultadoDoProjeto(p: Planilhas, quem: Autorizador, projetoId: string): Promise<Ligacao<ResultadoDoProjeto>> {
+export async function resultadoDoProjeto(p: Dados, quem: Autorizador, projetoId: string): Promise<Ligacao<ResultadoDoProjeto>> {
   if (!podeVerResultadoDoProjeto(quem)) return ligacaoSemPermissao();
   const linhas = (await lerTabela(p, Realizado)).ativos().filter((r) => r.projeto_id === projetoId);
   let receita = 0;

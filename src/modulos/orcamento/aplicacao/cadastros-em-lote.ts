@@ -9,7 +9,7 @@
  * são ignorados. Na confirmação, tudo é conferido de novo antes de gravar.
  */
 import { ErroPermissao, type Autorizador } from '@/nucleo/acesso/autorizador';
-import { inserirRegistros, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { inserirRegistros, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { Fontes, GruposGasto } from '../dados/tabelas';
 import { acharCodigoRepetido, chaveCodigoConta, ErroCodigoConta, limparCodigoConta } from '../dominio/codigo-conta';
@@ -55,7 +55,7 @@ function lerRh(t: string): boolean | null {
 }
 
 /** Lê a lista colada. Não grava nada. */
-export async function analisarCadastrosEmLote(p: Planilhas, quem: Autorizador, tipo: TipoCadastro, texto: string): Promise<LinhaCadastroLote[]> {
+export async function analisarCadastrosEmLote(p: Dados, quem: Autorizador, tipo: TipoCadastro, texto: string): Promise<LinhaCadastroLote[]> {
   exigir(quem);
   const [grupos, fontes] = await lerTabelas(p, [GruposGasto, Fontes] as const);
   const existentes = new Map((tipo === 'grupo' ? grupos.todos() : fontes.todos()).map((x) => [nomeComparavel(x.nome), x]));
@@ -142,7 +142,7 @@ export async function analisarCadastrosEmLote(p: Planilhas, quem: Autorizador, t
 }
 
 /** Cadastra as linhas prontas, conferindo tudo de novo. Devolve quantos foram cadastrados. */
-export async function cadastrarEmLote(p: Planilhas, quem: Autorizador, tipo: TipoCadastro, linhas: LinhaCadastroLote[]): Promise<number> {
+export async function cadastrarEmLote(p: Dados, quem: Autorizador, tipo: TipoCadastro, linhas: LinhaCadastroLote[]): Promise<number> {
   exigir(quem);
   const texto = linhas
     .filter((l) => l.situacao === 'ok')

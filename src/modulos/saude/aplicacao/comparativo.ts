@@ -5,7 +5,7 @@
  */
 import { compararCiclos, vencimentoDaReavaliacao, type Comparativo, type Instrumento } from '@/capacidades/motor-avaliacao';
 import { ErroPermissao, type Autorizador } from '@/nucleo/acesso/autorizador';
-import { lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { Pessoas, VinculosFamiliares, VinculosServico } from '@/nucleo/estrutura/tabelas';
 import { Aplicacoes, Instrumentos, Respostas } from '../dados/tabelas';
@@ -40,7 +40,7 @@ export interface ComparativoDaPessoa {
   abertaId: string | null;
 }
 
-export async function comparativoDaPessoa(p: Planilhas, quem: Autorizador, aplicacaoId: string, opcoes: { agora?: Date } = {}): Promise<ComparativoDaPessoa> {
+export async function comparativoDaPessoa(p: Dados, quem: Autorizador, aplicacaoId: string, opcoes: { agora?: Date } = {}): Promise<ComparativoDaPessoa> {
   const agora = opcoes.agora ?? new Date();
   if (!quem.temPermissaoAlgumEscopo(PERM.avaliar)) throw new ErroPermissao();
   const [aplicacoes, respostas, instrumentos, pessoas, vinculos, familiares] = await lerTabelas(p, [Aplicacoes, Respostas, Instrumentos, Pessoas, VinculosServico, VinculosFamiliares] as const);
@@ -97,7 +97,7 @@ export async function comparativoDaPessoa(p: Planilhas, quem: Autorizador, aplic
 }
 
 /** Dados da ficha para imprimir: só aplicação fechada. Registra `exportacao`. */
-export async function fichaDaAplicacao(p: Planilhas, quem: Autorizador, id: string, opcoes: { agora?: Date } = {}): Promise<AplicacaoDetalhada> {
+export async function fichaDaAplicacao(p: Dados, quem: Autorizador, id: string, opcoes: { agora?: Date } = {}): Promise<AplicacaoDetalhada> {
   const agora = opcoes.agora ?? new Date();
   const a = await detalharAplicacao(p, quem, id, { agora });
   if (a.situacao !== 'fechada') throw new ErroSaude('A ficha só existe para avaliação concluída.');

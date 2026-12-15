@@ -6,7 +6,7 @@
  */
 import type { Autorizador } from '@/nucleo/acesso/autorizador';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { atualizar, inserir, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, inserir, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { LigacoesProjeto, Projetos, type RegProjeto } from '../dados/tabelas';
 import { ErroProjetos, type Etapa } from '../dominio/projeto';
 import { auditar, autoriaDe, equipesAtivas, lerConfig, podeVerProjeto, registrarHistorico, type Opcoes } from './comum';
@@ -21,13 +21,13 @@ export type ResultadoReceita = { estado: 'nao_se_aplica' } | { estado: 'criada' 
 
 const motivoDe = (e: unknown, padrao = 'erro de gravação no Orçamento') => (e instanceof Error ? e.message.replace(/\.$/, '') : padrao);
 
-async function ligacaoDaReceita(p: Planilhas, projetoId: string) {
+async function ligacaoDaReceita(p: Dados, projetoId: string) {
   const [ligacoes] = await lerTabelas(p, [LigacoesProjeto] as const);
   return ligacoes.ativos().find((l) => l.projeto_id === projetoId && l.app === 'fonte_receita');
 }
 
 /** Cria (ou confirma) o item de receita e guarda a ligação. Lança erro em português se não der. */
-async function criarReceita(p: Planilhas, quem: Autorizador, r: RegProjeto, catalogo: CatalogoReceitas | null | undefined, agora: Date): Promise<{ receitaId: string; criada: boolean }> {
+async function criarReceita(p: Dados, quem: Autorizador, r: RegProjeto, catalogo: CatalogoReceitas | null | undefined, agora: Date): Promise<{ receitaId: string; criada: boolean }> {
   if (r.tipo !== 'captacao') throw new ErroProjetos('Só evento de captação tem receita no Orçamento.');
   if (!catalogo) throw new ErroProjetos('O Orçamento não está ativo nesta instituição.');
   if (!r.fonte_receita_id) throw new ErroProjetos('Peça ao Financeiro para cadastrar a fonte do evento e escolha a fonte na ficha do evento.');
@@ -51,7 +51,7 @@ async function criarReceita(p: Planilhas, quem: Autorizador, r: RegProjeto, cata
 }
 
 /** Chamado pela decisão final de "seguir" na porta 2: nunca lança; a decisão já está gravada (regra L17). */
-export async function pedirReceitaNaDecisao(p: Planilhas, quem: Autorizador, projetoId: string, catalogo: CatalogoReceitas | null | undefined, agora: Date): Promise<ResultadoReceita> {
+export async function pedirReceitaNaDecisao(p: Dados, quem: Autorizador, projetoId: string, catalogo: CatalogoReceitas | null | undefined, agora: Date): Promise<ResultadoReceita> {
   const [tabela] = await lerTabelas(p, [Projetos] as const);
   const r = tabela.porId(projetoId);
   if (!r || r.tipo !== 'captacao') return { estado: 'nao_se_aplica' };
@@ -70,7 +70,7 @@ export async function pedirReceitaNaDecisao(p: Planilhas, quem: Autorizador, pro
 }
 
 /** Botão "Lançar receita no Orçamento": quem decide a porta ou gerencia o projeto refaz sem duplicar. */
-export async function lancarReceitaDoEvento(p: Planilhas, quem: Autorizador, projetoId: string, catalogo: CatalogoReceitas | null | undefined, opcoes: Opcoes & { fonteId?: string | null } = {}): Promise<{ receitaId: string; criada: boolean }> {
+export async function lancarReceitaDoEvento(p: Dados, quem: Autorizador, projetoId: string, catalogo: CatalogoReceitas | null | undefined, opcoes: Opcoes & { fonteId?: string | null } = {}): Promise<{ receitaId: string; criada: boolean }> {
   const agora = opcoes.agora ?? new Date();
   if (!quem.temPermissaoAlgumEscopo('projetos.acessar')) throw new ErroPermissao();
   const [[tabela], config, equipes] = await Promise.all([lerTabelas(p, [Projetos] as const), lerConfig(p), equipesAtivas(p)]);
@@ -98,7 +98,7 @@ export async function lancarReceitaDoEvento(p: Planilhas, quem: Autorizador, pro
 }
 
 /** Projeto cancelado ou parado: encerra o item no Orçamento e a ligação. Nunca lança; o histórico conta o que houve. */
-export async function encerrarReceitaDoEvento(p: Planilhas, quem: Autorizador, projetoId: string, catalogo: CatalogoReceitas | null | undefined, agora: Date): Promise<void> {
+export async function encerrarReceitaDoEvento(p: Dados, quem: Autorizador, projetoId: string, catalogo: CatalogoReceitas | null | undefined, agora: Date): Promise<void> {
   const [tabela] = await lerTabelas(p, [Projetos] as const);
   const r = tabela.porId(projetoId);
   if (!r || r.tipo !== 'captacao') return;
@@ -138,7 +138,7 @@ export interface LigacaoEvento {
 }
 
 /** Lê a parte do evento para a aba Ligações. Devolve `null` se a pessoa não vê o projeto. */
-export async function lerLigacaoEvento(p: Planilhas, quem: Autorizador, projetoId: string, catalogoOrcamento: CatalogoReceitas | null | undefined): Promise<LigacaoEvento | null> {
+export async function lerLigacaoEvento(p: Dados, quem: Autorizador, projetoId: string, catalogoOrcamento: CatalogoReceitas | null | undefined): Promise<LigacaoEvento | null> {
   if (!quem.temPermissaoAlgumEscopo('projetos.acessar')) throw new ErroPermissao();
   const [[tabela], config, equipes] = await Promise.all([lerTabelas(p, [Projetos] as const), lerConfig(p), equipesAtivas(p)]);
   const r = tabela.porId(projetoId);

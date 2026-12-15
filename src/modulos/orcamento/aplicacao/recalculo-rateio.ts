@@ -4,7 +4,7 @@
  * Arquivo sem dependência de folha, previsão ou regras-rateio (os números de profissionais chegam por
  * parâmetro), para a folha, as regras e os centros de custo poderem chamar o recálculo sem formar ciclo.
  */
-import { atualizarVarios, inserirRegistros, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizarVarios, inserirRegistros, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import type { Autorizador } from '@/nucleo/acesso/autorizador';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { Servicos } from '@/nucleo/estrutura/tabelas';
@@ -29,7 +29,7 @@ export interface ContextoCalculo {
   nomeServico: Map<string, string>;
 }
 
-export async function contextoDeCalculo(p: Planilhas, profissionais: Profissionais): Promise<ContextoCalculo> {
+export async function contextoDeCalculo(p: Dados, profissionais: Profissionais): Promise<ContextoCalculo> {
   const [servicos, centrosT, despesas] = await lerTabelas(p, [Servicos, CentrosCusto, Despesas] as const);
   const prof = await profissionais();
   const porServ = new Map(centrosT.ativos().map((c) => [c.servico, c]));
@@ -76,7 +76,7 @@ const assinatura = (m: Map<string, number[]>) => JSON.stringify([...m].sort(([a]
  * Deixa as despesas geradas de um lançamento como o cálculo atual manda. Só mexe se algo mudou.
  * Devolve quantas despesas foram geradas e quantas encerradas.
  */
-export async function sincronizar(p: Planilhas, quem: Autorizador, lanc: RegLancamentoRateio, ctx: ContextoCalculo): Promise<{ geradas: number; encerradas: number; semDespesa: boolean }> {
+export async function sincronizar(p: Dados, quem: Autorizador, lanc: RegLancamentoRateio, ctx: ContextoCalculo): Promise<{ geradas: number; encerradas: number; semDespesa: boolean }> {
   const [despesasT] = await lerTabelas(p, [Despesas] as const);
   const atuais = despesasT.ativos().filter((d) => d.lancamento_rateio_id === lanc.id);
   const novas = partesPorServico(ctx, lanc.regra_rateio_id, lanc.ano, mesesDe(lanc));
@@ -130,7 +130,7 @@ export interface Gatilho {
  * de um serviço ou a lotação. Só atinge lançamentos de exercício em elaboração; os de exercício aprovado
  * ficam congelados. Não pede permissão de lançar: quem alterou a origem já foi autorizado lá.
  */
-export async function recalcularLancamentosAfetados(p: Planilhas, quem: Autorizador, gatilho: Gatilho, profissionais: Profissionais): Promise<number> {
+export async function recalcularLancamentosAfetados(p: Dados, quem: Autorizador, gatilho: Gatilho, profissionais: Profissionais): Promise<number> {
   const [exercicios, lancT, servicos] = await lerTabelas(p, [Exercicios, LancamentosRateio, Servicos] as const);
   const abertos = new Set(exercicios.ativos().filter((e) => e.situacao === 'elaboracao').map((e) => e.ano));
   const candidatos = lancT.ativos().filter((l) => abertos.has(l.ano));

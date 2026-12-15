@@ -5,7 +5,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Autorizador, ErroPermissao } from '@/nucleo/acesso/autorizador';
 import { armazenamentoEducacaoNoBanco } from './apoio-banco';
-import { inserir, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { inserir, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { popularDadosFicticios } from '@/nucleo/estrutura/dados-ficticios';
 import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
 import { Atribuicoes, PerfilPermissoes, Pessoas, Servicos, Usuarios, VinculosServico } from '@/nucleo/estrutura/tabelas';
@@ -26,7 +26,7 @@ const PADROES = [
 const DIR = 'diretoria@exemplo.local';
 
 describe('painel de Educação', () => {
-  let p: Planilhas;
+  let p: Dados;
   let pessoas: string[];
   const como = async (email: string) => {
     const [u, a, pp, s] = await lerTabelas(p, [Usuarios, Atribuicoes, PerfilPermissoes, Servicos] as const);
@@ -51,7 +51,7 @@ describe('painel de Educação', () => {
   };
 
   beforeEach(async () => {
-    p = { armazenamento: await armazenamentoEducacaoNoBanco(), idDe: (c) => c };
+    p = { armazenamento: await armazenamentoEducacaoNoBanco() };
     const permissoes = Object.entries(manifesto.permissoesPorPerfil).flatMap(([perfil, l]) => l.map((permissao) => ({ perfil, permissao })));
     await prepararEstrutura(p, { tabelas: [...TABELAS_EDUCACAO] as never, perfis: manifesto.perfis, permissoes });
     await popularDadosFicticios(p);

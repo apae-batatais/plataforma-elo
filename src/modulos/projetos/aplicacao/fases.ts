@@ -4,7 +4,7 @@
  */
 import type { Autorizador } from '@/nucleo/acesso/autorizador';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { atualizar, ErroConflito, inserir, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, ErroConflito, inserir, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { Usuarios } from '@/nucleo/estrutura/tabelas';
 import { Atividades, MarcoLogico, ProjetoDocumentos, ProjetoEquipe, ProjetoOrcamento, Projetos, Riscos, type RegAtividade, type RegDocumento, type RegEquipe, type RegLinhaOrcamento, type RegMarco, type RegProjeto, type RegRisco } from '../dados/tabelas';
 import {
@@ -39,7 +39,7 @@ export function podeGerenciar(quem: Autorizador, r: Pick<RegProjeto, 'responsave
   return !!r.servico && quem.temPermissao('projetos.gerenciar', { tipo: 'servico', codigo: r.servico });
 }
 
-export async function projetoVisivel(p: Planilhas, quem: Autorizador, id: string): Promise<RegProjeto> {
+export async function projetoVisivel(p: Dados, quem: Autorizador, id: string): Promise<RegProjeto> {
   if (!quem.temPermissaoAlgumEscopo('projetos.acessar')) throw new ErroPermissao();
   const [projetos, config, equipes] = await Promise.all([lerTabelas(p, [Projetos] as const).then(([t]) => t), lerConfig(p), equipesAtivas(p)]);
   const r = projetos.porId(id);
@@ -47,7 +47,7 @@ export async function projetoVisivel(p: Planilhas, quem: Autorizador, id: string
   return r;
 }
 
-export async function projetoParaAlterar(p: Planilhas, quem: Autorizador, id: string, fases: NumeroFase[]): Promise<RegProjeto> {
+export async function projetoParaAlterar(p: Dados, quem: Autorizador, id: string, fases: NumeroFase[]): Promise<RegProjeto> {
   const r = await projetoVisivel(p, quem, id);
   if (!podeGerenciar(quem, r)) throw new ErroPermissao('Só quem gerencia o projeto altera esta parte.');
   const etapa = r.etapa;
@@ -70,7 +70,7 @@ export const conteudoDe = (d: RegDocumento): ConteudoDocumento => JSON.parse(d.c
  * `versaoDoc` é a versão da linha que a pessoa viu (null se ainda não havia documento).
  */
 export async function salvarDocumento(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   projetoId: string,
   tipo: TipoDocumento,
@@ -116,7 +116,7 @@ export interface DadosItemMarco {
   acima: string | null;
 }
 
-async function conferirItem(p: Planilhas, projetoId: string, d: DadosItemMarco, proprioId: string | null) {
+async function conferirItem(p: Dados, projetoId: string, d: DadosItemMarco, proprioId: string | null) {
   if (!NIVEIS_MARCO.includes(d.nivel)) throw new ErroProjetos('Escolha o nível do item.');
   const descricao = d.descricao.trim();
   if (!descricao) throw new ErroProjetos('Descreva o item.');
@@ -133,7 +133,7 @@ async function conferirItem(p: Planilhas, projetoId: string, d: DadosItemMarco, 
   return { doProjeto, descricao, acima: esperado ? acima : null };
 }
 
-export async function adicionarItemMarco(p: Planilhas, quem: Autorizador, projetoId: string, d: DadosItemMarco, opcoes: Opcoes = {}): Promise<void> {
+export async function adicionarItemMarco(p: Dados, quem: Autorizador, projetoId: string, d: DadosItemMarco, opcoes: Opcoes = {}): Promise<void> {
   const agora = opcoes.agora ?? new Date();
   await projetoParaAlterar(p, quem, projetoId, [1, 2]);
   const { doProjeto, descricao, acima } = await conferirItem(p, projetoId, d, null);
@@ -156,7 +156,7 @@ export async function adicionarItemMarco(p: Planilhas, quem: Autorizador, projet
   await registrarHistorico(p, quem, projetoId, 'Item do marco lógico incluído', null, agora);
 }
 
-export async function alterarItemMarco(p: Planilhas, quem: Autorizador, projetoId: string, itemId: string, versao: number, d: DadosItemMarco, opcoes: Opcoes = {}): Promise<void> {
+export async function alterarItemMarco(p: Dados, quem: Autorizador, projetoId: string, itemId: string, versao: number, d: DadosItemMarco, opcoes: Opcoes = {}): Promise<void> {
   const agora = opcoes.agora ?? new Date();
   await projetoParaAlterar(p, quem, projetoId, [1, 2]);
   const { doProjeto, descricao, acima } = await conferirItem(p, projetoId, d, itemId);
@@ -176,7 +176,7 @@ export async function alterarItemMarco(p: Planilhas, quem: Autorizador, projetoI
 }
 
 /** Nada é apagado: o item fica inativo. Item que tem outros apontando para ele não sai. */
-export async function retirarItemMarco(p: Planilhas, quem: Autorizador, projetoId: string, itemId: string, versao: number, opcoes: Opcoes = {}): Promise<void> {
+export async function retirarItemMarco(p: Dados, quem: Autorizador, projetoId: string, itemId: string, versao: number, opcoes: Opcoes = {}): Promise<void> {
   const agora = opcoes.agora ?? new Date();
   await projetoParaAlterar(p, quem, projetoId, [1, 2]);
   const [itens] = await lerTabelas(p, [MarcoLogico] as const);
@@ -206,7 +206,7 @@ function conferirRisco(d: DadosRisco) {
 }
 
 /** Riscos mudam nas fases 1 e 2 e também na implementação (P4). */
-async function projetoParaRiscos(p: Planilhas, quem: Autorizador, projetoId: string): Promise<RegProjeto> {
+async function projetoParaRiscos(p: Dados, quem: Autorizador, projetoId: string): Promise<RegProjeto> {
   const r = await projetoVisivel(p, quem, projetoId);
   if (r.etapa === 'implementacao') {
     if (!podeGerenciar(quem, r)) throw new ErroPermissao('Só quem gerencia o projeto altera esta parte.');
@@ -215,7 +215,7 @@ async function projetoParaRiscos(p: Planilhas, quem: Autorizador, projetoId: str
   return projetoParaAlterar(p, quem, projetoId, [1, 2]);
 }
 
-export async function registrarRisco(p: Planilhas, quem: Autorizador, projetoId: string, d: DadosRisco, opcoes: Opcoes = {}): Promise<void> {
+export async function registrarRisco(p: Dados, quem: Autorizador, projetoId: string, d: DadosRisco, opcoes: Opcoes = {}): Promise<void> {
   const agora = opcoes.agora ?? new Date();
   await projetoParaRiscos(p, quem, projetoId);
   const campos = { projeto_id: projetoId, ...conferirRisco(d), situacao: 'aberto' as const };
@@ -224,7 +224,7 @@ export async function registrarRisco(p: Planilhas, quem: Autorizador, projetoId:
   await registrarHistorico(p, quem, projetoId, 'Risco registrado', null, agora);
 }
 
-export async function encerrarRisco(p: Planilhas, quem: Autorizador, projetoId: string, riscoId: string, versao: number, opcoes: Opcoes = {}): Promise<void> {
+export async function encerrarRisco(p: Dados, quem: Autorizador, projetoId: string, riscoId: string, versao: number, opcoes: Opcoes = {}): Promise<void> {
   const agora = opcoes.agora ?? new Date();
   await projetoParaRiscos(p, quem, projetoId);
   const [riscos] = await lerTabelas(p, [Riscos] as const);
@@ -238,7 +238,7 @@ export async function encerrarRisco(p: Planilhas, quem: Autorizador, projetoId: 
 // ---------- Equipe ----------
 
 /** Regra de borda 5: a equipe só vê o projeto; quem gerencia inclui e encerra a participação. */
-export async function adicionarMembro(p: Planilhas, quem: Autorizador, projetoId: string, email: string, funcao: string, opcoes: Opcoes = {}): Promise<void> {
+export async function adicionarMembro(p: Dados, quem: Autorizador, projetoId: string, email: string, funcao: string, opcoes: Opcoes = {}): Promise<void> {
   const agora = opcoes.agora ?? new Date();
   const r = await projetoVisivel(p, quem, projetoId);
   if (!podeGerenciar(quem, r)) throw new ErroPermissao('Só quem gerencia o projeto altera a equipe.');
@@ -254,7 +254,7 @@ export async function adicionarMembro(p: Planilhas, quem: Autorizador, projetoId
   await registrarHistorico(p, quem, projetoId, 'Pessoa incluída na equipe', e, agora);
 }
 
-export async function encerrarMembro(p: Planilhas, quem: Autorizador, projetoId: string, membroId: string, versao: number, opcoes: Opcoes = {}): Promise<void> {
+export async function encerrarMembro(p: Dados, quem: Autorizador, projetoId: string, membroId: string, versao: number, opcoes: Opcoes = {}): Promise<void> {
   const agora = opcoes.agora ?? new Date();
   const r = await projetoVisivel(p, quem, projetoId);
   if (!podeGerenciar(quem, r)) throw new ErroPermissao('Só quem gerencia o projeto altera a equipe.');
@@ -336,7 +336,7 @@ export function situacaoDosItens(
 }
 
 /** Lê a fase do projeto (regra "quem vê o quê": quem não vê o projeto não vê nada). */
-export async function lerFase(p: Planilhas, quem: Autorizador, projetoId: string): Promise<Fase | null> {
+export async function lerFase(p: Dados, quem: Autorizador, projetoId: string): Promise<Fase | null> {
   let r: RegProjeto;
   try {
     r = await projetoVisivel(p, quem, projetoId);
@@ -375,7 +375,7 @@ export async function lerFase(p: Planilhas, quem: Autorizador, projetoId: string
 }
 
 /** Preenche o Termo de Abertura com o que já existe: proposta, estimativas e tolerâncias padrão (melhoria de uso). */
-export async function termoPreenchido(p: Planilhas, quem: Autorizador, projetoId: string): Promise<ConteudoDocumento> {
+export async function termoPreenchido(p: Dados, quem: Autorizador, projetoId: string): Promise<ConteudoDocumento> {
   const f = await lerFase(p, quem, projetoId);
   if (!f) throw new ErroProjetos('Projeto não encontrado.');
   if (f.documentos.termo_abertura) return conteudoDe(f.documentos.termo_abertura);
@@ -397,7 +397,7 @@ export async function termoPreenchido(p: Planilhas, quem: Autorizador, projetoId
 }
 
 /** Do fim da fase 1 para a fase 2: só com todos os itens da fase 1 prontos. */
-export async function avancarFase(p: Planilhas, quem: Autorizador, projetoId: string, versao: number, opcoes: Opcoes = {}): Promise<void> {
+export async function avancarFase(p: Dados, quem: Autorizador, projetoId: string, versao: number, opcoes: Opcoes = {}): Promise<void> {
   const agora = opcoes.agora ?? new Date();
   const r = await projetoParaAlterar(p, quem, projetoId, [1]);
   if (r.versao !== versao) throw new ErroConflito(projetoId);
@@ -411,7 +411,7 @@ export async function avancarFase(p: Planilhas, quem: Autorizador, projetoId: st
 
 // ---------- Termo de Abertura aprovado (regra 13) ----------
 
-export async function termoAprovado(p: Planilhas, projetoId: string): Promise<RegDocumento | undefined> {
+export async function termoAprovado(p: Dados, projetoId: string): Promise<RegDocumento | undefined> {
   const [docs] = await lerTabelas(p, [ProjetoDocumentos] as const);
   return ultimo(docs.ativos().filter((d) => d.projeto_id === projetoId && d.tipo === 'termo_abertura' && d.situacao === 'aprovado'));
 }
@@ -420,14 +420,14 @@ export async function termoAprovado(p: Planilhas, projetoId: string): Promise<Re
  * Regra 13: nenhum projeto entra em implementação (nem lança relatório) sem Termo de Abertura aprovado.
  * As entregas seguintes chamam isto antes de iniciar a implementação.
  */
-export async function exigirTermoAprovado(p: Planilhas, projetoId: string): Promise<RegDocumento> {
+export async function exigirTermoAprovado(p: Dados, projetoId: string): Promise<RegDocumento> {
   const d = await termoAprovado(p, projetoId);
   if (!d) throw new ErroProjetos('Sem Termo de Abertura aprovado, o projeto não pode começar a implementação.');
   return d;
 }
 
 /** Chamado pela decisão final de "seguir" na porta 2: aprova a última versão do Termo e grava o valor aprovado. */
-export async function aprovarTermo(p: Planilhas, quem: Autorizador, projetoId: string, agora: Date): Promise<void> {
+export async function aprovarTermo(p: Dados, quem: Autorizador, projetoId: string, agora: Date): Promise<void> {
   const [docs, projetos] = await lerTabelas(p, [ProjetoDocumentos, Projetos] as const);
   const doTermo = docs.ativos().filter((d) => d.projeto_id === projetoId && d.tipo === 'termo_abertura');
   const novo = ultimo(doTermo.filter((d) => d.situacao === 'rascunho'));
@@ -450,7 +450,7 @@ export async function aprovarTermo(p: Planilhas, quem: Autorizador, projetoId: s
  * Do fim da fase 3 para a implementação, nos portes sem porta do plano. Exige Termo de Abertura aprovado
  * (regra 13) e todos os itens da fase 3 prontos. Nos portes com porta do plano, quem inicia é a decisão da porta 3.
  */
-export async function iniciarImplementacao(p: Planilhas, quem: Autorizador, projetoId: string, versao: number, opcoes: Opcoes = {}): Promise<void> {
+export async function iniciarImplementacao(p: Dados, quem: Autorizador, projetoId: string, versao: number, opcoes: Opcoes = {}): Promise<void> {
   const agora = opcoes.agora ?? new Date();
   const r = await projetoParaAlterar(p, quem, projetoId, [3]);
   if (!ehEu(quem, r.responsavel)) throw new ErroPermissao('Só o responsável inicia a implementação.');

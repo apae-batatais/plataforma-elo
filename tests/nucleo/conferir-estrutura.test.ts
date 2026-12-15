@@ -5,8 +5,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import { Autorizador } from '@/nucleo/acesso/autorizador';
-import { armazenamentoDeTeste } from '../apoio/planilhas-teste';
-import { atualizar, inserir, lerTabela, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { armazenamentoDeTeste } from '../apoio/dados-teste';
+import { atualizar, inserir, lerTabela, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { popularDadosFicticios } from '@/nucleo/estrutura/dados-ficticios';
 import { conferirEstrutura, prepararEstrutura } from '@/nucleo/estrutura/preparar';
 import { Atribuicoes, PerfilPermissoes, Servicos, Usuarios } from '@/nucleo/estrutura/tabelas';
@@ -14,13 +14,13 @@ import { navegacaoDoUsuario } from '@/plataforma/navegacao';
 import { ESTRUTURA_DOS_MODULOS } from '@/plataforma/registro-modulos';
 
 async function montar() {
-  const p: Planilhas = { armazenamento: await armazenamentoDeTeste(), idDe: (c) => c };
+  const p: Dados = { armazenamento: await armazenamentoDeTeste() };
   await prepararEstrutura(p, ESTRUTURA_DOS_MODULOS);
   await popularDadosFicticios(p);
   return p;
 }
 
-async function autorizador(p: Planilhas, email: string) {
+async function autorizador(p: Dados, email: string) {
   const [u, a, pp, s] = await lerTabelas(p, [Usuarios, Atribuicoes, PerfilPermissoes, Servicos] as const);
   return new Autorizador(email, { usuarios: u.ativos(), atribuicoes: a.ativos(), perfilPermissoes: pp.ativos(), servicos: s.todos() });
 }
@@ -65,7 +65,7 @@ describe('conferência da estrutura', () => {
   });
 
   it('banco de antes da atualização: aponta o que falta e o menu volta depois de preparar', async () => {
-    const vazia: Planilhas = { armazenamento: await armazenamentoDeTeste(), idDe: (c) => c };
+    const vazia: Dados = { armazenamento: await armazenamentoDeTeste() };
     // Prepara só com o Núcleo (como uma versão antiga, sem as permissões do Orçamento).
     await prepararEstrutura(vazia, { tabelas: ESTRUTURA_DOS_MODULOS.tabelas });
     await popularDadosFicticios(vazia);

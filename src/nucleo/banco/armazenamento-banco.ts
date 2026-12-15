@@ -11,7 +11,7 @@
  */
 import type { z } from 'zod';
 import { ErroArmazenamento, ErroEstruturaAusente, type Armazenamento, type Celula, type Linha } from '@/nucleo/armazenamento/armazenamento';
-import { cabecalhoDe, ErroConflito, type DefinicaoTabela } from '@/nucleo/armazenamento/tabela';
+import { cabecalhoDe, ErroConflito, type DefinicaoTabela } from '@/nucleo/dados/tabela';
 import { TABELAS_DO_NUCLEO } from '@/nucleo/estrutura/tabelas';
 import type { Banco, Consultas, Valor } from './banco';
 
