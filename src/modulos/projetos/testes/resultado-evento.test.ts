@@ -1,6 +1,6 @@
 /** Entrega L5, parte 3 (regras L18, L19 e L21): resultado do evento, fotografia ao encerrar e comparação da série. */
 import { describe, expect, it } from 'vitest';
-import { atualizar, lerTabela } from '@/nucleo/armazenamento/tabela';
+import { atualizar, lerTabela } from '@/nucleo/dados/tabela';
 import type { LigacaoLida } from '@/nucleo/ligacoes/ligacao';
 import type { LeitorResultado, ResultadoLido } from '../aplicacao/catalogo-orcamento';
 import { cadastrarIdeia, type DadosIdeia } from '../aplicacao/ideias';

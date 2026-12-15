@@ -4,12 +4,12 @@
  * - termo federal com 2 fontes (custeio e piso), unidade da meta em procedimentos;
  * - aporte de julho a dezembro com 6 parcelas, a primeira maior.
  */
-import type { Planilhas } from '@/nucleo/armazenamento/tabela';
+import type { Dados } from '@/nucleo/dados/tabela';
 import { gravarTermo, registrarAporteDemonstracao } from '../aplicacao/parcerias';
 
 const AGORA = new Date('2026-10-15T12:00:00Z');
 
-export async function popularParceriasFicticias(p: Planilhas): Promise<void> {
+export async function popularParceriasFicticias(p: Dados): Promise<void> {
   const educacao = await gravarTermo(
     p,
     'demonstracao',

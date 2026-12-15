@@ -5,7 +5,7 @@
  * planilha); referências a pessoas usam o id.
  */
 import { z } from 'zod';
-import { booleano, dataOpcional, definirTabela, numeroOpcional, texto, textoOpcional, type Registro } from '@/nucleo/armazenamento/tabela';
+import { booleano, dataOpcional, definirTabela, numeroOpcional, texto, textoOpcional, type Registro } from '@/nucleo/dados/tabela';
 
 export const EIXOS = ['assistencia_social', 'educacao', 'saude'] as const;
 export const PAPEIS = ['atendido', 'familiar', 'colaborador', 'voluntario', 'doador', 'parceiro'] as const;
@@ -16,20 +16,20 @@ const codigo = () => z.preprocess((v) => String(v ?? '').trim(), z.string().rege
 
 // Organização -------------------------------------------------------------
 export const Unidades = definirTabela({
-  planilha: 'nucleo',
-  aba: 'Unidades',
+  schema: 'nucleo',
+  tabela: 'Unidades',
   esquema: z.object({ codigo: codigo(), nome: texto() }),
 });
 
 export const Areas = definirTabela({
-  planilha: 'nucleo',
-  aba: 'Areas',
+  schema: 'nucleo',
+  tabela: 'Areas',
   esquema: z.object({ codigo: codigo(), nome: texto() }),
 });
 
 export const Servicos = definirTabela({
-  planilha: 'nucleo',
-  aba: 'Servicos',
+  schema: 'nucleo',
+  tabela: 'Servicos',
   esquema: z.object({
     codigo: codigo(),
     nome: texto(),
@@ -45,8 +45,8 @@ export const Servicos = definirTabela({
 
 // Cadastro Único de Pessoas -------------------------------------------------
 export const Pessoas = definirTabela({
-  planilha: 'nucleo',
-  aba: 'Pessoas',
+  schema: 'nucleo',
+  tabela: 'Pessoas',
   esquema: z.object({
     nome: texto(),
     nome_social: textoOpcional(),
@@ -64,14 +64,14 @@ export const Pessoas = definirTabela({
 });
 
 export const Papeis = definirTabela({
-  planilha: 'nucleo',
-  aba: 'Papeis',
+  schema: 'nucleo',
+  tabela: 'Papeis',
   esquema: z.object({ pessoa_id: texto(), papel: z.enum(PAPEIS), inicio: dataOpcional(), fim: dataOpcional() }),
 });
 
 export const VinculosFamiliares = definirTabela({
-  planilha: 'nucleo',
-  aba: 'VinculosFamiliares',
+  schema: 'nucleo',
+  tabela: 'VinculosFamiliares',
   esquema: z.object({
     pessoa_id: texto(),
     relacionado_id: texto(),
@@ -84,8 +84,8 @@ export const VinculosFamiliares = definirTabela({
 });
 
 export const VinculosServico = definirTabela({
-  planilha: 'nucleo',
-  aba: 'VinculosServico',
+  schema: 'nucleo',
+  tabela: 'VinculosServico',
   esquema: z.object({
     pessoa_id: texto(),
     servico: codigo(),
@@ -97,20 +97,20 @@ export const VinculosServico = definirTabela({
 
 // Acesso -------------------------------------------------------------------
 export const Usuarios = definirTabela({
-  planilha: 'nucleo',
-  aba: 'Usuarios',
+  schema: 'nucleo',
+  tabela: 'Usuarios',
   esquema: z.object({ email: z.preprocess((v) => String(v ?? '').trim().toLowerCase(), z.email()), pessoa_id: textoOpcional() }),
 });
 
 export const Perfis = definirTabela({
-  planilha: 'nucleo',
-  aba: 'Perfis',
+  schema: 'nucleo',
+  tabela: 'Perfis',
   esquema: z.object({ codigo: codigo(), nome: texto(), descricao: textoOpcional() }),
 });
 
 export const PerfilPermissoes = definirTabela({
-  planilha: 'nucleo',
-  aba: 'PerfilPermissoes',
+  schema: 'nucleo',
+  tabela: 'PerfilPermissoes',
   esquema: z.object({
     perfil: codigo(),
     permissao: z.preprocess((v) => String(v ?? '').trim(), z.string().regex(/^[a-z0-9_]+(\.[a-z0-9_]+)+$/)),
@@ -118,8 +118,8 @@ export const PerfilPermissoes = definirTabela({
 });
 
 export const Atribuicoes = definirTabela({
-  planilha: 'nucleo',
-  aba: 'Atribuicoes',
+  schema: 'nucleo',
+  tabela: 'Atribuicoes',
   esquema: z.object({
     usuario_email: z.preprocess((v) => String(v ?? '').trim().toLowerCase(), z.email()),
     perfil: codigo(),
@@ -132,8 +132,8 @@ export const Atribuicoes = definirTabela({
 
 // Encarregado de dados (DPO, LGPD) ---------------------------------------
 export const Encarregados = definirTabela({
-  planilha: 'nucleo',
-  aba: 'Encarregados',
+  schema: 'nucleo',
+  tabela: 'Encarregados',
   esquema: z.object({
     nome: texto(),
     tipo: z.enum(['fisica', 'juridica']),
@@ -151,8 +151,8 @@ export const SERVICOS_DE_CREDENCIAL = ['instagram'] as const;
 export const SITUACOES_DE_CREDENCIAL = ['conectada', 'expirando', 'expirada', 'desconectada'] as const;
 
 export const Credenciais = definirTabela({
-  planilha: 'nucleo',
-  aba: 'Credenciais',
+  schema: 'nucleo',
+  tabela: 'Credenciais',
   esquema: z.object({
     instituicao: texto(),
     servico: z.enum(SERVICOS_DE_CREDENCIAL),
@@ -172,8 +172,8 @@ export const Credenciais = definirTabela({
 export const ACOES_AUDITORIA = ['leitura', 'inclusao', 'alteracao', 'encerramento', 'exportacao', 'entrada', 'estrutura'] as const;
 
 export const RegistrosAuditoria = definirTabela({
-  planilha: 'auditoria',
-  aba: 'Registros',
+  schema: 'auditoria',
+  tabela: 'Registros',
   modo: 'somente_inclusao',
   esquema: z.object({
     ocorrido_em: texto(),
@@ -187,8 +187,8 @@ export const RegistrosAuditoria = definirTabela({
 
 /** Feriados da instituição: dias que não contam como úteis nos prazos dos apps. */
 export const Feriados = definirTabela({
-  planilha: 'nucleo',
-  aba: 'Feriados',
+  schema: 'nucleo',
+  tabela: 'Feriados',
   esquema: z.object({ data: texto(), nome: texto() }),
 });
 

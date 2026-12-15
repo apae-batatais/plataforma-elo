@@ -5,11 +5,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Autorizador, ErroPermissao } from '@/nucleo/acesso/autorizador';
 import { atribuirPerfil, cadastrarServico, cadastrarUsuario, editarServico, excluirServico, reativarServico } from '@/nucleo/acesso/gestao';
-import { inserir, lerTabela, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { inserir, lerTabela, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { Atribuicoes, Pessoas, PerfilPermissoes, RegistrosAuditoria, Servicos, Usuarios, VinculosServico } from '@/nucleo/estrutura/tabelas';
-import { planilhasDeTeste } from '../apoio/planilhas-teste';
+import { dadosDeTeste } from '../apoio/dados-teste';
 
-let p: Planilhas;
+let p: Dados;
 const leitura = () => lerTabelas(p, [Usuarios, Atribuicoes, PerfilPermissoes, Servicos] as const);
 const admin = async () => {
   const [usuarios, atribuicoes, perfilPermissoes, servicos] = await leitura();
@@ -18,7 +18,7 @@ const admin = async () => {
 const servico = async (codigo: string) => (await lerTabela(p, Servicos)).todos().find((s) => s.codigo === codigo)!;
 
 beforeEach(async () => {
-  p = await planilhasDeTeste();
+  p = await dadosDeTeste();
   await cadastrarServico(p, await admin(), { codigo: 'oficina', nome: 'Oficina', unidade: 'sede', area: 'assistencia_social', vagas: 10 });
 });
 

@@ -5,7 +5,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Autorizador, ErroPermissao } from '@/nucleo/acesso/autorizador';
 import { armazenamentoSaudeNoBanco } from './apoio-banco';
-import { lerTabela, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { lerTabela, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { popularDadosFicticios } from '@/nucleo/estrutura/dados-ficticios';
 import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
 import { Atribuicoes, PerfilPermissoes, RegistrosAuditoria, Servicos, Usuarios, VinculosServico } from '@/nucleo/estrutura/tabelas';
@@ -27,7 +27,7 @@ describe('situação da reavaliação (regra 12)', () => {
 });
 
 describe('comparativo e ficha', () => {
-  let p: Planilhas;
+  let p: Dados;
   let pessoaId: string;
   const como = async (email: string) => {
     const [u, a, pp, s] = await lerTabelas(p, [Usuarios, Atribuicoes, PerfilPermissoes, Servicos] as const);
@@ -48,7 +48,7 @@ describe('comparativo e ficha', () => {
   const em = (iso: string) => new Date(`${iso}T15:00:00Z`);
 
   beforeEach(async () => {
-    p = { armazenamento: await armazenamentoSaudeNoBanco(), idDe: (c) => c };
+    p = { armazenamento: await armazenamentoSaudeNoBanco() };
     const permissoes = Object.entries(manifesto.permissoesPorPerfil).flatMap(([perfil, l]) => l.map((permissao) => ({ perfil, permissao })));
     await prepararEstrutura(p, { tabelas: [...TABELAS_SAUDE] as never, perfis: manifesto.perfis, permissoes });
     await popularDadosFicticios(p);

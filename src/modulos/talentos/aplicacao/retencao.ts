@@ -7,7 +7,7 @@
  * é refeita inteira na rodada seguinte. Um candidato que falha não impede os outros.
  */
 import type { ArmazenamentoArquivos } from '@/nucleo/armazenamento/arquivos';
-import { atualizar, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { ArquivosCurriculo, Candidatos, Curriculos, Experiencias, Formacoes, TokensCandidato } from '../dados/tabelas';
 import { LIMITES } from '../dominio/regras';
@@ -20,7 +20,7 @@ export function limiteDeAtividade(agora: Date): Date {
   return d;
 }
 
-export async function anonimizarVencidos(p: Planilhas, arquivos: ArmazenamentoArquivos | null, agora = new Date()): Promise<{ anonimizados: number; falhas: number }> {
+export async function anonimizarVencidos(p: Dados, arquivos: ArmazenamentoArquivos | null, agora = new Date()): Promise<{ anonimizados: number; falhas: number }> {
   const corte = limiteDeAtividade(agora).toISOString();
   const [candidatos] = await lerTabelas(p, [Candidatos] as const);
   // Candidatura em andamento também segura a anonimização, mas só passa a existir na T3.
@@ -38,7 +38,7 @@ export async function anonimizarVencidos(p: Planilhas, arquivos: ArmazenamentoAr
   return { anonimizados, falhas };
 }
 
-async function anonimizar(p: Planilhas, arquivos: ArmazenamentoArquivos | null, candidatoId: string, agora: Date) {
+async function anonimizar(p: Dados, arquivos: ArmazenamentoArquivos | null, candidatoId: string, agora: Date) {
   const autoria = { email: SISTEMA, agora: () => agora };
   const instante = agora.toISOString();
   const [tokens, curriculos, formacoes, experiencias, arqs, candidatos] = await lerTabelas(p, [TokensCandidato, Curriculos, Formacoes, Experiencias, ArquivosCurriculo, Candidatos] as const);

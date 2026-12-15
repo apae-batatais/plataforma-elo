@@ -4,7 +4,7 @@
  */
 import type { Autorizador } from '@/nucleo/acesso/autorizador';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { feriadosAtivos } from '@/nucleo/feriados/feriados';
 import { Areas } from '@/nucleo/estrutura/tabelas';
 import { CalendarioComunicacao, HistoricoComunicacao, PedidosComunicacao } from '../dados/tabelas';
@@ -13,7 +13,7 @@ import { ErroComunicacao } from '../dominio/pedido';
 import { dataValida } from './calendario';
 
 export async function indicadoresComunicacao(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   periodo: PeriodoIndicadores,
 ): Promise<Indicadores & { areas: Array<{ nome: string; total: number }> }> {

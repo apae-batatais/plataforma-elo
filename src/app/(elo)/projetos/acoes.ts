@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { ErroConflito } from '@/nucleo/armazenamento/tabela';
+import { ErroConflito } from '@/nucleo/dados/tabela';
 import { salvarConfig } from '@/modulos/projetos/aplicacao/configuracoes';
 import { assumirIdeia, cadastrarIdeia, cancelarProjeto, editarIdeia, enviarParaAssumir, retomarProjeto, trocarResponsavel, type DadosIdeia } from '@/modulos/projetos/aplicacao/ideias';
 import {

@@ -6,7 +6,7 @@
  * dados pessoais. Toda alteração grava auditoria com as colunas alteradas, nunca os valores.
  */
 import { ErroPermissao, type Autorizador } from '@/nucleo/acesso/autorizador';
-import { atualizar, inserir, inserirRegistros, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, inserir, inserirRegistros, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { Servicos } from '@/nucleo/estrutura/tabelas';
 import type { NumeroAgregado } from '@/nucleo/ligacoes/numero-agregado';
@@ -133,7 +133,7 @@ function visaoSemRascunhos(tabela: { todos(): RegTermo[]; ativos(): RegTermo[]; 
   };
 }
 
-async function ler(p: Planilhas) {
+async function ler(p: Dados) {
   const [termos, servicos, fontes, parcelas, categorias, aportes, aporteParcelas, equipe, metas, nucleoServicos] = await lerTabelas(p, [
     Termos,
     TermoServicos,
@@ -344,7 +344,7 @@ export interface ResumoTermo {
   pontosDeAtencao: number;
 }
 
-export async function listarTermos(p: Planilhas, quem: Autorizador, agora = new Date()): Promise<ResumoTermo[]> {
+export async function listarTermos(p: Dados, quem: Autorizador, agora = new Date()): Promise<ResumoTermo[]> {
   if (!quem.temPermissaoAlgumEscopo(PERM.ver)) throw new ErroPermissao();
   const l = await ler(p);
   return l.termos
@@ -398,7 +398,7 @@ export interface DetalheTermo extends FichaTermo {
 const situacaoDaMeta = (numero: NumeroAgregado, meta: number | null): 'dentro' | 'abaixo' | null =>
   numero.valor === null || meta === null ? null : numero.valor >= meta ? 'dentro' : 'abaixo';
 
-async function hojeDasMetas(p: Planilhas, f: FichaTermo, leitor: NumerosDePessoas | undefined, dia: string): Promise<Record<string, HojeDaMeta>> {
+async function hojeDasMetas(p: Dados, f: FichaTermo, leitor: NumerosDePessoas | undefined, dia: string): Promise<Record<string, HojeDaMeta>> {
   const r: Record<string, HojeDaMeta> = {};
   const cache = new Map<string, Awaited<ReturnType<NumerosDePessoas['indicadoresDoServico']>>>();
   for (const m of f.metas) {
@@ -423,7 +423,7 @@ async function hojeDasMetas(p: Planilhas, f: FichaTermo, leitor: NumerosDePessoa
   return r;
 }
 
-export async function detalharTermo(p: Planilhas, quem: Autorizador, id: string, agora = new Date(), leitor?: NumerosDePessoas): Promise<DetalheTermo> {
+export async function detalharTermo(p: Dados, quem: Autorizador, id: string, agora = new Date(), leitor?: NumerosDePessoas): Promise<DetalheTermo> {
   if (!quem.temPermissaoAlgumEscopo(PERM.ver)) throw new ErroPermissao();
   const l = await ler(p);
   const t = l.termos.porId(id);
@@ -434,7 +434,7 @@ export async function detalharTermo(p: Planilhas, quem: Autorizador, id: string,
 }
 
 /** Quadro "Per capita e ocupação" por serviço, do início da vigência até o mês atual (ou o fim). */
-async function quadroDe(p: Planilhas, f: FichaTermo, agora: Date): Promise<QuadroServico[]> {
+async function quadroDe(p: Dados, f: FichaTermo, agora: Date): Promise<QuadroServico[]> {
   const dia = hoje(agora);
   const ultimo = mesDe(dia) < mesDe(f.fim) ? mesDe(dia) : mesDe(f.fim);
   const meses = mesDe(f.inicio) <= ultimo ? mesesEntre(mesDe(f.inicio), ultimo) : [];
@@ -456,7 +456,7 @@ async function quadroDe(p: Planilhas, f: FichaTermo, agora: Date): Promise<Quadr
 }
 
 /** Termos em vigor com alerta de vagas ociosas (para a lista). */
-export async function termosComAlertaDeOciosas(p: Planilhas, quem: Autorizador, agora = new Date()): Promise<Set<string>> {
+export async function termosComAlertaDeOciosas(p: Dados, quem: Autorizador, agora = new Date()): Promise<Set<string>> {
   const r = new Set<string>();
   for (const t of await listarTermos(p, quem, agora)) {
     if (t.situacao !== 'em_vigor') continue;
@@ -506,13 +506,13 @@ const linhaFonte = (termoId: string, f: DadosFonte) => ({
   permite_remanejar: f.permiteRemanejar ?? false,
 });
 
-export async function criarTermo(p: Planilhas, quem: Autorizador, d: DadosTermo, agora = new Date()): Promise<string> {
+export async function criarTermo(p: Dados, quem: Autorizador, d: DadosTermo, agora = new Date()): Promise<string> {
   exigirEditar(quem);
   return gravarTermo(p, quem.email, d, agora);
 }
 
 /** Grava o termo já conferido o acesso (também usada pela demonstração). */
-export async function gravarTermo(p: Planilhas, email: string, d: DadosTermo, agora = new Date()): Promise<string> {
+export async function gravarTermo(p: Dados, email: string, d: DadosTermo, agora = new Date()): Promise<string> {
   const quem = { email };
   const autoria = { email: quem.email, agora: () => agora };
   const l = await ler(p);
@@ -583,7 +583,7 @@ export async function gravarTermo(p: Planilhas, email: string, d: DadosTermo, ag
   return termo.id;
 }
 
-export async function adicionarFonte(p: Planilhas, quem: Autorizador, termoId: string, f: DadosFonte, agora = new Date()): Promise<string> {
+export async function adicionarFonte(p: Dados, quem: Autorizador, termoId: string, f: DadosFonte, agora = new Date()): Promise<string> {
   exigirEditar(quem);
   const autoria = { email: quem.email, agora: () => agora };
   const l = await ler(p);
@@ -600,7 +600,7 @@ export async function adicionarFonte(p: Planilhas, quem: Autorizador, termoId: s
   return fonte.id;
 }
 
-export async function registrarAporte(p: Planilhas, quem: Autorizador, termoId: string, a: DadosAporte, agora = new Date()): Promise<string> {
+export async function registrarAporte(p: Dados, quem: Autorizador, termoId: string, a: DadosAporte, agora = new Date()): Promise<string> {
   exigirEditar(quem);
   const autoria = { email: quem.email, agora: () => agora };
   const l = await ler(p);
@@ -637,7 +637,7 @@ export async function registrarAporte(p: Planilhas, quem: Autorizador, termoId: 
 }
 
 /** Aporte lançado errado é cancelado (fica guardado, com ativo = FALSE) e relançado. */
-export async function cancelarAporte(p: Planilhas, quem: Autorizador, aporteId: string, versao: number, agora = new Date()): Promise<void> {
+export async function cancelarAporte(p: Dados, quem: Autorizador, aporteId: string, versao: number, agora = new Date()): Promise<void> {
   exigirEditar(quem);
   const l = await ler(p);
   const a: RegAporte | undefined = l.aportes.porId(aporteId);
@@ -649,7 +649,7 @@ export async function cancelarAporte(p: Planilhas, quem: Autorizador, aporteId: 
   await registrarAuditoria(p, { usuario: quem.email, acao: 'encerramento', entidade: 'Aportes', registroId: aporteId, detalhes: { colunas: r.colunasAlteradas } }, agora);
 }
 
-export async function encerrarFonte(p: Planilhas, quem: Autorizador, fonteId: string, versao: number, agora = new Date()): Promise<void> {
+export async function encerrarFonte(p: Dados, quem: Autorizador, fonteId: string, versao: number, agora = new Date()): Promise<void> {
   exigirEditar(quem);
   const l = await ler(p);
   const f: RegFonte | undefined = l.fontes.porId(fonteId);
@@ -659,7 +659,7 @@ export async function encerrarFonte(p: Planilhas, quem: Autorizador, fonteId: st
   await registrarAuditoria(p, { usuario: quem.email, acao: 'encerramento', entidade: 'TermoFontes', registroId: fonteId, detalhes: { colunas: r.colunasAlteradas } }, agora);
 }
 
-export async function encerrarTermo(p: Planilhas, quem: Autorizador, termoId: string, versao: number, agora = new Date()): Promise<void> {
+export async function encerrarTermo(p: Dados, quem: Autorizador, termoId: string, versao: number, agora = new Date()): Promise<void> {
   exigirEditar(quem);
   const r = await atualizar(p, Termos, termoId, versao, { situacao: 'encerrado' }, { email: quem.email, agora: () => agora });
   await registrarAuditoria(p, { usuario: quem.email, acao: 'encerramento', entidade: 'Termos', registroId: termoId, detalhes: { colunas: r.colunasAlteradas } }, agora);
@@ -670,7 +670,7 @@ export async function encerrarTermo(p: Planilhas, quem: Autorizador, termoId: st
  * unidade de pessoas; "manual" volta ao número digitado. Grava as colunas alteradas na auditoria.
  */
 export async function definirFonteDaMeta(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   metaId: string,
   versao: number,
@@ -694,7 +694,7 @@ export async function definirFonteDaMeta(
   await registrarAuditoria(p, { usuario: quem.email, acao: 'alteracao', entidade: 'Metas', registroId: metaId, detalhes: { colunas: r.colunasAlteradas } }, agora);
 }
 
-export async function definirLimiteOcupacao(p: Planilhas, quem: Autorizador, termoId: string, versao: number, limite: number, agora = new Date()): Promise<void> {
+export async function definirLimiteOcupacao(p: Dados, quem: Autorizador, termoId: string, versao: number, limite: number, agora = new Date()): Promise<void> {
   exigirEditar(quem);
   if (!(limite > 0 && limite <= 100)) throw new ErroTermo('O limite de ocupação fica entre 1% e 100%.');
   const r = await atualizar(p, Termos, termoId, versao, { limite_ocupacao: limite }, { email: quem.email, agora: () => agora });
@@ -703,7 +703,7 @@ export async function definirLimiteOcupacao(p: Planilhas, quem: Autorizador, ter
 
 /** Muda as vagas de um serviço do termo; o valor per capita da fonte se recalcula sozinho. */
 export async function atualizarVagas(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   termoServicoId: string,
   versao: number,
@@ -763,7 +763,7 @@ export interface PedidoRascunho {
  * criação de rascunho; não exige `parcerias.termos.editar`, porque quem decide a porta não é do Financeiro.
  * Idempotente por projeto: se já houve rascunho (mesmo encerrado), devolve o mesmo, sem duplicar.
  */
-export async function criarRascunhoDeTermo(p: Planilhas, quem: { email: string }, d: PedidoRascunho, agora = new Date()): Promise<{ termoId: string; criado: boolean }> {
+export async function criarRascunhoDeTermo(p: Dados, quem: { email: string }, d: PedidoRascunho, agora = new Date()): Promise<{ termoId: string; criado: boolean }> {
   const autoria = { email: quem.email, agora: () => agora };
   const [todos] = await lerTabelas(p, [Termos] as const);
   const existente = todos.todos().find((t) => t.projeto_origem_id === d.projetoId);
@@ -815,7 +815,7 @@ export interface RascunhoDeTermo {
 }
 
 /** Rascunhos que a pessoa vê (mesma permissão dos termos). Só o Financeiro (`editar`) os completa. */
-export async function listarRascunhos(p: Planilhas, quem: Autorizador, origensComProblema: ReadonlySet<string> = new Set()): Promise<RascunhoDeTermo[]> {
+export async function listarRascunhos(p: Dados, quem: Autorizador, origensComProblema: ReadonlySet<string> = new Set()): Promise<RascunhoDeTermo[]> {
   if (!quem.temPermissaoAlgumEscopo(PERM.ver)) throw new ErroPermissao();
   const l = await ler(p);
   return l.rascunhos
@@ -869,7 +869,7 @@ function somarPorMes(ps: readonly Parcela[]): Parcela[] {
  * Regras 25 e 28 (parte usada pelo ponto de atenção L10): resumo do termo ligado a um projeto. Passa pelo
  * `Autorizador`: sem `parcerias.termos.ver` para o termo, devolve `null` e o projeto mostra só o vínculo.
  */
-export async function termoParaProjeto(p: Planilhas, quem: Autorizador, termoId: string, agora = new Date()): Promise<TermoParaProjeto | null> {
+export async function termoParaProjeto(p: Dados, quem: Autorizador, termoId: string, agora = new Date()): Promise<TermoParaProjeto | null> {
   if (!quem.temPermissaoAlgumEscopo(PERM.ver)) return null;
   const l = await ler(p);
   const t = l.termos.porId(termoId);
@@ -914,7 +914,7 @@ export async function termoParaProjeto(p: Planilhas, quem: Autorizador, termoId:
   };
 }
 
-export async function termosParaOrcamento(p: Planilhas, agora = new Date()): Promise<TermoParaOrcamento[]> {
+export async function termosParaOrcamento(p: Dados, agora = new Date()): Promise<TermoParaOrcamento[]> {
   const l = await ler(p);
   return l.termos
     .ativos()
@@ -949,7 +949,7 @@ export async function termosParaOrcamento(p: Planilhas, agora = new Date()): Pro
 }
 
 /** Aporte fictício da demonstração: julho a dezembro, 6 parcelas, a primeira maior. */
-export async function registrarAporteDemonstracao(p: Planilhas, termoId: string, agora: Date): Promise<void> {
+export async function registrarAporteDemonstracao(p: Dados, termoId: string, agora: Date): Promise<void> {
   const l = await ler(p);
   const fonte = l.fontes.ativos().find((f) => f.termo_id === termoId && f.nome === 'Cofinanciamento estadual');
   if (!fonte) return;
@@ -963,7 +963,7 @@ export async function registrarAporteDemonstracao(p: Planilhas, termoId: string,
 const MESES = ['', 'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 
 /** Fim da vigência e parcelas dos termos em vigor que a pessoa já vê. As parcelas vão sem valor. */
-export async function itensDaAgenda(p: Planilhas, quem: Autorizador): Promise<ItemDaAgenda[]> {
+export async function itensDaAgenda(p: Dados, quem: Autorizador): Promise<ItemDaAgenda[]> {
   if (!quem.temPermissaoAlgumEscopo(PERM.ver)) return [];
   const l = await ler(p);
   const itens: ItemDaAgenda[] = [];
@@ -993,7 +993,7 @@ export async function itensDaAgenda(p: Planilhas, quem: Autorizador): Promise<It
 }
 
 /** Termos por número, parceiro ou objeto, só os que a pessoa já vê. */
-export async function buscar(p: Planilhas, quem: Autorizador, termo: string): Promise<ResultadoDaBusca[]> {
+export async function buscar(p: Dados, quem: Autorizador, termo: string): Promise<ResultadoDaBusca[]> {
   if (!quem.temPermissaoAlgumEscopo(PERM.ver)) return [];
   const l = await ler(p);
   return l.termos

@@ -5,7 +5,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Autorizador } from '@/nucleo/acesso/autorizador';
 import { armazenamentoOrcamentoNoBanco } from './apoio-banco';
-import { lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { popularDadosFicticios } from '@/nucleo/estrutura/dados-ficticios';
 import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
 import { Atribuicoes, PerfilPermissoes, Servicos, Usuarios } from '@/nucleo/estrutura/tabelas';
@@ -14,7 +14,7 @@ import { AjustesConciliacao, Contas, PLANILHA_EXECUCAO, Saldos, TABELAS_ORCAMENT
 import { mesAnterior, mesAtualBrasilia } from '../dominio/tesouraria';
 import { manifesto } from '../manifesto';
 
-let p: Planilhas;
+let p: Dados;
 
 async function como(email: string) {
   const [usuarios, atribuicoes, perfilPermissoes, servicos] = await lerTabelas(p, [Usuarios, Atribuicoes, PerfilPermissoes, Servicos] as const);
@@ -22,7 +22,7 @@ async function como(email: string) {
 }
 
 beforeEach(async () => {
-  p = { armazenamento: await armazenamentoOrcamentoNoBanco(), idDe: (c) => c };
+  p = { armazenamento: await armazenamentoOrcamentoNoBanco() };
   await prepararEstrutura(p, {
     tabelas: [...TABELAS_ORCAMENTO] as never,
     perfis: manifesto.perfis,
@@ -61,9 +61,8 @@ describe('permissões da tesouraria', () => {
 
 describe('abas e dados fictícios', () => {
   it('prepararEstrutura cria as três abas na planilha orcamento_execucao', async () => {
-    const abas = await p.armazenamento.listarAbas(PLANILHA_EXECUCAO);
-    expect(abas).toEqual(expect.arrayContaining(['Contas', 'Saldos', 'AjustesConciliacao']));
-    expect([Contas, Saldos, AjustesConciliacao].every((t) => t.planilha === PLANILHA_EXECUCAO)).toBe(true);
+    await expect(lerTabelas(p, [Contas, Saldos, AjustesConciliacao] as const)).resolves.toHaveLength(3);
+    expect([Contas, Saldos, AjustesConciliacao].every((t) => t.schema === PLANILHA_EXECUCAO)).toBe(true);
   });
 
   it('grava 6 contas e deixa exatamente uma conta ativa sem saldo no último mês', async () => {

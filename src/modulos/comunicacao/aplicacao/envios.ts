@@ -14,7 +14,7 @@ import type { Autorizador } from '@/nucleo/acesso/autorizador';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
 import type { ArmazenamentoArquivos } from '@/nucleo/armazenamento/arquivos';
 import { TRECHO_MAXIMO } from '@/nucleo/armazenamento/leitura-de-anexo';
-import { atualizar, ErroConflito, inserir, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, ErroConflito, inserir, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { ErroEmail, LIMITE_ANEXOS_BYTES, type AnexoEmail, type EnviadorDeEmail } from '@/nucleo/email/email';
 import { AnexosComunicacao, EnviosComunicacao, HistoricoComunicacao, PedidosComunicacao, type RegEnvio, type RegPedido } from '../dados/tabelas';
@@ -26,11 +26,11 @@ const SISTEMA = 'rotina@elo';
 const PERM_REVISAR = 'comunicacao.revisar';
 const minutos = (agora: Date, n: number) => new Date(agora.getTime() + n * 60_000).toISOString();
 
-async function auditar(p: Planilhas, usuario: string, acao: 'inclusao' | 'alteracao', id: string, colunas: string[], agora: Date) {
+async function auditar(p: Dados, usuario: string, acao: 'inclusao' | 'alteracao', id: string, colunas: string[], agora: Date) {
   await registrarAuditoria(p, { usuario, acao, entidade: 'EnviosComunicacao', registroId: id, detalhes: { colunas } }, agora);
 }
 
-async function historico(p: Planilhas, pedidoId: string, usuario: string, acao: string, para: RegPedido['situacao'], comentario: string | null, agora: Date) {
+async function historico(p: Dados, pedidoId: string, usuario: string, acao: string, para: RegPedido['situacao'], comentario: string | null, agora: Date) {
   await inserir(p, HistoricoComunicacao, { pedido_id: pedidoId, em: agora.toISOString(), usuario, acao, de: para, para, comentario }, { email: usuario, agora: () => agora });
 }
 
@@ -40,7 +40,7 @@ async function historico(p: Planilhas, pedidoId: string, usuario: string, acao: 
 
 /** Cria ou atualiza o envio do pedido agendado. Quem agenda à mão (`automatico` falso) cancela o envio pendente. */
 export async function sincronizarEnvioDoAgendamento(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   pedido: Pick<RegPedido, 'id' | 'titulo' | 'tipo_peca'>,
   automatico: boolean,
@@ -66,13 +66,13 @@ export async function sincronizarEnvioDoAgendamento(
   await auditar(p, quem.email, 'inclusao', novo.id, Object.keys(campos), agora);
 }
 
-async function cancelarEnvio(p: Planilhas, usuario: string, e: RegEnvio, agora: Date) {
+async function cancelarEnvio(p: Dados, usuario: string, e: RegEnvio, agora: Date) {
   const { colunasAlteradas } = await atualizar(p, EnviosComunicacao, e.id, e.versao, { situacao: 'cancelado' }, { email: usuario, agora: () => agora });
   await auditar(p, usuario, 'alteracao', e.id, colunasAlteradas, agora);
 }
 
 /** Cancela os envios pendentes do pedido (ex.: a Comunicação marcou como publicado à mão). */
-export async function cancelarEnviosPendentes(p: Planilhas, usuario: string, pedidoId: string, agora: Date): Promise<void> {
+export async function cancelarEnviosPendentes(p: Dados, usuario: string, pedidoId: string, agora: Date): Promise<void> {
   const [envios] = await lerTabelas(p, [EnviosComunicacao] as const);
   for (const e of envios.ativos().filter((x) => x.pedido_id === pedidoId && x.situacao === 'pendente')) await cancelarEnvio(p, usuario, e, agora);
 }
@@ -90,7 +90,7 @@ export interface MeiosDeEnvio {
 const motivoResumido = (erro: unknown) =>
   erro instanceof ErroEmail || erro instanceof ErroComunicacao ? erro.message.slice(0, 300) : 'Erro inesperado ao enviar. Tente de novo; se repetir, avise a Operadora do Elo.';
 
-async function anexosDoPedido(p: Planilhas, arquivos: ArmazenamentoArquivos | null, pedidoId: string): Promise<AnexoEmail[]> {
+async function anexosDoPedido(p: Dados, arquivos: ArmazenamentoArquivos | null, pedidoId: string): Promise<AnexoEmail[]> {
   const [anexos] = await lerTabelas(p, [AnexosComunicacao] as const);
   const lista = anexos.ativos().filter((a) => a.pedido_id === pedidoId);
   if (lista.length === 0) return [];
@@ -109,7 +109,7 @@ async function anexosDoPedido(p: Planilhas, arquivos: ArmazenamentoArquivos | nu
 }
 
 /** Envia o que já passou da hora (no máximo 100 por rodada). Devolve só contagens. */
-export async function rodarEnvios(p: Planilhas, meios: MeiosDeEnvio, agora: Date = new Date()): Promise<Record<string, number>> {
+export async function rodarEnvios(p: Dados, meios: MeiosDeEnvio, agora: Date = new Date()): Promise<Record<string, number>> {
   const [envios, pedidos] = await lerTabelas(p, [EnviosComunicacao, PedidosComunicacao] as const);
   const devidos = envios
     .ativos()
@@ -193,7 +193,7 @@ export interface EnvioDoPedido {
 }
 
 /** O envio de release ou artigo do pedido (o mais recente), só para a Comunicação. Sem envio: nulo. */
-export async function envioDoPedido(p: Planilhas, quem: Autorizador, pedidoId: string): Promise<EnvioDoPedido | null> {
+export async function envioDoPedido(p: Dados, quem: Autorizador, pedidoId: string): Promise<EnvioDoPedido | null> {
   if (!quem.temPermissao(PERM_REVISAR)) return null;
   const [envios] = await lerTabelas(p, [EnviosComunicacao] as const);
   const e = envios
@@ -205,14 +205,14 @@ export async function envioDoPedido(p: Planilhas, quem: Autorizador, pedidoId: s
 }
 
 /** Quantos envios esgotaram as tentativas e ainda esperam a Comunicação (aviso da tela inicial). */
-export async function contarEnviosFalhos(p: Planilhas, quem: Autorizador): Promise<number> {
+export async function contarEnviosFalhos(p: Dados, quem: Autorizador): Promise<number> {
   if (!quem.temPermissao(PERM_REVISAR)) return 0;
   const [envios, pedidos] = await lerTabelas(p, [EnviosComunicacao, PedidosComunicacao] as const);
   return envios.ativos().filter((e) => e.situacao === 'falhou' && pedidos.porId(e.pedido_id)?.situacao === 'agendado').length;
 }
 
 /** Põe um envio que falhou de volta na fila: a rotina tenta de novo na próxima rodada, com 3 tentativas novas. */
-export async function tentarEnvioDeNovo(p: Planilhas, quem: Autorizador, envioId: string, versao: number, opcoes: { agora?: Date } = {}): Promise<void> {
+export async function tentarEnvioDeNovo(p: Dados, quem: Autorizador, envioId: string, versao: number, opcoes: { agora?: Date } = {}): Promise<void> {
   if (!quem.temPermissao(PERM_REVISAR)) throw new ErroPermissao();
   const agora = opcoes.agora ?? new Date();
   const [envios, pedidos] = await lerTabelas(p, [EnviosComunicacao, PedidosComunicacao] as const);

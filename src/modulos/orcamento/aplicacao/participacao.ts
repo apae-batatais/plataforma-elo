@@ -5,7 +5,7 @@
  * no escopo do serviço. Só leitura; nada é gravado.
  */
 import { ErroPermissao, type Autorizador } from '@/nucleo/acesso/autorizador';
-import { lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { Cedentes } from '../dados/tabelas';
 import { avisosDeCessao } from './cedidos';
 import { calcularCedidosDoAno } from './cedidos-custo';
@@ -28,7 +28,7 @@ export interface ParticipacaoDoAno {
   cessoesPerto: number;
 }
 
-export async function participacaoDeQuemCede(p: Planilhas, quem: Autorizador, ano: number, agora: Date = new Date()): Promise<ParticipacaoDoAno> {
+export async function participacaoDeQuemCede(p: Dados, quem: Autorizador, ano: number, agora: Date = new Date()): Promise<ParticipacaoDoAno> {
   if (!quem.temPermissao('orcamento.folha.ver')) throw new ErroPermissao();
   const [cedentes] = await lerTabelas(p, [Cedentes] as const);
   const c = await calcularCedidosDoAno(p, ano);
@@ -65,7 +65,7 @@ export interface CedidoDoServicoPorCedente {
 }
 
 /** Só devolve os serviços em que a pessoa tem `orcamento.folha.ver` (escopo de serviço). */
-export async function cedidosPorServicoECedente(p: Planilhas, quem: Autorizador, ano: number): Promise<CedidoDoServicoPorCedente[]> {
+export async function cedidosPorServicoECedente(p: Dados, quem: Autorizador, ano: number): Promise<CedidoDoServicoPorCedente[]> {
   const c = await calcularCedidosDoAno(p, ano);
   return c.porServicoCedente
     .filter((x) => quem.temPermissao('orcamento.folha.ver', { tipo: 'servico', codigo: x.servico }))

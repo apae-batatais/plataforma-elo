@@ -12,18 +12,19 @@
 import 'server-only';
 import { idsPrevisiveis } from '@/nucleo/armazenamento/ids-previsiveis';
 import { PastasGoogleDrive, PastasMemoria, type ArmazenamentoPastas } from '@/nucleo/armazenamento/pastas';
-import { inserir, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { inserir, type Dados } from '@/nucleo/dados/tabela';
 import { ArmazenamentoNucleoBanco } from '@/nucleo/banco/armazenamento-banco';
 import { aplicarMigracoes, migracoesDaRede, migracoesPendentes } from '@/nucleo/banco/migracoes';
 import { criarBancoPglite } from '@/nucleo/banco/pglite';
 import { criarBancoNeon } from '@/nucleo/banco/neon';
 import { ErroConfiguracao, INSTITUICOES_DEMONSTRACAO, type ConfigGeral, type Instituicao, type Rede } from '@/nucleo/config';
 import { instituicoesCadastradas, TABELAS_DA_REDE } from '@/nucleo/rede/rede';
-import { Instituicoes } from '@/nucleo/rede/tabelas';
+import { Assinaturas, Instituicoes } from '@/nucleo/rede/tabelas';
+import { hojeEmBrasilia, somarDias } from '@/nucleo/rede/assinatura';
 
 export interface AplicacaoDaRede {
   rede: Rede;
-  planilhas: Planilhas;
+  planilhas: Dados;
   /** A pasta de cada instituição no Drive compartilhado, onde o Elo cria as planilhas (ADR-018). */
   pastas: ArmazenamentoPastas;
 }
@@ -56,7 +57,7 @@ export function aplicacaoDaRede(geral: ConfigGeral): Promise<AplicacaoDaRede | n
 async function montarRede(geral: ConfigGeral): Promise<AplicacaoDaRede | null> {
   if (geral.modo === 'demonstracao') {
     const banco = await criarBancoPglite({ migracoes: migracoesDaRede() });
-    const planilhas: Planilhas = { armazenamento: new ArmazenamentoNucleoBanco(banco, TABELAS_DA_REDE), idDe: (c) => c, novoId: idsPrevisiveis('rede') };
+    const planilhas: Dados = { armazenamento: new ArmazenamentoNucleoBanco(banco, TABELAS_DA_REDE), novoId: idsPrevisiveis('rede') };
     const autor = { email: 'demonstracao' };
     for (const i of INSTITUICOES_DEMONSTRACAO) {
       await inserir(
@@ -79,6 +80,27 @@ async function montarRede(geral: ConfigGeral): Promise<AplicacaoDaRede | null> {
         autor,
       );
     }
+    // Assinatura fictícia: a primeira instituição fica isenta; a segunda é Intermediário, mensal, vence em 3 dias, com Saúde.
+    const segunda = INSTITUICOES_DEMONSTRACAO[1];
+    if (segunda) {
+      await inserir(
+        planilhas,
+        Assinaturas,
+        {
+          instituicao: segunda.codigo,
+          plano: 'intermediario',
+          ciclo: 'mensal',
+          complementos: 'saude',
+          vencimento: somarDias(hojeEmBrasilia(), 3),
+          contato_cobranca: `cobranca@${dominioFicticio(segunda.codigo)}`,
+          suspensa_por_falta_de_pagamento: false,
+          aviso_vencimento_em: null,
+          aviso_suspensao_em: null,
+          observacao: null,
+        },
+        autor,
+      );
+    }
     return { rede: geral.rede, planilhas, pastas: new PastasDaDemonstracao() };
   }
   if (!geral.rede) return null;
@@ -95,7 +117,7 @@ async function montarRede(geral: ConfigGeral): Promise<AplicacaoDaRede | null> {
   const banco = criarBancoNeon({ aplicacao: urlDoBanco, migracao: (process.env.BANCO_REDE_MIGRACAO_URL ?? '').trim() || undefined });
   // Aplicar migração exige a conexão de migração (BANCO_REDE_MIGRACAO_URL); sem ela, o erro diz o que falta.
   if ((await migracoesPendentes(banco, migracoesDaRede())).length) await aplicarMigracoes(banco, migracoesDaRede());
-  const planilhas: Planilhas = { armazenamento: new ArmazenamentoNucleoBanco(banco, TABELAS_DA_REDE), idDe: (c) => c };
+  const planilhas: Dados = { armazenamento: new ArmazenamentoNucleoBanco(banco, TABELAS_DA_REDE) };
   return { rede: geral.rede, planilhas, pastas: new PastasGoogleDrive(token) };
 }
 

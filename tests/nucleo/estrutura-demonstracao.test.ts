@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { Autorizador } from '@/nucleo/acesso/autorizador';
-import { lerTabela, lerTabelas } from '@/nucleo/armazenamento/tabela';
+import { lerTabela, lerTabelas } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { lerConfigGeral } from '@/nucleo/config';
 import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
 import { USUARIOS_FICTICIOS } from '@/nucleo/estrutura/dados-ficticios';
 import { Atribuicoes, PerfilPermissoes, Perfis, RegistrosAuditoria, Servicos, Usuarios } from '@/nucleo/estrutura/tabelas';
 import { listarPessoasVisiveis } from '@/nucleo/pessoas/servico';
-import { planilhasDeTeste } from '../apoio/planilhas-teste';
+import { dadosDeTeste } from '../apoio/dados-teste';
 
 describe('preparar estrutura', () => {
   it('cria as abas, grava perfis e permissões, e rodar de novo não muda nada', async () => {
-    const p = await planilhasDeTeste();
+    const p = await dadosDeTeste();
     expect((await lerTabela(p, Perfis)).todos().map((x) => x.codigo)).toContain('diretoria');
     expect((await lerTabela(p, PerfilPermissoes)).todos().length).toBeGreaterThan(5);
     expect(await prepararEstrutura(p)).toEqual({ abasCriadas: [], registrosIniciais: 0, ajustes: [] });
@@ -20,7 +20,7 @@ describe('preparar estrutura', () => {
 
 describe('demonstração', () => {
   it('cada perfil fictício vê o que deve', async () => {
-    const p = await planilhasDeTeste({ comDadosFicticios: true });
+    const p = await dadosDeTeste({ comDadosFicticios: true });
     const [usuarios, atribuicoes, perfilPermissoes, servicos] = await lerTabelas(p, [Usuarios, Atribuicoes, PerfilPermissoes, Servicos] as const);
     const dados = { usuarios: usuarios.ativos(), atribuicoes: atribuicoes.ativos(), perfilPermissoes: perfilPermissoes.ativos(), servicos: servicos.todos() };
     const quantos = async (email: string) => (await listarPessoasVisiveis(p, new Autorizador(email, dados))).length;
@@ -33,7 +33,7 @@ describe('demonstração', () => {
 
 describe('auditoria', () => {
   it('registra ação e colunas, nunca valores', async () => {
-    const p = await planilhasDeTeste();
+    const p = await dadosDeTeste();
     await registrarAuditoria(p, { usuario: 'ana@x', acao: 'alteracao', entidade: 'Pessoas', registroId: '1', detalhes: { colunas: ['telefone'] } });
     expect((await lerTabela(p, RegistrosAuditoria)).todos()).toEqual([
       expect.objectContaining({ usuario: 'ana@x', acao: 'alteracao', entidade: 'Pessoas', registro_id: '1', detalhes: '{"colunas":["telefone"]}' }),

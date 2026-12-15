@@ -3,8 +3,8 @@
  * Toda vaga tem a etapa fixa "Questionário" antes de qualquer etapa do modelo (regra 17).
  */
 import type { Autorizador } from '@/nucleo/acesso/autorizador';
-import type { Planilhas, Registro } from '@/nucleo/armazenamento/tabela';
-import { lerTabela } from '@/nucleo/armazenamento/tabela';
+import type { Dados, Registro } from '@/nucleo/dados/tabela';
+import { lerTabela } from '@/nucleo/dados/tabela';
 import { EtapasDoModelo, Vagas } from '../dados/tabelas';
 import { ETAPA_QUESTIONARIO } from '../dominio/regras';
 
@@ -20,7 +20,7 @@ export interface EtapaDaVaga {
 }
 
 /** "Questionário" e depois as etapas ativas do modelo, em ordem. Vaga do banco de talentos tem só o questionário. */
-export async function etapasDaVaga(p: Planilhas, vaga: RegVaga): Promise<EtapaDaVaga[]> {
+export async function etapasDaVaga(p: Dados, vaga: RegVaga): Promise<EtapaDaVaga[]> {
   const base: EtapaDaVaga[] = [{ ...ETAPA_QUESTIONARIO }];
   if (!vaga.modelo_etapas_id) return base;
   const etapas = (await lerTabela(p, EtapasDoModelo)).ativos().filter((e) => e.modelo_id === vaga.modelo_etapas_id);

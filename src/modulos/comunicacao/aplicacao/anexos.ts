@@ -10,7 +10,7 @@ import type { Autorizador } from '@/nucleo/acesso/autorizador';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
 import type { ArmazenamentoArquivos } from '@/nucleo/armazenamento/arquivos';
 import { lerTrechoDeAnexo, TRECHO_MAXIMO } from '@/nucleo/armazenamento/leitura-de-anexo';
-import { atualizarVarios, inserirRegistros, lerTabelas, type Planilhas, type TabelaLida } from '@/nucleo/armazenamento/tabela';
+import { atualizarVarios, inserirRegistros, lerTabelas, type Dados, type TabelaLida } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { AnexosComunicacao, PedidosComunicacao, type RegAnexo } from '../dados/tabelas';
 import { conferirArquivo, conferirQuantidade, extensaoDoMime, limparNomeArquivo, type TipoAnexo } from '../dominio/anexos';
@@ -50,7 +50,7 @@ export interface PlanoAnexos {
  * `anexos` indefinido deixa os anexos como estão. Nada é gravado aqui.
  */
 export async function conferirAnexosDoPedido(
-  p: Planilhas,
+  p: Dados,
   arquivos: ArmazenamentoArquivos | null,
   anexos: AnexoPedido[] | undefined,
   pedidoId: string | null,
@@ -102,7 +102,7 @@ export async function conferirAnexosDoPedido(
 }
 
 /** Grava o plano: os tirados são encerrados (`ativo = FALSE`), os novos entram. Auditoria só com colunas. */
-export async function gravarAnexos(p: Planilhas, quem: Autorizador, plano: PlanoAnexos, pedidoId: string, agora: Date): Promise<void> {
+export async function gravarAnexos(p: Dados, quem: Autorizador, plano: PlanoAnexos, pedidoId: string, agora: Date): Promise<void> {
   if (!plano.mudou) return;
   const autoria = { email: quem.email, agora: () => agora };
   if (plano.tirados.length) {
@@ -134,7 +134,7 @@ export async function gravarAnexos(p: Planilhas, quem: Autorizador, plano: Plano
  * direto para lá; o vínculo com o pedido só nasce quando o pedido é enviado, ajustado ou revisado.
  */
 export async function iniciarEnvioAnexoComunicacao(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   arquivos: ArmazenamentoArquivos | null,
   a: { tipo: TipoAnexo; mime: string; tamanho: number; origem: string },
@@ -149,7 +149,7 @@ export async function iniciarEnvioAnexoComunicacao(
 }
 
 /** Confere que o anexo existe e que esta pessoa vê o pedido dele (quem pediu ou quem vê todos). */
-async function autorizarAnexo(p: Planilhas, quem: Autorizador, arquivos: ArmazenamentoArquivos | null, anexoId: string) {
+async function autorizarAnexo(p: Dados, quem: Autorizador, arquivos: ArmazenamentoArquivos | null, anexoId: string) {
   if (!arquivos) throw new ErroComunicacao('Fotos e documentos não estão ativos nesta instituição.');
   const [anexos, pedidos] = await lerTabelas(p, [AnexosComunicacao, PedidosComunicacao] as const);
   const anexo = anexos.porId(anexoId);
@@ -166,7 +166,7 @@ async function autorizarAnexo(p: Planilhas, quem: Autorizador, arquivos: Armazen
  * Cada trecho lido fica na auditoria (ADR-033).
  */
 export async function lerAnexoComunicacao(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   arquivos: ArmazenamentoArquivos | null,
   anexoId: string,
@@ -181,7 +181,7 @@ export async function lerAnexoComunicacao(
  * a leitura UMA vez, e devolve o tamanho e a função que lê cada trecho. Quem chama entrega o arquivo
  * aos poucos, sem juntar tudo na memória.
  */
-export async function abrirAnexoComunicacao(p: Planilhas, quem: Autorizador, arquivos: ArmazenamentoArquivos | null, anexoId: string) {
+export async function abrirAnexoComunicacao(p: Dados, quem: Autorizador, arquivos: ArmazenamentoArquivos | null, anexoId: string) {
   const { anexo, arquivos: pasta } = await autorizarAnexo(p, quem, arquivos, anexoId);
   await registrarAuditoria(p, { usuario: quem.email, acao: 'leitura', entidade: 'AnexosComunicacao', registroId: anexo.id });
   return {

@@ -3,7 +3,7 @@
  * Usa `painelGeral`, a mesma conta do Painel geral do app.
  */
 import type { Autorizador } from '@/nucleo/acesso/autorizador';
-import type { Planilhas } from '@/nucleo/armazenamento/tabela';
+import type { Dados } from '@/nucleo/dados/tabela';
 import type { DefinicaoDeIndicador, IndicadorCalculado } from '@/capacidades/indicadores';
 import type { Indicadores } from '../dominio/previsao';
 import { painelGeral } from './painel-geral';
@@ -24,7 +24,7 @@ const LEITURA: Record<string, (i: Indicadores) => number | null> = {
 };
 
 /** Lança `ErroPermissao` sem `orcamento.painel.ver`. O ano do painel não filtra: mostra todos os exercícios. */
-export async function indicadoresDaPlataforma(p: Planilhas, quem: Autorizador): Promise<IndicadorCalculado[]> {
+export async function indicadoresDaPlataforma(p: Dados, quem: Autorizador): Promise<IndicadorCalculado[]> {
   const geral = await painelGeral(p, quem);
   return Object.keys(DEFINICOES_ORCAMENTO).map((id) => ({
     definicao: DEFINICOES_ORCAMENTO[id],

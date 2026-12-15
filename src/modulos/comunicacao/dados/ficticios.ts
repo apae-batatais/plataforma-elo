@@ -3,7 +3,7 @@
  * da imprensa (todos inventados) e 8 pedidos em situações variadas, cada um com
  * o histórico que o caminho do pedido (dominio/pedido.ts) permite.
  */
-import { inserirRegistros, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { inserirRegistros, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import {
   CalendarioComunicacao,
   ContatoGruposComunicacao,
@@ -56,7 +56,7 @@ const PEDIDOS: Roteiro[] = [
   { titulo: 'Entrevista sobre o Dia Internacional da Pessoa com Deficiência', tipo: 'entrevista', area: 'assistencia_social', email: 'diretoria@exemplo.local', nome: 'Diretoria (fictícia)', calendario: 3, desejada: '2026-10-29', caminho: [['iniciar_revisao'], ['enviar_aprovacao'], ['aprovar'], ['agendar'], ['publicar']] },
 ];
 
-export async function popularComunicacaoFicticia(p: Planilhas): Promise<void> {
+export async function popularComunicacaoFicticia(p: Dados): Promise<void> {
   const feriados = await feriadosAtivos(p);
   const [cal, grupos, contatos, ligacoes, pedidos, historico, publicacoes] = await lerTabelas(p, [
     CalendarioComunicacao,

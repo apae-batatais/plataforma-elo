@@ -3,7 +3,7 @@
  * (rascunho, para todos, para um perfil, para uma área, arquivada) e algumas ciências.
  * Tudo inventado; nenhum nome de instituição.
  */
-import { atualizar, inserir, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, inserir, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { CategoriasConhecimento, CienciasConhecimento, ComentariosConhecimento, CurtidasConhecimento, PerguntasConhecimento, PublicacoesConhecimento, TentativasTeste } from './tabelas';
 
 const EDITOR = { email: 'editor.conhecimento@exemplo.local', nome: 'Editor da Base de Conhecimento (fictício)' };
@@ -129,7 +129,7 @@ const CIENCIAS: Record<string, { email: string; ha: number }[]> = {
   antigo: [{ email: 'funcionario@exemplo.local', ha: 250 }],
 };
 
-export async function popularConhecimentoFicticio(p: Planilhas): Promise<void> {
+export async function popularConhecimentoFicticio(p: Dados): Promise<void> {
   const autor = { email: 'demonstracao', agora: () => new Date('2026-10-01T12:00:00Z') };
   const [categorias] = await lerTabelas(p, [CategoriasConhecimento] as const);
   if (categorias.todos().length > 0) return;

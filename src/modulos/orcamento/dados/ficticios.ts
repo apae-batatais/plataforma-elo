@@ -3,7 +3,7 @@
  * Nomes, cargos e valores são inventados; só têm o mesmo formato da folha real.
  */
 import { Faker, base, pt_BR } from '@faker-js/faker';
-import { atualizarVarios, inserir, inserirRegistros, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizarVarios, inserir, inserirRegistros, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { Servicos } from '@/nucleo/estrutura/tabelas';
 import { componentesZerados, dividirIgualmente } from '../dominio/folha';
 import { anoAtualBrasilia } from '../dominio/historico';
@@ -26,7 +26,7 @@ const CARGOS_FICTICIOS = [
 ];
 const DEPARTAMENTOS = ['Administrativo', 'Educação', 'Saúde', 'Assistência Social', 'Produção (exemplo)', null];
 
-export async function popularFolhaFicticia(p: Planilhas): Promise<{ postos: number }> {
+export async function popularFolhaFicticia(p: Dados): Promise<{ postos: number }> {
   const f = new Faker({ locale: [pt_BR, base], seed: 2027 });
   const autor = { email: 'demonstracao', agora: () => new Date('2026-10-01T12:00:00Z') };
   const [postos, componentes, rateios] = await lerTabelas(p, [Postos, Componentes, Rateios] as const);
@@ -124,7 +124,7 @@ const FONTES_FICTICIAS = [
   { nome: 'Venda de mudas (exemplo)', natureza: 'propria', uso: 'livre' },
 ] as const;
 
-export async function popularPrevisaoFicticia(p: Planilhas): Promise<void> {
+export async function popularPrevisaoFicticia(p: Dados): Promise<void> {
   const autor = { email: 'demonstracao', agora: () => new Date('2026-10-01T12:00:00Z') };
   const [grupos, fontes, exercicios, despesas, receitas, fontesFolha, centros] = await lerTabelas(p, [
     GruposGasto, Fontes, Exercicios, Despesas, Receitas, FontesFolha, CentrosCusto,
@@ -334,7 +334,7 @@ export async function popularPrevisaoFicticia(p: Planilhas): Promise<void> {
  * As contas vinculadas usam as duas primeiras fontes restritas da previsão fictícia
  * (se ela ainda não foi gravada, ficam sem fonte).
  */
-export async function popularTesourariaFicticia(p: Planilhas): Promise<void> {
+export async function popularTesourariaFicticia(p: Dados): Promise<void> {
   const autor = { email: 'demonstracao', agora: () => new Date('2026-10-01T12:00:00Z') };
   const [contas, saldos, fontes] = await lerTabelas(p, [Contas, Saldos, Fontes] as const);
   const restritas = fontes.ativos().filter((f) => f.uso === 'restrita');
@@ -368,7 +368,7 @@ export async function popularTesourariaFicticia(p: Planilhas): Promise<void> {
 }
 
 /** Histórico FICTÍCIO: os quatro últimos anos fechados, com receita nas fontes da demonstração. */
-export async function popularHistoricoFicticia(p: Planilhas): Promise<void> {
+export async function popularHistoricoFicticia(p: Dados): Promise<void> {
   const autor = { email: 'demonstracao', agora: () => new Date('2026-10-01T12:00:00Z') };
   const [historico, totais, fontes] = await lerTabelas(p, [Historico, HistoricoAnos, Fontes] as const);
   const lista = fontes.ativos();
@@ -412,7 +412,7 @@ export async function popularHistoricoFicticia(p: Planilhas): Promise<void> {
 }
 
 /** Cedidos fictícios (C1 da #125): um do poder público com a cessão perto do fim e um aprendiz de empresa. */
-export async function popularCedidosFicticia(p: Planilhas): Promise<void> {
+export async function popularCedidosFicticia(p: Dados): Promise<void> {
   const autor = { email: 'demonstracao', agora: () => new Date('2026-10-01T12:00:00Z') };
   const hoje = new Date();
   const em = (dias: number) => new Date(hoje.getTime() + dias * 86_400_000).toISOString().slice(0, 10);
@@ -436,7 +436,7 @@ export async function popularCedidosFicticia(p: Planilhas): Promise<void> {
  * último mês. A política e o pedido são do Financeiro fictício, para a Diretoria fictícia decidir.
  * Precisa de popularTesourariaFicticia (saldos e contas) antes.
  */
-export async function popularReservaFicticia(p: Planilhas): Promise<void> {
+export async function popularReservaFicticia(p: Dados): Promise<void> {
   const autor = { email: 'financeiro@exemplo.local', agora: () => new Date('2026-10-01T12:00:00Z') };
   const [fontes, grupos, realizado, politica, usos] = await lerTabelas(p, [Fontes, GruposGasto, Realizado, PoliticaReserva, UsosReserva] as const);
   const livre = fontes.ativos().find((f) => f.uso === 'livre');
@@ -481,7 +481,7 @@ export async function popularReservaFicticia(p: Planilhas): Promise<void> {
  * parcial e uma despesa não recorrente, para o Painel de execução e os Recursos livres terem o que mostrar.
  * Só roda se a Previsão fictícia já foi gravada.
  */
-export async function popularRealizadoFicticio(p: Planilhas): Promise<void> {
+export async function popularRealizadoFicticio(p: Dados): Promise<void> {
   const autor = { email: 'demonstracao', agora: () => new Date('2026-10-01T12:00:00Z') };
   const [despesas, receitas, fontes, grupos, realizado] = await lerTabelas(p, [Despesas, Receitas, Fontes, GruposGasto, Realizado] as const);
   const restritas = fontes.ativos().filter((f) => f.uso === 'restrita');
@@ -532,7 +532,7 @@ export async function popularRealizadoFicticio(p: Planilhas): Promise<void> {
  * Plano de contas FICTÍCIO (#221): áreas e itens de exemplo e o plano de dois exercícios (o de 2027 parte do de 2026,
  * com uma área, um grupo e um item a mais, e um item que saiu). Depende de `popularPrevisaoFicticia` (usa os grupos).
  */
-export async function popularPlanoContasFicticio(p: Planilhas): Promise<void> {
+export async function popularPlanoContasFicticio(p: Dados): Promise<void> {
   const autor = { email: 'demonstracao', agora: () => new Date('2026-10-01T12:00:00Z') };
   const [grupos, areas, itens, plano] = await lerTabelas(p, [GruposGasto, AreasPlano, ItensContabeis, PlanoContas] as const);
   if (areas.todos().length > 0) return;

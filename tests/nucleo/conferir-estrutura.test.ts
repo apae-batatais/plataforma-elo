@@ -5,8 +5,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import { Autorizador } from '@/nucleo/acesso/autorizador';
-import { ArmazenamentoMemoria } from '@/nucleo/armazenamento/memoria';
-import { atualizar, inserir, lerTabela, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { armazenamentoDeTeste } from '../apoio/dados-teste';
+import { atualizar, inserir, lerTabela, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { popularDadosFicticios } from '@/nucleo/estrutura/dados-ficticios';
 import { conferirEstrutura, prepararEstrutura } from '@/nucleo/estrutura/preparar';
 import { Atribuicoes, PerfilPermissoes, Servicos, Usuarios } from '@/nucleo/estrutura/tabelas';
@@ -14,13 +14,13 @@ import { navegacaoDoUsuario } from '@/plataforma/navegacao';
 import { ESTRUTURA_DOS_MODULOS } from '@/plataforma/registro-modulos';
 
 async function montar() {
-  const p: Planilhas = { armazenamento: new ArmazenamentoMemoria(['nucleo', 'auditoria', 'orcamento', 'orcamento_folha', 'orcamento_execucao', 'parcerias', 'requisicoes', 'avaliacao_assistencia', 'avaliacao_saude', 'avaliacao_educacao', 'comunicacao', 'projetos', 'conhecimento']), idDe: (c) => c };
+  const p: Dados = { armazenamento: await armazenamentoDeTeste() };
   await prepararEstrutura(p, ESTRUTURA_DOS_MODULOS);
   await popularDadosFicticios(p);
   return p;
 }
 
-async function autorizador(p: Planilhas, email: string) {
+async function autorizador(p: Dados, email: string) {
   const [u, a, pp, s] = await lerTabelas(p, [Usuarios, Atribuicoes, PerfilPermissoes, Servicos] as const);
   return new Autorizador(email, { usuarios: u.ativos(), atribuicoes: a.ativos(), perfilPermissoes: pp.ativos(), servicos: s.todos() });
 }
@@ -33,7 +33,7 @@ describe('conferência da estrutura', () => {
     const p = await montar();
     expect((await conferirEstrutura(p, ESTRUTURA_DOS_MODULOS)).desatualizada).toBe(false);
 
-    // Simula a versão anterior: a permissão de entrar no Orçamento ainda não existe na planilha.
+    // Simula a versão anterior: a permissão de entrar no Orçamento ainda não existe no banco.
     const pp = await lerTabela(p, PerfilPermissoes);
     for (const x of pp.ativos().filter((x) => x.permissao === 'orcamento.acessar')) await atualizar(p, PerfilPermissoes, x.id, x.versao, { ativo: false } as never, { email: 't' });
     // (desativada conta como existente: o que a administração desativou não volta)
@@ -42,7 +42,7 @@ describe('conferência da estrutura', () => {
 
   it('permissão que deixou de valer: a conferência aponta e preparar retira (Diretoria não gerencia tipos de requisição)', async () => {
     const p = await montar();
-    // Simula a planilha da versão anterior, em que a Diretoria gerenciava os tipos.
+    // Simula a base da versão anterior, em que a Diretoria gerenciava os tipos.
     await inserir(p, PerfilPermissoes, { perfil: 'diretoria', permissao: 'requisicoes.tipos.gerenciar' }, { email: 't' });
     expect((await autorizador(p, 'diretoria@exemplo.local')).temPermissao('requisicoes.tipos.gerenciar')).toBe(true);
     expect((await conferirEstrutura(p, ESTRUTURA_DOS_MODULOS)).desatualizada).toBe(true);
@@ -64,8 +64,8 @@ describe('conferência da estrutura', () => {
     expect(menu).toEqual(expect.arrayContaining(['Orçamento', 'Despesas', 'Propostas', 'Cotações', 'Lotação', 'Acessos', 'Atualização do Elo', 'Ajuda']));
   });
 
-  it('planilha de antes da atualização: aponta o que falta e o menu volta depois de preparar', async () => {
-    const vazia: Planilhas = { armazenamento: new ArmazenamentoMemoria(['nucleo', 'auditoria', 'orcamento', 'orcamento_folha', 'orcamento_execucao', 'parcerias', 'requisicoes', 'avaliacao_assistencia', 'avaliacao_saude', 'avaliacao_educacao', 'comunicacao', 'projetos', 'conhecimento']), idDe: (c) => c };
+  it('banco de antes da atualização: aponta o que falta e o menu volta depois de preparar', async () => {
+    const vazia: Dados = { armazenamento: await armazenamentoDeTeste() };
     // Prepara só com o Núcleo (como uma versão antiga, sem as permissões do Orçamento).
     await prepararEstrutura(vazia, { tabelas: ESTRUTURA_DOS_MODULOS.tabelas });
     await popularDadosFicticios(vazia);

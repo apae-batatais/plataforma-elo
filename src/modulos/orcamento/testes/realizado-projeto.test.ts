@@ -5,7 +5,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Autorizador } from '@/nucleo/acesso/autorizador';
 import { armazenamentoOrcamentoNoBanco } from './apoio-banco';
-import { inserirRegistros, lerTabela, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { inserirRegistros, lerTabela, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { popularDadosFicticios } from '@/nucleo/estrutura/dados-ficticios';
 import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
 import { Atribuicoes, PerfilPermissoes, RegistrosAuditoria, Servicos, Usuarios } from '@/nucleo/estrutura/tabelas';
@@ -15,7 +15,7 @@ import { Fontes, GruposGasto, Realizado, TABELAS_ORCAMENTO } from '../dados/tabe
 import { mesAnterior, mesAtualBrasilia } from '../dominio/tesouraria';
 import { manifesto } from '../manifesto';
 
-let p: Planilhas;
+let p: Dados;
 const MES = mesAnterior(mesAtualBrasilia());
 const PROJETOS = [
   { id: 'prj-1', codigo: 'PRJ-0001', titulo: 'Evento de teste' },
@@ -30,7 +30,7 @@ async function como(email: string) {
 const fin = () => como('financeiro@exemplo.local');
 
 beforeEach(async () => {
-  p = { armazenamento: await armazenamentoOrcamentoNoBanco(), idDe: (c) => c };
+  p = { armazenamento: await armazenamentoOrcamentoNoBanco() };
   await prepararEstrutura(p, {
     tabelas: [...TABELAS_ORCAMENTO] as never,
     perfis: manifesto.perfis,

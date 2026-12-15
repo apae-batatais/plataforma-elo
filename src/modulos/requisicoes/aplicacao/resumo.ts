@@ -8,7 +8,7 @@
  * - Falha ao enviar para uma pessoa não impede as outras. Sem remetente cadastrado, nada acontece (sem erro).
  * - Gravação com auditoria só de colunas. Nada é apagado.
  */
-import { inserir, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { inserir, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import type { EnviadorDeEmail } from '@/nucleo/email/email';
 import { ResumosEnviados } from '../dados/tabelas';
@@ -23,7 +23,7 @@ export interface MeiosDoResumo {
   urlBase: string | null;
 }
 
-export async function rodarResumoDiario(p: Planilhas, meios: MeiosDoResumo, agora: Date = new Date()): Promise<Record<string, number>> {
+export async function rodarResumoDiario(p: Dados, meios: MeiosDoResumo, agora: Date = new Date()): Promise<Record<string, number>> {
   const r = { enviados: 0, falhas: 0 };
   if (!meios.email || !meios.urlBase) return r;
   const brasilia = new Date(agora.getTime() - 3 * 3600_000);

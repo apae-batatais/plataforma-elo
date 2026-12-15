@@ -1,10 +1,9 @@
 /** Rascunho de termo vindo de um projeto (ADR-023, regras 22 a 26): criação única, fora de tudo, quem vê. */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Autorizador, ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { ArmazenamentoHibrido, ArmazenamentoNucleoBanco } from '@/nucleo/banco/armazenamento-banco';
-import { criarBancoPglite } from '@/nucleo/banco/pglite';
-import { ArmazenamentoMemoria } from '@/nucleo/armazenamento/memoria';
-import { lerTabela, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { ArmazenamentoNucleoBanco } from '@/nucleo/banco/armazenamento-banco';
+import { novoBancoMigrado } from '../../../../tests/apoio/banco-migrado';
+import { lerTabela, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { popularDadosFicticios } from '@/nucleo/estrutura/dados-ficticios';
 import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
 import { Atribuicoes, TABELAS_DO_NUCLEO, PerfilPermissoes, RegistrosAuditoria, Servicos, Usuarios } from '@/nucleo/estrutura/tabelas';
@@ -12,7 +11,7 @@ import { buscar, criarRascunhoDeTermo, itensDaAgenda, listarRascunhos, listarTer
 import { TABELAS_PARCERIAS, TermoFontes, TermoServicos, Termos } from '../dados/tabelas';
 import { manifesto } from '../manifesto';
 
-let p: Planilhas;
+let p: Dados;
 async function como(email: string) {
   const [usuarios, atribuicoes, perfilPermissoes, servicos] = await lerTabelas(p, [Usuarios, Atribuicoes, PerfilPermissoes, Servicos] as const);
   return new Autorizador(email, { usuarios: usuarios.ativos(), atribuicoes: atribuicoes.ativos(), perfilPermissoes: perfilPermissoes.ativos(), servicos: servicos.todos() });
@@ -32,12 +31,8 @@ const pedido = (x: Partial<PedidoRascunho> = {}): PedidoRascunho => ({
 
 beforeEach(async () => {
   // Núcleo e Parcerias no banco (PGlite, como em produção); o Orçamento fica em memória.
-  const armazenamento = new ArmazenamentoHibrido(
-    new ArmazenamentoNucleoBanco(await criarBancoPglite(), [...TABELAS_DO_NUCLEO, ...TABELAS_PARCERIAS]),
-    new ArmazenamentoMemoria(['orcamento', 'orcamento_folha']),
-    ['nucleo', 'auditoria', 'parcerias'],
-  );
-  p = { armazenamento, idDe: (c) => c };
+  const armazenamento = new ArmazenamentoNucleoBanco(await novoBancoMigrado(), [...TABELAS_DO_NUCLEO, ...TABELAS_PARCERIAS]);
+  p = { armazenamento };
   const permissoes = Object.entries(manifesto.permissoesPorPerfil).flatMap(([perfil, l]) => l.map((permissao) => ({ perfil, permissao })));
   await prepararEstrutura(p, { tabelas: [...TABELAS_PARCERIAS] as never, perfis: manifesto.perfis, permissoes });
   await popularDadosFicticios(p);

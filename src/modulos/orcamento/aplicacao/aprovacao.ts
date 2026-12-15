@@ -14,7 +14,7 @@
  * Nada é apagado; toda decisão é auditada (colunas, nunca valores).
  */
 import { ErroPermissao, type Autorizador } from '@/nucleo/acesso/autorizador';
-import { atualizar, inserir, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, inserir, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { Areas, Servicos } from '@/nucleo/estrutura/tabelas';
 import { conferirAjuste, ErroAjuste, type AjusteSimples } from '../dominio/ajustes';
@@ -68,7 +68,7 @@ export interface Propostas {
   };
 }
 
-export async function listarPropostas(p: Planilhas, quem: Autorizador, anoEscolhido?: number): Promise<Propostas> {
+export async function listarPropostas(p: Dados, quem: Autorizador, anoEscolhido?: number): Promise<Propostas> {
   const decide = quem.temPermissao(PERM.editar);
   const cota = quem.temPermissao(PERM.cotar);
   const veTodos = decide || cota;
@@ -147,7 +147,7 @@ export async function listarPropostas(p: Planilhas, quem: Autorizador, anoEscolh
 }
 
 /** A coordenação lança (ou altera) uma proposta num serviço do seu escopo. */
-export async function proporDespesa(p: Planilhas, quem: Autorizador, dados: DadosDespesa, existente?: { id: string; versao: number }): Promise<string> {
+export async function proporDespesa(p: Dados, quem: Autorizador, dados: DadosDespesa, existente?: { id: string; versao: number }): Promise<string> {
   if (!podePropor(quem, dados.servico)) throw new ErroPermissao();
   const [exercicios, grupos, fontes, despesas, servicos] = await lerTabelas(p, [Exercicios, GruposGasto, Fontes, Despesas, Servicos] as const);
   const ex = exercicios.ativos().find((e) => e.ano === dados.ano);
@@ -214,7 +214,7 @@ export interface DadosCotacao extends DadosDistribuicao {
  * valor, situação da cotação, observação e meses. Não muda serviço, grupo,
  * fonte nem descrição, e não decide: a proposta continua aguardando o Financeiro.
  */
-export async function cotarProposta(p: Planilhas, quem: Autorizador, id: string, versao: number, dados: DadosCotacao): Promise<void> {
+export async function cotarProposta(p: Dados, quem: Autorizador, id: string, versao: number, dados: DadosCotacao): Promise<void> {
   if (!quem.temPermissao(PERM.cotar)) throw new ErroPermissao();
   const [despesas, exercicios] = await lerTabelas(p, [Despesas, Exercicios] as const);
   const alvo = despesas.porId(id);
@@ -253,7 +253,7 @@ export async function cotarProposta(p: Planilhas, quem: Autorizador, id: string,
 }
 
 /** A coordenação retira a própria proposta pendente (fica registrada como cancelada). */
-export async function retirarProposta(p: Planilhas, quem: Autorizador, id: string, versao: number): Promise<void> {
+export async function retirarProposta(p: Dados, quem: Autorizador, id: string, versao: number): Promise<void> {
   const [despesas] = await lerTabelas(p, [Despesas] as const);
   const alvo = despesas.porId(id);
   if (!alvo || !alvo.ativo || alvo.situacao !== 'proposta') throw new Erro('Proposta não encontrada.');
@@ -263,7 +263,7 @@ export async function retirarProposta(p: Planilhas, quem: Autorizador, id: strin
 }
 
 /** O Financeiro aceita (entra no orçamento) ou recusa (com motivo) uma proposta. */
-export async function decidirProposta(p: Planilhas, quem: Autorizador, id: string, versao: number, decisao: 'aceitar' | 'recusar', motivo?: string): Promise<void> {
+export async function decidirProposta(p: Dados, quem: Autorizador, id: string, versao: number, decisao: 'aceitar' | 'recusar', motivo?: string): Promise<void> {
   if (!quem.temPermissao(PERM.editar)) throw new ErroPermissao();
   const [despesas, exercicios] = await lerTabelas(p, [Despesas, Exercicios] as const);
   const alvo = despesas.porId(id);
@@ -297,13 +297,13 @@ export interface Pendencias {
   podeAprovar: boolean;
 }
 
-export async function pendenciasDoExercicio(p: Planilhas, quem: Autorizador, ano: number): Promise<Pendencias> {
+export async function pendenciasDoExercicio(p: Dados, quem: Autorizador, ano: number): Promise<Pendencias> {
   const prev = await lerPrevisao(p, quem, ano, { incluirCedidos: false });
   const pend = { fontesADefinir: prev.totais.aDefinir.itens, propostasPendentes: prev.propostasPendentes, ajustesPendentes: prev.ajustesPendentes };
   return { ...pend, podeAprovar: prev.exercicio?.situacao === 'elaboracao' && pend.fontesADefinir === 0 && pend.propostasPendentes === 0 };
 }
 
-export async function aprovarExercicio(p: Planilhas, quem: Autorizador, ano: number): Promise<void> {
+export async function aprovarExercicio(p: Dados, quem: Autorizador, ano: number): Promise<void> {
   if (!quem.temPermissao(PERM.aprovar)) throw new ErroPermissao();
   const [exercicios] = await lerTabelas(p, [Exercicios] as const);
   const ex = exercicios.ativos().find((e) => e.ano === ano);
@@ -318,7 +318,7 @@ export async function aprovarExercicio(p: Planilhas, quem: Autorizador, ano: num
   await registrarAuditoria(p, { usuario: quem.email, acao: 'alteracao', entidade: 'Exercicios', registroId: ex.id, detalhes: { colunas: colunasAlteradas, decisao: 'aprovado' } });
 }
 
-export async function encerrarExercicio(p: Planilhas, quem: Autorizador, ano: number): Promise<void> {
+export async function encerrarExercicio(p: Dados, quem: Autorizador, ano: number): Promise<void> {
   if (!quem.temPermissao(PERM.aprovar)) throw new ErroPermissao();
   const [exercicios, ajustes] = await lerTabelas(p, [Exercicios, Ajustes] as const);
   const ex = exercicios.ativos().find((e) => e.ano === ano);
@@ -344,13 +344,13 @@ export interface DadosAjuste {
 }
 
 /** Valor atual (com os ajustes aprovados) de um item num mês; null se não existir no exercício. */
-async function saldos(p: Planilhas, quem: Autorizador, ano: number) {
+async function saldos(p: Dados, quem: Autorizador, ano: number) {
   const prev = await lerPrevisao(p, quem, ano, { incluirCedidos: false });
   const meses = new Map<string, number[]>([...prev.despesas.map((d) => [d.id, d.meses] as const), ...prev.receitas.map((r) => [r.id, r.meses] as const)]);
   return { prev, saldo: (id: string, mes: number) => meses.get(id)?.[mes - 1] ?? null };
 }
 
-export async function solicitarAjuste(p: Planilhas, quem: Autorizador, dados: DadosAjuste): Promise<string> {
+export async function solicitarAjuste(p: Dados, quem: Autorizador, dados: DadosAjuste): Promise<string> {
   if (!quem.temPermissao(PERM.editar)) throw new ErroPermissao();
   const justificativa = dados.justificativa.trim();
   if (!justificativa) throw new Erro('Escreva a justificativa: a Diretoria decide a partir dela.');
@@ -387,7 +387,7 @@ export async function solicitarAjuste(p: Planilhas, quem: Autorizador, dados: Da
   return a.id;
 }
 
-export async function decidirAjuste(p: Planilhas, quem: Autorizador, id: string, versao: number, aprovar: boolean, motivo?: string): Promise<void> {
+export async function decidirAjuste(p: Dados, quem: Autorizador, id: string, versao: number, aprovar: boolean, motivo?: string): Promise<void> {
   if (!quem.temPermissao(PERM.aprovar)) throw new ErroPermissao();
   const [ajustes] = await lerTabelas(p, [Ajustes] as const);
   const alvo = ajustes.porId(id);
@@ -433,7 +433,7 @@ export interface LinhaAjuste {
   criadoEm: string;
 }
 
-export async function listarAjustes(p: Planilhas, quem: Autorizador, anoEscolhido?: number) {
+export async function listarAjustes(p: Dados, quem: Autorizador, anoEscolhido?: number) {
   if (!quem.temPermissao(PERM.ver) && !quem.temPermissao(PERM.editar) && !quem.temPermissao(PERM.aprovar)) throw new ErroPermissao();
   const prev = await lerPrevisao(p, quem, anoEscolhido, { incluirCedidos: false });
   const [ajustes] = await lerTabelas(p, [Ajustes] as const);

@@ -5,7 +5,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Autorizador, ErroPermissao } from '@/nucleo/acesso/autorizador';
 import { armazenamentoOrcamentoNoBanco } from './apoio-banco';
-import { ErroConflito, inserir, inserirRegistros, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { ErroConflito, inserir, inserirRegistros, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { popularDadosFicticios } from '@/nucleo/estrutura/dados-ficticios';
 import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
 import { Atribuicoes, PerfilPermissoes, RegistrosAuditoria, Servicos, Usuarios } from '@/nucleo/estrutura/tabelas';
@@ -23,7 +23,7 @@ import { FAIXAS_DE_FABRICA } from '../dominio/reserva';
 import { manifesto } from '../manifesto';
 
 const AGORA = new Date('2026-11-20T12:00:00Z');
-let p: Planilhas;
+let p: Dados;
 
 async function como(email: string) {
   const [usuarios, atribuicoes, perfilPermissoes, servicos] = await lerTabelas(p, [Usuarios, Atribuicoes, PerfilPermissoes, Servicos] as const);
@@ -45,7 +45,7 @@ const linha = (m: string, tipo: 'despesa' | 'receita', fonte: string, valor: num
 }) as never;
 
 beforeEach(async () => {
-  p = { armazenamento: await armazenamentoOrcamentoNoBanco(), idDe: (c) => c };
+  p = { armazenamento: await armazenamentoOrcamentoNoBanco() };
   await prepararEstrutura(p, {
     tabelas: [...TABELAS_ORCAMENTO] as never,
     perfis: manifesto.perfis,
@@ -183,7 +183,7 @@ describe('fim do ano (F1 a F6)', () => {
   });
   it('sem Previsão aprovada, o cenário diz o motivo', async () => {
     const [ex] = await lerTabelas(p, [Exercicios] as const);
-    const { atualizar } = await import('@/nucleo/armazenamento/tabela');
+    const { atualizar } = await import('@/nucleo/dados/tabela');
     const e = ex.ativos()[0];
     await atualizar(p, Exercicios, e.id, e.versao, { situacao: 'elaboracao' } as never, autor);
     const r = await lerFimDoAno(p, await fin(), AGORA);
@@ -193,7 +193,7 @@ describe('fim do ano (F1 a F6)', () => {
   });
   it('sem nenhum saldo no ano: sem ponto de partida e sem cenário (F1)', async () => {
     const [saldos] = await lerTabelas(p, [Saldos] as const);
-    const { atualizar } = await import('@/nucleo/armazenamento/tabela');
+    const { atualizar } = await import('@/nucleo/dados/tabela');
     for (const s of saldos.ativos().filter((x) => x.mes.startsWith('2026-'))) await atualizar(p, Saldos, s.id, s.versao, { ativo: false } as never, autor);
     const r = await lerFimDoAno(p, await fin(), AGORA);
     expect(r.partida).toBeNull();
@@ -369,7 +369,7 @@ describe('Visão geral (S1 a S10)', () => {
   });
   it('S5: sem realizado, usa o previsto do ano com a marca "previsto"', async () => {
     const [r] = await lerTabelas(p, [Realizado] as const);
-    const { atualizar } = await import('@/nucleo/armazenamento/tabela');
+    const { atualizar } = await import('@/nucleo/dados/tabela');
     for (const x of r.ativos()) await atualizar(p, Realizado, x.id, x.versao, { ativo: false } as never, autor);
     const f = (await lerVisaoGeral(p, await fin(), AGORA)).sinais.find((s) => s.chave === 'folha')!;
     expect(f).toMatchObject({ previsto: true, valor: 0, dado: 'previsto do ano' });
@@ -381,7 +381,7 @@ describe('Visão geral (S1 a S10)', () => {
   });
   it('pendências: contas sem saldo, termos com diferença e realizado do último mês fechado', async () => {
     const [saldos, realizado] = await lerTabelas(p, [Saldos, Realizado] as const);
-    const { atualizar } = await import('@/nucleo/armazenamento/tabela');
+    const { atualizar } = await import('@/nucleo/dados/tabela');
     const s = saldos.ativos().find((x) => x.conta_id === ids.r && x.mes === '2026-10')!;
     await atualizar(p, Saldos, s.id, s.versao, { ativo: false } as never, autor);
     for (const x of realizado.ativos().filter((y) => y.mes === '2026-10' && y.fonte_id === ids.livre)) await atualizar(p, Realizado, x.id, x.versao, { ativo: false } as never, autor);
@@ -391,13 +391,13 @@ describe('Visão geral (S1 a S10)', () => {
   });
   it('Financeiro vê "Falta informar o realizado"; Diretoria não, porque não informa', async () => {
     const [realizado] = await lerTabelas(p, [Realizado] as const);
-    const { atualizar } = await import('@/nucleo/armazenamento/tabela');
+    const { atualizar } = await import('@/nucleo/dados/tabela');
     for (const x of realizado.ativos().filter((y) => y.mes === '2026-10')) await atualizar(p, Realizado, x.id, x.versao, { ativo: false } as never, autor);
     expect((await lerVisaoGeral(p, await fin(), AGORA)).pendencias.map((x) => x.texto)).toContain('Falta informar o realizado de outubro');
     expect((await lerVisaoGeral(p, await dir(), AGORA)).pendencias.map((x) => x.texto)).not.toContain('Falta informar o realizado de outubro');
   });
   it('sem saldos e sem realizado a Visão geral está vazia e nenhum sinal vira zero', async () => {
-    const vazio: Planilhas = { armazenamento: await armazenamentoOrcamentoNoBanco(), idDe: (c) => c };
+    const vazio: Dados = { armazenamento: await armazenamentoOrcamentoNoBanco() };
     const antes = p;
     p = vazio;
     await prepararEstrutura(p, {
@@ -415,9 +415,8 @@ describe('Visão geral (S1 a S10)', () => {
 
 describe('Preparar estrutura (critério de pronto)', () => {
   it('cria as duas abas e liga orcamento.reserva.aprovar só à Diretoria', async () => {
-    const abas = await p.armazenamento.listarAbas(PLANILHA_EXECUCAO);
-    expect(abas).toEqual(expect.arrayContaining(['PoliticaReserva', 'UsosReserva']));
-    expect([PoliticaReserva, UsosReserva].every((t) => t.planilha === PLANILHA_EXECUCAO)).toBe(true);
+    await expect(lerTabelas(p, [PoliticaReserva, UsosReserva] as const)).resolves.toHaveLength(2);
+    expect([PoliticaReserva, UsosReserva].every((t) => t.schema === PLANILHA_EXECUCAO)).toBe(true);
     const comPermissao = Object.entries(manifesto.permissoesPorPerfil).filter(([, l]) => l.includes('orcamento.reserva.aprovar')).map(([perfil]) => perfil);
     expect(comPermissao).toEqual(['diretoria']);
     expect(manifesto.permissoes['orcamento.reserva.aprovar']).toBeTruthy();

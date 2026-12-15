@@ -5,7 +5,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Autorizador, ErroPermissao } from '@/nucleo/acesso/autorizador';
 import { armazenamentoSaudeNoBanco } from './apoio-banco';
-import { lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { popularDadosFicticios } from '@/nucleo/estrutura/dados-ficticios';
 import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
 import { Atribuicoes, PerfilPermissoes, Servicos, Usuarios, VinculosServico } from '@/nucleo/estrutura/tabelas';
@@ -25,7 +25,7 @@ const PADROES = [
 ];
 
 describe('painel de Saúde', () => {
-  let p: Planilhas;
+  let p: Dados;
   let pessoas: string[];
   const como = async (email: string) => {
     const [u, a, pp, s] = await lerTabelas(p, [Usuarios, Atribuicoes, PerfilPermissoes, Servicos] as const);
@@ -49,7 +49,7 @@ describe('painel de Saúde', () => {
   };
 
   beforeEach(async () => {
-    p = { armazenamento: await armazenamentoSaudeNoBanco(), idDe: (c) => c };
+    p = { armazenamento: await armazenamentoSaudeNoBanco() };
     const permissoes = Object.entries(manifesto.permissoesPorPerfil).flatMap(([perfil, l]) => l.map((permissao) => ({ perfil, permissao })));
     await prepararEstrutura(p, { tabelas: [...TABELAS_SAUDE] as never, perfis: manifesto.perfis, permissoes });
     await popularDadosFicticios(p);

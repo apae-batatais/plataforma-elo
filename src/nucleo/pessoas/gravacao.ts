@@ -6,7 +6,7 @@
 import { z } from 'zod';
 import { ErroValidacao } from '@/nucleo/acesso/gestao';
 import { ErroPermissao, type Autorizador, type DadosDePessoas } from '@/nucleo/acesso/autorizador';
-import { atualizar, inserir, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, inserir, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { UFS } from './ufs';
 import { cpfValido, soDigitos } from '@/nucleo/encarregado/documento';
@@ -56,6 +56,7 @@ const COLUNAS: Record<keyof DadosDaPessoa, keyof RegPessoa> = {
   cep: 'cep',
 };
 
+const ROTULO_PAPEL: Record<Papel, string> = { atendido: 'Atendido', familiar: 'Familiar', colaborador: 'Colaborador', voluntario: 'Voluntário', doador: 'Doador', parceiro: 'Parceiro' };
 const dia = (agora: Date) => agora.toISOString().slice(0, 10);
 const vazioParaNulo = (v: string | null | undefined) => (v?.trim() ? v.trim() : null);
 const dataValida = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
@@ -91,14 +92,14 @@ export function conferirDadosDaPessoa(d: DadosDaPessoa, hoje: string): Record<st
   };
 }
 
-async function lerCadastro(p: Planilhas) {
+async function lerCadastro(p: Dados) {
   const [pessoas, papeis, vinculos, familiares, servicos] = await lerTabelas(p, [Pessoas, Papeis, VinculosServico, VinculosFamiliares, Servicos] as const);
   const dados: DadosDePessoas = { pessoas: pessoas.ativos(), vinculosServico: vinculos.ativos(), vinculosFamiliares: familiares.ativos() };
   return { pessoas, papeis, vinculos, servicos, dados };
 }
 
 /** Serviços ativos em que quem está logado pode vincular e encerrar. */
-export async function servicosParaVincular(p: Planilhas, quem: Autorizador): Promise<{ codigo: string; nome: string }[]> {
+export async function servicosParaVincular(p: Dados, quem: Autorizador): Promise<{ codigo: string; nome: string }[]> {
   const [servicos] = await lerTabelas(p, [Servicos] as const);
   return servicos
     .ativos()
@@ -124,7 +125,7 @@ export interface ResultadoDoCadastro {
 }
 
 export async function cadastrarPessoa(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   dados: DadosDaPessoa & { papel?: Papel; servico?: string | null; entrada?: string | null; confirmarOutraPessoa?: boolean },
   agora = new Date(),
@@ -188,7 +189,7 @@ export async function cadastrarPessoa(
 // ---------------------------------------------------------------------------
 
 export async function corrigirPessoa(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   id: string,
   versao: number,
@@ -214,7 +215,7 @@ export async function corrigirPessoa(
 // Vincular e encerrar
 // ---------------------------------------------------------------------------
 
-async function conferirServicoEEntrada(p: Planilhas, servico: string, entrada: string | null | undefined, hoje: string) {
+async function conferirServicoEEntrada(p: Dados, servico: string, entrada: string | null | undefined, hoje: string) {
   const [servicos] = await lerTabelas(p, [Servicos] as const);
   if (!servicos.ativos().some((s) => s.codigo === servico)) throw new ErroValidacao('Serviço não encontrado ou encerrado.');
   const e = vazioParaNulo(entrada);
@@ -222,7 +223,7 @@ async function conferirServicoEEntrada(p: Planilhas, servico: string, entrada: s
   if (e && e > hoje) throw new ErroValidacao('A data de entrada não pode ser no futuro.');
 }
 
-async function gravarVinculo(p: Planilhas, quem: Autorizador, pessoaId: string, servico: string, entrada: string, agora: Date) {
+async function gravarVinculo(p: Dados, quem: Autorizador, pessoaId: string, servico: string, entrada: string, agora: Date) {
   const { papeis, vinculos } = await lerCadastro(p);
   if (vinculos.ativos().some((v) => v.pessoa_id === pessoaId && v.servico === servico && !v.saida)) {
     throw new ErroValidacao('Esta pessoa já está vinculada a este serviço.');
@@ -243,7 +244,7 @@ async function gravarVinculo(p: Planilhas, quem: Autorizador, pessoaId: string, 
 }
 
 export async function vincularPessoa(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   dados: { pessoaId: string; servico: string; entrada?: string | null },
   agora = new Date(),
@@ -258,7 +259,7 @@ export async function vincularPessoa(
 }
 
 export async function encerrarVinculo(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   dados: { vinculoId: string; versao: number; saida?: string | null; motivo: string },
   agora = new Date(),
@@ -283,6 +284,56 @@ export async function encerrarVinculo(
 }
 
 // ---------------------------------------------------------------------------
+// Papéis: acrescentar e encerrar
+// ---------------------------------------------------------------------------
+
+export async function acrescentarPapel(
+  p: Dados,
+  quem: Autorizador,
+  dados: { pessoaId: string; papel: string; inicio?: string | null },
+  agora = new Date(),
+): Promise<{ papelId: string }> {
+  const hoje = dia(agora);
+  const { pessoas, papeis, dados: cadastro } = await lerCadastro(p);
+  if (!pessoas.ativos().some((x) => x.id === dados.pessoaId)) throw new ErroValidacao('Pessoa não encontrada.');
+  if (!quem.podeEditarPessoa(dados.pessoaId, cadastro)) throw new ErroPermissao();
+  if (!(PAPEIS as readonly string[]).includes(dados.papel)) throw new ErroValidacao('Escolha o papel da pessoa.');
+  const papel = dados.papel as Papel;
+  const inicio = vazioParaNulo(dados.inicio) ?? hoje;
+  if (!dataValida(inicio)) throw new ErroValidacao('Data de início inválida.');
+  if (inicio > hoje) throw new ErroValidacao('A data de início não pode ser no futuro.');
+  if (papeis.ativos().some((x) => x.pessoa_id === dados.pessoaId && x.papel === papel && !x.fim)) {
+    throw new ErroValidacao(`Esta pessoa já tem o papel ${ROTULO_PAPEL[papel]}. Encerre o anterior para abrir outro.`);
+  }
+  const gravado = await inserir(p, Papeis, { pessoa_id: dados.pessoaId, papel, inicio, fim: null }, { email: quem.email, agora: () => agora });
+  await registrarAuditoria(p, { usuario: quem.email, acao: 'inclusao', entidade: 'Papeis', registroId: gravado.id, detalhes: { colunas: ['pessoa_id', 'papel', 'inicio'] } }, agora);
+  return { papelId: gravado.id };
+}
+
+export async function encerrarPapel(
+  p: Dados,
+  quem: Autorizador,
+  dados: { papelId: string; versao: number; fim?: string | null },
+  agora = new Date(),
+): Promise<void> {
+  const hoje = dia(agora);
+  const { papeis, vinculos, dados: cadastro } = await lerCadastro(p);
+  const papel = papeis.porId(dados.papelId);
+  if (!papel || !papel.ativo) throw new ErroValidacao('Papel não encontrado.');
+  if (!quem.podeEditarPessoa(papel.pessoa_id, cadastro)) throw new ErroPermissao();
+  if (papel.fim) throw new ErroValidacao('Este papel já foi encerrado.');
+  if (papel.papel === 'atendido' && vinculos.ativos().some((v) => v.pessoa_id === papel.pessoa_id && !v.saida)) {
+    throw new ErroValidacao('Encerre antes os vínculos com serviço desta pessoa.');
+  }
+  const fim = vazioParaNulo(dados.fim) ?? hoje;
+  if (!dataValida(fim)) throw new ErroValidacao('Data de fim inválida.');
+  if (fim > hoje) throw new ErroValidacao('A data de fim não pode ser no futuro.');
+  if (papel.inicio && fim < papel.inicio) throw new ErroValidacao('A data de fim não pode ser antes do início.');
+  const { colunasAlteradas } = await atualizar(p, Papeis, papel.id, dados.versao, { fim }, { email: quem.email, agora: () => agora });
+  await registrarAuditoria(p, { usuario: quem.email, acao: 'encerramento', entidade: 'Papeis', registroId: papel.id, detalhes: { colunas: colunasAlteradas } }, agora);
+}
+
+// ---------------------------------------------------------------------------
 // Abrir a pessoa
 // ---------------------------------------------------------------------------
 
@@ -291,12 +342,13 @@ export interface PessoaAberta {
   versao: number;
   dados: Record<keyof DadosDaPessoa, string | null>;
   podeCorrigir: boolean;
+  papeis: { id: string; versao: number; papel: string; inicio: string | null; fim: string | null; podeEncerrar: boolean }[];
   vinculos: { id: string; versao: number; servico: string; servicoNome: string; entrada: string | null; saida: string | null; motivo: string | null; podeEncerrar: boolean }[];
 }
 
 /** Abre a pessoa para quem pode vê-la e grava a leitura na auditoria (dados pessoais), sem os valores. */
-export async function abrirPessoa(p: Planilhas, quem: Autorizador, id: string, agora = new Date()): Promise<PessoaAberta> {
-  const { pessoas, vinculos, servicos, dados: cadastro } = await lerCadastro(p);
+export async function abrirPessoa(p: Dados, quem: Autorizador, id: string, agora = new Date()): Promise<PessoaAberta> {
+  const { pessoas, papeis, vinculos, servicos, dados: cadastro } = await lerCadastro(p);
   const pessoa = pessoas.ativos().find((x) => x.id === id);
   if (!pessoa || !quem.podeVerPessoa(id, cadastro)) throw new ErroPermissao('Você não tem permissão para ver esta pessoa.');
   await registrarAuditoria(p, { usuario: quem.email, acao: 'leitura', entidade: 'pessoas', registroId: id, detalhes: { origem: 'janela' } }, agora);
@@ -307,6 +359,11 @@ export async function abrirPessoa(p: Planilhas, quem: Autorizador, id: string, a
     versao: pessoa.versao,
     dados,
     podeCorrigir: quem.podeEditarPessoa(id, cadastro),
+    papeis: papeis
+      .ativos()
+      .filter((x) => x.pessoa_id === id)
+      .map((x) => ({ id: x.id, versao: x.versao, papel: x.papel, inicio: x.inicio, fim: x.fim, podeEncerrar: !x.fim && quem.podeEditarPessoa(id, cadastro) }))
+      .sort((a, b) => Number(Boolean(a.fim)) - Number(Boolean(b.fim)) || (b.inicio ?? '').localeCompare(a.inicio ?? '')),
     vinculos: vinculos
       .ativos()
       .filter((v) => v.pessoa_id === id)

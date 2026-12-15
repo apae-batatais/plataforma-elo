@@ -4,7 +4,7 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { ErroConflito, lerTabela, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { ErroConflito, lerTabela, type Dados } from '@/nucleo/dados/tabela';
 import { RegistrosAuditoria } from '@/nucleo/estrutura/tabelas';
 import { itemDoCalendario, itensParaPedido, listarCalendario, mudarSituacaoItemCalendario, salvarItemCalendario } from '../aplicacao/calendario';
 import { lerAntecedencia, lerAntecedenciaComVersao, salvarAntecedencia } from '../aplicacao/configuracoes';
@@ -13,7 +13,7 @@ import { popularComunicacaoFicticia } from '../dados/ficticios';
 import { ErroComunicacao } from '../dominio/pedido';
 import { auditoriaDe, COMUNICACAO, COORDENACAO, como, FUNCIONARIO, item, planilhasDeComunicacao } from './apoio';
 
-let p: Planilhas;
+let p: Dados;
 const HOJE = { agora: new Date('2026-11-06T15:00:00Z') };
 
 beforeEach(async () => {
@@ -163,7 +163,7 @@ describe('antecedência mínima', () => {
   });
 
   it('valor gravado fora de 0 a 30 é ignorado e vale o padrão', async () => {
-    const { inserir } = await import('@/nucleo/armazenamento/tabela');
+    const { inserir } = await import('@/nucleo/dados/tabela');
     await inserir(p, ParametrosComunicacao, { chave: 'antecedencia_minima', valor: 99 }, { email: 'x@exemplo.local', agora: () => new Date() });
     expect(await lerAntecedencia(p)).toBe(5);
   });

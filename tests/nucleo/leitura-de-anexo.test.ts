@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { ArquivosMemoria } from '@/nucleo/armazenamento/arquivos';
 import { ErroFaixaInvalida, lerTrechoDeAnexo, TRECHO_MAXIMO } from '@/nucleo/armazenamento/leitura-de-anexo';
-import { lerTabela } from '@/nucleo/armazenamento/tabela';
+import { lerTabela } from '@/nucleo/dados/tabela';
 import { RegistrosAuditoria } from '@/nucleo/estrutura/tabelas';
-import { planilhasDeTeste } from '../apoio/planilhas-teste';
+import { dadosDeTeste } from '../apoio/dados-teste';
 
 async function cenario(tamanho = 1000) {
-  const p = await planilhasDeTeste();
+  const p = await dadosDeTeste();
   const arquivos = new ArquivosMemoria();
   const { url } = await arquivos.iniciarEnvio({ nome: 'a.pdf', tipo: 'application/pdf', tamanho, origem: 'x' });
   const guardado = arquivos.receber(url.split('/').pop()!, new Uint8Array(tamanho));

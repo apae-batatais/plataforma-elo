@@ -74,6 +74,13 @@ Cuidados:
   ramo divergente ou commit na `main` vão para `salvo/<ramo>-<rodada>`) e guarda o registro da
   sessão por 3 dias. O artefato fica num endereço que a rede da sessão do DevOps pode recusar: se não
   baixar, peça à Diretoria para abrir pelo navegador o trecho `permission_denials` e o `result`.
+- **Acesso de 1 hora.** O acesso do agente ao GitHub (push, `gh`) é a permissão do aplicativo do
+  Claude e vale 1 hora; não se renova na rodada (#343, 13/12/2026: "Bad credentials" depois de 2h).
+  Por isso o Desenvolvedor roda só os testes do que alterou durante o trabalho e a suíte completa uma
+  vez, no fim. Se o acesso vencer, ele grava o texto do PR em `/tmp/pr-<issue>.md`, e o passo
+  "Plano B" comenta na issue os ramos salvos e esse texto: o DevOps atualiza o ramo com a `main`,
+  verifica e abre o PR. PR aberto pela sessão do DevOps fica no nome da Diretoria, que não pode dar
+  "Approve" no próprio PR: o merge vem do "aprovado" dela na conversa.
 - **Merge recusado depois do "Approve"** (conflito ou outro motivo técnico): a Aprovação chama a
   atualização ou marca "falha de agente"; o DevOps conclui o merge, porque a aprovação já foi dada.
 

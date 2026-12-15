@@ -3,7 +3,7 @@
  * Cada pessoa recebe só os projetos que já vê em Projetos (mesma regra de "quem vê o quê").
  */
 import type { Autorizador } from '@/nucleo/acesso/autorizador';
-import { lerTabela, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { lerTabela, type Dados } from '@/nucleo/dados/tabela';
 import { ligacaoOk, ligacaoSemPermissao, type Ligacao } from '@/nucleo/ligacoes/ligacao';
 import { Atividades, Projetos } from '../dados/tabelas';
 import { aceitaCompra, NOME_ETAPA, type Etapa } from '../dominio/projeto';
@@ -25,7 +25,7 @@ export interface ProjetosDoServico {
   podePropor: boolean;
 }
 
-export async function projetosDoServico(p: Planilhas, quem: Autorizador, servico: string): Promise<Ligacao<ProjetosDoServico>> {
+export async function projetosDoServico(p: Dados, quem: Autorizador, servico: string): Promise<Ligacao<ProjetosDoServico>> {
   if (!quem.temPermissaoAlgumEscopo('projetos.acessar')) return ligacaoSemPermissao();
   const [projetos, config, equipes] = await Promise.all([lerTabela(p, Projetos), lerConfig(p), equipesAtivas(p)]);
   const lista = projetos
@@ -51,7 +51,7 @@ export interface ProjetoParaCompra {
 }
 
 /** Projetos que a pessoa vê e que aceitam compra (em implementação). */
-export async function projetosParaCompra(p: Planilhas, quem: Autorizador): Promise<Ligacao<ProjetoParaCompra[]>> {
+export async function projetosParaCompra(p: Dados, quem: Autorizador): Promise<Ligacao<ProjetoParaCompra[]>> {
   if (!quem.temPermissaoAlgumEscopo('projetos.acessar')) return ligacaoSemPermissao();
   const [projetos, atividades, config, equipes] = await Promise.all([lerTabela(p, Projetos), lerTabela(p, Atividades), lerConfig(p), equipesAtivas(p)]);
   return ligacaoOk(
@@ -83,7 +83,7 @@ export interface ProjetoParaRealizado {
 const ETAPAS_COM_REALIZADO: ReadonlySet<Etapa> = new Set<Etapa>(['implementacao', 'encerramento', 'encerrado']);
 
 /** Projetos que a pessoa vê e que podem receber lançamento do Orçamento. */
-export async function projetosParaRealizado(p: Planilhas, quem: Autorizador): Promise<Ligacao<ProjetoParaRealizado[]>> {
+export async function projetosParaRealizado(p: Dados, quem: Autorizador): Promise<Ligacao<ProjetoParaRealizado[]>> {
   if (!quem.temPermissaoAlgumEscopo('projetos.acessar')) return ligacaoSemPermissao();
   const [projetos, config, equipes] = await Promise.all([lerTabela(p, Projetos), lerConfig(p), equipesAtivas(p)]);
   return ligacaoOk(

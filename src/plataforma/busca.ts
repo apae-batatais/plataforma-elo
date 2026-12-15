@@ -3,7 +3,7 @@
  * O termo nunca é gravado: nem em auditoria, nem em log.
  */
 import type { Autorizador } from '@/nucleo/acesso/autorizador';
-import type { Planilhas } from '@/nucleo/armazenamento/tabela';
+import type { Dados } from '@/nucleo/dados/tabela';
 import { MINIMO_DE_LETRAS, termoDeBusca, type ResultadoDaBusca } from '@/nucleo/modulos/agenda-busca';
 import { buscarPessoas } from '@/nucleo/pessoas/busca';
 import { FONTES } from './fontes-agenda-busca';
@@ -27,7 +27,7 @@ export interface BuscaFeita {
 }
 
 export async function buscarTudo(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   digitado: string,
   opcoes: { agora?: Date; desligados?: ReadonlySet<string> } = {},

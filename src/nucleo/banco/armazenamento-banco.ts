@@ -11,7 +11,7 @@
  */
 import type { z } from 'zod';
 import { ErroArmazenamento, ErroEstruturaAusente, type Armazenamento, type Celula, type Linha } from '@/nucleo/armazenamento/armazenamento';
-import { cabecalhoDe, ErroConflito, type DefinicaoTabela } from '@/nucleo/armazenamento/tabela';
+import { cabecalhoDe, ErroConflito, type DefinicaoTabela } from '@/nucleo/dados/tabela';
 import { TABELAS_DO_NUCLEO } from '@/nucleo/estrutura/tabelas';
 import type { Banco, Consultas, Valor } from './banco';
 
@@ -44,6 +44,15 @@ const TIPOS: Record<string, Tipo> = {
   'feriados.data': 'data',
   'eventos.ocorrido_em': 'instante',
   'eventos.detalhes': 'json',
+  // Rede: assinaturas e pagamentos (ADR-048)
+  'assinaturas.vencimento': 'data',
+  'assinaturas.suspensa_por_falta_de_pagamento': 'booleano',
+  'assinaturas.aviso_vencimento_em': 'data',
+  'assinaturas.aviso_suspensao_em': 'data',
+  'pagamentos.recebido_em': 'data',
+  'pagamentos.valor_centavos': 'inteiro',
+  'pagamentos.vencimento_anterior': 'data',
+  'pagamentos.novo_vencimento': 'data',
   // Base de Conhecimento (entrega 4)
   'publicacoes.anexo_tamanho': 'inteiro',
   'publicacoes.exige_ciencia': 'booleano',
@@ -398,9 +407,9 @@ function emSnake(aba: string): string {
 
 function descrever(def: DefinicaoTabela<z.ZodObject>): [string, TabelaBanco] {
   const somenteInclusao = def.modo === 'somente_inclusao';
-  const nome = somenteInclusao ? 'eventos' : emSnake(def.aba);
-  const colunas = cabecalhoDe(def).map((c) => ({ nome: c, tipo: TIPOS[`${def.planilha}.${nome}.${c}`] ?? TIPOS[`${nome}.${c}`] ?? TIPOS[c] ?? ('texto' as Tipo) }));
-  return [`${def.planilha}/${def.aba}`, { aba: def.aba, tabela: `${def.planilha}.${nome}`, colunas, somenteInclusao, ordem: somenteInclusao ? 'id' : colunas.some((c) => c.nome === 'ordem') ? 'ordem_inclusao' : 'ordem' }];
+  const nome = somenteInclusao ? 'eventos' : emSnake(def.tabela);
+  const colunas = cabecalhoDe(def).map((c) => ({ nome: c, tipo: TIPOS[`${def.schema}.${nome}.${c}`] ?? TIPOS[`${nome}.${c}`] ?? TIPOS[c] ?? ('texto' as Tipo) }));
+  return [`${def.schema}/${def.tabela}`, { aba: def.tabela, tabela: `${def.schema}.${nome}`, colunas, somenteInclusao, ordem: somenteInclusao ? 'id' : colunas.some((c) => c.nome === 'ordem') ? 'ordem_inclusao' : 'ordem' }];
 }
 
 type Catalogo = Map<string, TabelaBanco>;
@@ -491,10 +500,6 @@ export class ArmazenamentoNucleoBanco implements Armazenamento {
     this.catalogo = definicoes === TABELAS_DO_NUCLEO ? CATALOGO : montarCatalogo(definicoes);
   }
 
-  async listarAbas(planilha: string): Promise<string[]> {
-    return [...this.catalogo.entries()].filter(([k]) => k.startsWith(`${planilha}/`)).map(([, t]) => t.aba);
-  }
-
   async lerAbas(planilha: string, abas: readonly string[]): Promise<Record<string, Linha[]>> {
     const resultado: Record<string, Linha[]> = {};
     const tabelas = abas.map((a) => achar(this.catalogo, planilha, a));
@@ -554,44 +559,4 @@ export class ArmazenamentoNucleoBanco implements Armazenamento {
     });
   }
 
-  /** As tabelas são criadas pelas migrações, não por "Aplicar atualização". */
-  async garantirAbas(): Promise<string[]> {
-    return [];
-  }
-}
-
-/**
- * Durante a migração (ADR-042), o Núcleo vai para o banco e os módulos ainda ficam nas planilhas:
- * cada pedido vai para quem guarda aquela planilha.
- */
-export class ArmazenamentoHibrido implements Armazenamento {
-  constructor(
-    private readonly nucleo: Armazenamento,
-    private readonly demais: Armazenamento,
-    /** Planilhas que já moram no banco (o Núcleo e os módulos que já trocaram). */
-    private readonly noBanco: readonly string[] = PLANILHAS_NO_BANCO,
-  ) {}
-
-  private de(planilha: string): Armazenamento {
-    return this.noBanco.includes(planilha) ? this.nucleo : this.demais;
-  }
-
-  lerAbas(planilha: string, abas: readonly string[]) {
-    return this.de(planilha).lerAbas(planilha, abas);
-  }
-  acrescentar(planilha: string, aba: string, linhas: Linha[]) {
-    return this.de(planilha).acrescentar(planilha, aba, linhas);
-  }
-  gravarLinha(planilha: string, aba: string, numero: number, valores: Linha) {
-    return this.de(planilha).gravarLinha(planilha, aba, numero, valores);
-  }
-  gravarLinhas(planilha: string, aba: string, linhas: readonly { numero: number; valores: Linha }[]) {
-    return this.de(planilha).gravarLinhas(planilha, aba, linhas);
-  }
-  garantirAbas(planilha: string, abas: readonly { aba: string; cabecalho: readonly string[] }[]) {
-    return this.de(planilha).garantirAbas(planilha, abas);
-  }
-  listarAbas(planilha: string) {
-    return this.de(planilha).listarAbas(planilha);
-  }
 }

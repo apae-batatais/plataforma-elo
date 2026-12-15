@@ -1,8 +1,8 @@
 /** Anel da tela inicial: quem recebe, com dados FICTÍCIOS. */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Autorizador } from '@/nucleo/acesso/autorizador';
-import { ArmazenamentoMemoria } from '@/nucleo/armazenamento/memoria';
-import { lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { armazenamentoDeTeste } from '../apoio/dados-teste';
+import { lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { popularDadosFicticios } from '@/nucleo/estrutura/dados-ficticios';
 import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
 import { Atribuicoes, PerfilPermissoes, Servicos, Usuarios } from '@/nucleo/estrutura/tabelas';
@@ -14,7 +14,7 @@ import { TABELAS_REQUISICOES } from '@/modulos/requisicoes/dados/tabelas';
 import { appsComPendenciaVencida } from '@/plataforma/pendencias-vencidas';
 
 const AGORA = new Date('2026-11-06T15:00:00Z');
-let p: Planilhas;
+let p: Dados;
 
 async function como(email: string) {
   const [usuarios, atribuicoes, perfilPermissoes, servicos] = await lerTabelas(p, [Usuarios, Atribuicoes, PerfilPermissoes, Servicos] as const);
@@ -30,7 +30,7 @@ const ficha = (x: object) => ({
 });
 
 beforeEach(async () => {
-  p = { armazenamento: new ArmazenamentoMemoria(['nucleo', 'auditoria', 'avaliacao_assistencia', 'requisicoes']), idDe: (c) => c };
+  p = { armazenamento: await armazenamentoDeTeste() };
   const permissoes = [avaliacao, requisicoes].flatMap((m) => Object.entries(m.permissoesPorPerfil).flatMap(([perfil, l]) => l.map((permissao) => ({ perfil, permissao }))));
   await prepararEstrutura(p, {
     tabelas: [...TABELAS_AVALIACAO, ...TABELAS_REQUISICOES] as never,

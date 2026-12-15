@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { Servicos } from '@/nucleo/estrutura/tabelas';
-import { lerTabela } from '@/nucleo/armazenamento/tabela';
+import { lerTabela } from '@/nucleo/dados/tabela';
 import { NOME_TIPO } from '@/modulos/parcerias/dominio/termos';
 import { CamposFonte } from '@/modulos/parcerias/telas/campos-fonte';
 import { obterAplicacao } from '@/plataforma/aplicacao';

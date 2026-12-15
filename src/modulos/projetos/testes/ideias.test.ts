@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { ErroConflito, lerTabela } from '@/nucleo/armazenamento/tabela';
+import { ErroConflito, lerTabela } from '@/nucleo/dados/tabela';
 import { assumirIdeia, cadastrarIdeia, cancelarProjeto, editarIdeia, enviarParaAssumir, listarProjetos, retomarProjeto, trocarResponsavel } from '../aplicacao/ideias';
 import { Projetos } from '../dados/tabelas';
 import { AGORA, COORDENACAO, COORDENACAO_UR, DIRETORIA, FUNCIONARIO, LEITURA, auditoriaDe, comResponsavel, como, ideia, planilhasDeProjetos, versaoDe } from './apoio';

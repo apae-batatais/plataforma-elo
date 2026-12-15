@@ -8,7 +8,7 @@
  */
 import { ErroPermissao, type Autorizador } from '@/nucleo/acesso/autorizador';
 import type { ArmazenamentoArquivos } from '@/nucleo/armazenamento/arquivos';
-import { atualizar, inserir, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, inserir, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { Areas, Perfis, Pessoas, Usuarios } from '@/nucleo/estrutura/tabelas';
 import {
   CategoriasConhecimento,
@@ -59,11 +59,11 @@ const exigirPublicar = (quem: Autorizador) => {
   if (!quem.temPermissao(PERM.publicar)) throw new ErroPermissao();
 };
 
-export async function nomeDoUsuario(p: Planilhas, email: string): Promise<string> {
+export async function nomeDoUsuario(p: Dados, email: string): Promise<string> {
   return (await nomesDasPessoas(p, [email])).get(email) ?? email.split('@')[0];
 }
 
-async function nomesDasPessoas(p: Planilhas, emails: string[]): Promise<Map<string, string>> {
+async function nomesDasPessoas(p: Dados, emails: string[]): Promise<Map<string, string>> {
   const [usuarios, pessoas] = await lerTabelas(p, [Usuarios, Pessoas] as const);
   const nomes = new Map<string, string>();
   for (const e of emails) {
@@ -90,7 +90,7 @@ const normalizar = (l: readonly PerguntaEntrada[]) => JSON.stringify(l.map((q) =
 
 /** Salva rascunho ou publicação (regras 1, 2, 5, 7 e 12). */
 export async function salvarPublicacao(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   arquivos: ArmazenamentoArquivos | null,
   d: DadosPublicacao,
@@ -213,7 +213,7 @@ export async function salvarPublicacao(
 }
 
 /** Regra 6: arquivar (some das listas e das pendências) e reativar. Rascunho não se arquiva. */
-export async function mudarArquivamento(p: Planilhas, quem: Autorizador, id: string, versao: number, arquivar: boolean, opcoes: Opcoes = {}): Promise<void> {
+export async function mudarArquivamento(p: Dados, quem: Autorizador, id: string, versao: number, arquivar: boolean, opcoes: Opcoes = {}): Promise<void> {
   exigirPublicar(quem);
   const agora = opcoes.agora ?? new Date();
   const [publicacoes] = await lerTabelas(p, [PublicacoesConhecimento] as const);
@@ -250,7 +250,7 @@ export interface ResumoPublicacao {
   vencida: boolean;
 }
 
-async function contexto(p: Planilhas, quem: Autorizador, agora: Date) {
+async function contexto(p: Dados, quem: Autorizador, agora: Date) {
   const [categorias, publicacoes, ciencias, tentativas] = await lerTabelas(p, [CategoriasConhecimento, PublicacoesConhecimento, CienciasConhecimento, TentativasTeste] as const);
   const publico = await carregarPublico(p, agora);
   const nomeCategoria = new Map(categorias.todos().map((c) => [c.codigo, c.nome]));
@@ -292,7 +292,7 @@ const exigirAcesso = (quem: Autorizador) => {
 };
 
 /** Biblioteca: publicações publicadas do público da pessoa (e todas, para quem publica). Pendentes primeiro. */
-export async function listarBiblioteca(p: Planilhas, quem: Autorizador, opcoes: Opcoes = {}): Promise<ResumoPublicacao[]> {
+export async function listarBiblioteca(p: Dados, quem: Autorizador, opcoes: Opcoes = {}): Promise<ResumoPublicacao[]> {
   exigirAcesso(quem);
   const c = await contexto(p, quem, opcoes.agora ?? new Date());
   const lista = c.publicacoes.filter((x) => x.situacao === 'publicada').map(c.resumir).filter((r) => r.doPublico || c.editor);
@@ -301,7 +301,7 @@ export async function listarBiblioteca(p: Planilhas, quem: Autorizador, opcoes: 
 }
 
 /** Regra 18: "Meus documentos": o que exige ciência do público da pessoa; pendentes primeiro. */
-export async function meusDocumentos(p: Planilhas, quem: Autorizador, opcoes: Opcoes = {}): Promise<ResumoPublicacao[]> {
+export async function meusDocumentos(p: Dados, quem: Autorizador, opcoes: Opcoes = {}): Promise<ResumoPublicacao[]> {
   if (!quem.temPermissaoAlgumEscopo(PERM.ler)) throw new ErroPermissao();
   const c = await contexto(p, quem, opcoes.agora ?? new Date());
   const lista = c.publicacoes
@@ -314,7 +314,7 @@ export async function meusDocumentos(p: Planilhas, quem: Autorizador, opcoes: Op
 }
 
 /** Regra 20: pendências da pessoa para a tela inicial. */
-export async function pendenciasDaPessoa(p: Planilhas, quem: Autorizador, opcoes: Opcoes = {}) {
+export async function pendenciasDaPessoa(p: Dados, quem: Autorizador, opcoes: Opcoes = {}) {
   const lista = (await meusDocumentos(p, quem, opcoes)).filter((r) => r.situacao === 'publicada' && (r.minhaSituacao === 'pendente' || r.minhaSituacao === 'precisa_renovar'));
   return { total: lista.length, vencidas: lista.filter((r) => r.vencida).length, itens: lista };
 }
@@ -337,7 +337,7 @@ export interface DetalhePublicacao extends ResumoPublicacao {
 }
 
 /** Abre uma publicação: só quem é do público (ou quem publica); rascunho só quem publica (regra 4). */
-export async function lerPublicacao(p: Planilhas, quem: Autorizador, id: string, opcoes: Opcoes = {}): Promise<DetalhePublicacao> {
+export async function lerPublicacao(p: Dados, quem: Autorizador, id: string, opcoes: Opcoes = {}): Promise<DetalhePublicacao> {
   exigirAcesso(quem);
   const c = await contexto(p, quem, opcoes.agora ?? new Date());
   const x = c.publicacoes.find((y) => y.id === id);
@@ -367,7 +367,7 @@ export async function lerPublicacao(p: Planilhas, quem: Autorizador, id: string,
   };
 }
 
-async function perguntasSemGabarito(p: Planilhas, x: RegPublicacao) {
+async function perguntasSemGabarito(p: Dados, x: RegPublicacao) {
   const [perguntas] = await lerTabelas(p, [PerguntasConhecimento] as const);
   return perguntas
     .ativos()
@@ -377,7 +377,7 @@ async function perguntasSemGabarito(p: Planilhas, x: RegPublicacao) {
 }
 
 /** Regras 9 a 11: registra a ciência da edição atual; repetir na mesma edição não cria outra linha. */
-export async function darCiencia(p: Planilhas, quem: Autorizador, id: string, opcoes: Opcoes = {}): Promise<{ jaRegistrada: boolean }> {
+export async function darCiencia(p: Dados, quem: Autorizador, id: string, opcoes: Opcoes = {}): Promise<{ jaRegistrada: boolean }> {
   if (!quem.temPermissaoAlgumEscopo(PERM.ler)) throw new ErroPermissao();
   const agora = opcoes.agora ?? new Date();
   const c = await contexto(p, quem, agora);
@@ -418,7 +418,7 @@ function descreverPublico(x: RegPublicacao): string {
   return x.publico_tipo === 'todos' ? 'Todos' : x.publico_tipo === 'perfil' ? `Perfil: ${x.publico_valor}` : `Área: ${x.publico_valor}`;
 }
 
-async function linhas(p: Planilhas, agora: Date): Promise<LinhaDePublicacao[]> {
+async function linhas(p: Dados, agora: Date): Promise<LinhaDePublicacao[]> {
   const [categorias, publicacoes, ciencias, tentativas] = await lerTabelas(p, [CategoriasConhecimento, PublicacoesConhecimento, CienciasConhecimento, TentativasTeste] as const);
   const publico = await carregarPublico(p, agora);
   const nomeCategoria = new Map(categorias.todos().map((c) => [c.codigo, c.nome]));
@@ -456,13 +456,13 @@ async function linhas(p: Planilhas, agora: Date): Promise<LinhaDePublicacao[]> {
 }
 
 /** Lista de quem publica: todas as publicações (rascunho, publicada, arquivada), as mais recentes primeiro. */
-export async function listarPublicacoes(p: Planilhas, quem: Autorizador, opcoes: Opcoes = {}): Promise<LinhaDePublicacao[]> {
+export async function listarPublicacoes(p: Dados, quem: Autorizador, opcoes: Opcoes = {}): Promise<LinhaDePublicacao[]> {
   exigirPublicar(quem);
   return (await linhas(p, opcoes.agora ?? new Date())).sort((a, b) => b.atualizadaEm.localeCompare(a.atualizadaEm));
 }
 
 /** Dados para editar uma publicação (só quem publica); o código do anexo nunca sai. */
-export async function publicacaoParaEditar(p: Planilhas, quem: Autorizador, id: string) {
+export async function publicacaoParaEditar(p: Dados, quem: Autorizador, id: string) {
   exigirPublicar(quem);
   const [publicacoes, ciencias, todasPerguntas, tentativas] = await lerTabelas(p, [PublicacoesConhecimento, CienciasConhecimento, PerguntasConhecimento, TentativasTeste] as const);
   const x = publicacoes.porId(id);
@@ -493,7 +493,7 @@ export async function publicacaoParaEditar(p: Planilhas, quem: Autorizador, id: 
 }
 
 /** Regra 19: publicações que exigem ciência, com "X de Y em dia" (`conhecimento.acompanhar`). */
-export async function listarAcompanhamento(p: Planilhas, quem: Autorizador, opcoes: Opcoes = {}): Promise<LinhaDePublicacao[]> {
+export async function listarAcompanhamento(p: Dados, quem: Autorizador, opcoes: Opcoes = {}): Promise<LinhaDePublicacao[]> {
   if (!quem.temPermissao(PERM.acompanhar)) throw new ErroPermissao();
   return (await linhas(p, opcoes.agora ?? new Date()))
     .filter((l) => (l.exigeCiencia || l.temTeste) && l.situacao !== 'rascunho')
@@ -513,7 +513,7 @@ export interface PessoaAcompanhada {
  * Regra 19: cada pessoa do público com a situação e a data da ciência. A consulta é auditada como leitura.
  * Quem já deu ciência mas saiu do público continua na lista (o registro não some).
  */
-export async function acompanharPublicacao(p: Planilhas, quem: Autorizador, id: string, opcoes: Opcoes = {}) {
+export async function acompanharPublicacao(p: Dados, quem: Autorizador, id: string, opcoes: Opcoes = {}) {
   if (!quem.temPermissao(PERM.acompanhar)) throw new ErroPermissao();
   const agora = opcoes.agora ?? new Date();
   const [publicacoes, ciencias, tentativas] = await lerTabelas(p, [PublicacoesConhecimento, CienciasConhecimento, TentativasTeste] as const);
@@ -549,7 +549,7 @@ export async function acompanharPublicacao(p: Planilhas, quem: Autorizador, id: 
 }
 
 /** Perfis e áreas que o formulário oferece em "Quem deve ler" (só nome e código; quem publica). */
-export async function opcoesDePublico(p: Planilhas, quem: Autorizador) {
+export async function opcoesDePublico(p: Dados, quem: Autorizador) {
   exigirPublicar(quem);
   const [perfis, areas] = await lerTabelas(p, [Perfis, Areas] as const);
   return {

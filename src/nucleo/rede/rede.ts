@@ -13,7 +13,7 @@
 import { z } from 'zod';
 import { Autorizador, ErroPermissao } from '@/nucleo/acesso/autorizador';
 import { ErroArmazenamento } from '@/nucleo/armazenamento/armazenamento';
-import { atualizar, inserir, lerTabela, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, inserir, lerTabela, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { idDaPasta, type ArmazenamentoPastas } from '@/nucleo/armazenamento/pastas';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import type { Instituicao } from '@/nucleo/config';
@@ -21,21 +21,22 @@ import { UNIDADES_PADRAO } from '@/nucleo/estrutura/dados-iniciais';
 import { conferirEstrutura, prepararEstrutura, type EstruturaDosModulos, type ResultadoPreparacao } from '@/nucleo/estrutura/preparar';
 import { emailDoDominio, ErroEmail, type EnviadorDeEmail } from '@/nucleo/email/email';
 import { RegistrosAuditoria } from '@/nucleo/estrutura/tabelas';
-import { AdministradoresRede, Instituicoes, SITUACOES_INSTITUICAO, type RegInstituicao } from './tabelas';
+import { AdministradoresRede, Assinaturas, Instituicoes, Pagamentos, SITUACOES_INSTITUICAO, type RegInstituicao } from './tabelas';
 
 export class ErroRede extends Error {}
 
 export const PERMISSAO_REDE = 'rede.instituicoes.gerenciar';
+export const PERMISSAO_ASSINATURAS = 'rede.assinaturas.gerenciar';
 const PERFIL_REDE = 'administrador_rede';
 
 /** Tabelas do banco da Operadora (a auditoria da rede fica no mesmo banco). */
-export const TABELAS_DA_REDE = [Instituicoes, AdministradoresRede, RegistrosAuditoria] as const;
+export const TABELAS_DA_REDE = [Instituicoes, AdministradoresRede, Assinaturas, Pagamentos, RegistrosAuditoria] as const;
 
 /**
  * Quem administra a rede: os administradores ativos do banco e os iniciais
  * da configuração da Operadora. Usa o mesmo Autorizador das instituições.
  */
-export async function autorizadorDaRede(p: Planilhas, email: string, iniciais: readonly string[]): Promise<Autorizador> {
+export async function autorizadorDaRede(p: Dados, email: string, iniciais: readonly string[]): Promise<Autorizador> {
   const admins = (await lerTabela(p, AdministradoresRede)).ativos().map((a) => a.email.toLowerCase());
   const e = email.toLowerCase();
   const eh = admins.includes(e) || iniciais.map((x) => x.toLowerCase()).includes(e);
@@ -64,7 +65,7 @@ export async function autorizadorDaRede(p: Planilhas, email: string, iniciais: r
           } as never,
         ]
       : [],
-    perfilPermissoes: [{ ...controle, perfil: PERFIL_REDE, permissao: PERMISSAO_REDE } as never],
+    perfilPermissoes: [PERMISSAO_REDE, PERMISSAO_ASSINATURAS].map((permissao) => ({ ...controle, perfil: PERFIL_REDE, permissao }) as never),
     servicos: [],
   });
 }
@@ -125,7 +126,7 @@ export function instituicaoDoRegistro(r: RegInstituicao): Instituicao {
 }
 
 /** Instituições cadastradas na rede (para descobrir a instituição pelo endereço; sem pessoas). */
-export async function instituicoesCadastradas(p: Planilhas): Promise<Instituicao[]> {
+export async function instituicoesCadastradas(p: Dados): Promise<Instituicao[]> {
   return (await lerTabela(p, Instituicoes)).ativos().map((r) => instituicaoDoRegistro(r as RegInstituicao));
 }
 
@@ -138,7 +139,7 @@ export interface LinhaInstituicao extends Instituicao {
   versao: number;
 }
 
-export async function painelDaRede(p: Planilhas, quem: Autorizador) {
+export async function painelDaRede(p: Dados, quem: Autorizador) {
   exigir(quem);
   const [inst, admins] = await lerTabelas(p, [Instituicoes, AdministradoresRede] as const);
   return {
@@ -180,7 +181,7 @@ export const esquemaCadastro = z.object({
 });
 export type DadosInstituicao = z.input<typeof esquemaCadastro>;
 
-export async function salvarInstituicao(p: Planilhas, quem: Autorizador, dados: DadosInstituicao, existente?: { id: string; versao: number }): Promise<string> {
+export async function salvarInstituicao(p: Dados, quem: Autorizador, dados: DadosInstituicao, existente?: { id: string; versao: number }): Promise<string> {
   exigir(quem);
   const r = esquemaCadastro.safeParse(dados);
   if (!r.success) throw new ErroRede(r.error.issues[0]?.message ?? 'Confira os dados da instituição.');
@@ -246,7 +247,7 @@ export async function salvarInstituicao(p: Planilhas, quem: Autorizador, dados: 
 }
 
 export async function mudarSituacao(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   id: string,
   versao: number,
@@ -256,6 +257,11 @@ export async function mudarSituacao(
   const alvo = (await lerTabela(p, Instituicoes)).porId(id);
   if (!alvo || !alvo.ativo) throw new ErroRede('Instituição não encontrada.');
   if (alvo.situacao === situacao) return;
+  // Sem período grátis (#357): quem tem assinatura só sai da preparação com o primeiro pagamento marcado.
+  if (situacao === 'ativa' && alvo.situacao === 'preparacao') {
+    const a = (await lerTabela(p, Assinaturas)).ativos().find((x) => x.instituicao === alvo.codigo);
+    if (a && !a.vencimento) throw new ErroRede('Marque o pagamento do primeiro ciclo antes de ativar.');
+  }
   await atualizar(p, Instituicoes, id, versao, { situacao } as never, {
     email: quem.email,
   });
@@ -273,7 +279,7 @@ export async function mudarSituacao(
  * administra a rede, para confirmar a delegação no Google. Nada de dado da instituição vai na mensagem.
  */
 export async function enviarEmailDeTeste(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   instituicao: { id: string; nome: string; remetenteEmail?: string },
   enviador: EnviadorDeEmail | null,
@@ -297,7 +303,7 @@ export async function enviarEmailDeTeste(
 // ---------------------------------------------------------------------------
 
 export async function incluirAdministradorRede(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   dominioOperadora: string,
   dados: { email: string; nome: string },
@@ -318,7 +324,7 @@ export async function incluirAdministradorRede(
   });
 }
 
-export async function retirarAdministradorRede(p: Planilhas, quem: Autorizador, id: string, versao: number): Promise<void> {
+export async function retirarAdministradorRede(p: Dados, quem: Autorizador, id: string, versao: number): Promise<void> {
   exigir(quem);
   const admins = await lerTabela(p, AdministradoresRede);
   const alvo = admins.porId(id);
@@ -365,7 +371,7 @@ export interface ConferenciaInstituicao {
  */
 export async function conferirInstituicao(
   quem: Autorizador,
-  p: Planilhas | null,
+  p: Dados | null,
   inst: Instituicao,
   modulos: EstruturaDosModulos,
   pastas?: ArmazenamentoPastas,
@@ -412,9 +418,9 @@ export type PreparacaoInstituicao = ResultadoPreparacao;
  * Registra auditoria na rede e na própria instituição (só as contagens).
  */
 export async function prepararEstruturaDaInstituicao(
-  rede: Planilhas,
+  rede: Dados,
   quem: Autorizador,
-  p: Planilhas,
+  p: Dados,
   inst: Instituicao,
   modulos: EstruturaDosModulos,
   registroId?: string,
@@ -459,7 +465,7 @@ export interface ResultadoDaPasta {
  * nada, nem usa item marcado de outra instituição.
  */
 export async function garantirPastaDeAnexos(
-  rede: Planilhas,
+  rede: Dados,
   quem: Autorizador,
   pastas: ArmazenamentoPastas,
   inst: Instituicao,

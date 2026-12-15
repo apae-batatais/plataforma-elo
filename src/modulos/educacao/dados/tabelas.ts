@@ -8,7 +8,7 @@
  * Nada é apagado: aplicação aberta desistida fica com ativo = FALSE e o motivo; fechada só é corrigida.
  */
 import { z } from 'zod';
-import { dataOpcional, definirTabela, texto, textoOpcional } from '@/nucleo/armazenamento/tabela';
+import { dataOpcional, definirTabela, texto, textoOpcional } from '@/nucleo/dados/tabela';
 
 export const PLANILHA_EDUCACAO = 'avaliacao_educacao';
 
@@ -17,8 +17,8 @@ export const SITUACOES = ['aberta', 'fechada'] as const;
 const inteiro = () => z.preprocess((v) => (v === '' || v == null ? undefined : Number(v)), z.number().int());
 
 export const Instrumentos = definirTabela({
-  planilha: PLANILHA_EDUCACAO,
-  aba: 'Instrumentos',
+  schema: PLANILHA_EDUCACAO,
+  tabela: 'Instrumentos',
   esquema: z.object({
     codigo: texto(),
     versao_instrumento: inteiro(),
@@ -30,8 +30,8 @@ export const Instrumentos = definirTabela({
 });
 
 export const Aplicacoes = definirTabela({
-  planilha: PLANILHA_EDUCACAO,
-  aba: 'Aplicacoes',
+  schema: PLANILHA_EDUCACAO,
+  tabela: 'Aplicacoes',
   esquema: z.object({
     pessoa_id: texto(),
     instrumento: texto(),
@@ -60,8 +60,8 @@ export const Aplicacoes = definirTabela({
 });
 
 export const Respostas = definirTabela({
-  planilha: PLANILHA_EDUCACAO,
-  aba: 'Respostas',
+  schema: PLANILHA_EDUCACAO,
+  tabela: 'Respostas',
   esquema: z.object({
     aplicacao_id: texto(),
     item: inteiro(),

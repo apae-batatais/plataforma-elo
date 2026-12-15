@@ -8,7 +8,7 @@
  * Total, subtotais, faixa e principal barreira NÃO são guardados: o motor calcula a cada leitura.
  */
 import { z } from 'zod';
-import { dataOpcional, definirTabela, texto, textoOpcional } from '@/nucleo/armazenamento/tabela';
+import { dataOpcional, definirTabela, texto, textoOpcional } from '@/nucleo/dados/tabela';
 
 export const PLANILHA_SAUDE = 'avaliacao_saude';
 export const SITUACOES = ['aberta', 'fechada'] as const;
@@ -18,8 +18,8 @@ const data = () =>
 const inteiro = () => z.preprocess((v) => (typeof v === 'number' ? v : Number(String(v ?? '').trim())), z.number().int());
 
 export const Instrumentos = definirTabela({
-  planilha: PLANILHA_SAUDE,
-  aba: 'Instrumentos',
+  schema: PLANILHA_SAUDE,
+  tabela: 'Instrumentos',
   esquema: z.object({
     codigo: texto(),
     versao_instrumento: inteiro(),
@@ -30,8 +30,8 @@ export const Instrumentos = definirTabela({
 });
 
 export const Aplicacoes = definirTabela({
-  planilha: PLANILHA_SAUDE,
-  aba: 'Aplicacoes',
+  schema: PLANILHA_SAUDE,
+  tabela: 'Aplicacoes',
   esquema: z.object({
     pessoa_id: texto(),
     instrumento: texto(),
@@ -57,8 +57,8 @@ export const Aplicacoes = definirTabela({
 });
 
 export const Respostas = definirTabela({
-  planilha: PLANILHA_SAUDE,
-  aba: 'Respostas',
+  schema: PLANILHA_SAUDE,
+  tabela: 'Respostas',
   esquema: z.object({
     aplicacao_id: texto(),
     item: inteiro(),

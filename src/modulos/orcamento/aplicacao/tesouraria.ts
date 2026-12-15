@@ -10,7 +10,7 @@
  * gravados continuam valendo.
  */
 import { ErroPermissao, type Autorizador } from '@/nucleo/acesso/autorizador';
-import { atualizar, atualizarVarios, ErroConflito, inserir, inserirRegistros, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, atualizarVarios, ErroConflito, inserir, inserirRegistros, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { Unidades } from '@/nucleo/estrutura/tabelas';
 import { AjustesConciliacao, Contas, Fontes, MudancasClasse, Saldos, type RegAjusteConciliacao, type RegConta, type RegFonte, type RegSaldo } from '../dados/tabelas';
@@ -42,7 +42,7 @@ export interface ContasListadas {
   unidades: { codigo: string; nome: string }[];
 }
 
-export async function listarContas(p: Planilhas, quem: Autorizador): Promise<ContasListadas> {
+export async function listarContas(p: Dados, quem: Autorizador): Promise<ContasListadas> {
   exigir(quem, PERM.ver);
   const [contas, fontes, unidades] = await lerTabelas(p, [Contas, Fontes, Unidades] as const);
   const ordem = (a: RegConta, b: RegConta) => a.banco.localeCompare(b.banco, 'pt-BR') || (a.conta ?? '').localeCompare(b.conta ?? '', 'pt-BR');
@@ -59,7 +59,7 @@ export async function listarContas(p: Planilhas, quem: Autorizador): Promise<Con
 export type TrocaDeClasse = { modo: 'corrigir' } | { modo: 'a_partir_de'; mes: string };
 
 export async function salvarConta(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   dados: DadosConta,
   existente?: { id: string; versao: number },
@@ -130,7 +130,7 @@ export async function salvarConta(
   return existente.id;
 }
 
-async function mudarSituacao(p: Planilhas, quem: Autorizador, id: string, versao: number, ativo: boolean) {
+async function mudarSituacao(p: Dados, quem: Autorizador, id: string, versao: number, ativo: boolean) {
   exigir(quem, PERM.editar);
   const [contas] = await lerTabelas(p, [Contas] as const);
   const alvo = contas.porId(id);
@@ -143,8 +143,8 @@ async function mudarSituacao(p: Planilhas, quem: Autorizador, id: string, versao
   await registrarAuditoria(p, { usuario: quem.email, acao: 'alteracao', entidade: 'Contas', registroId: id, detalhes: { colunas: ['ativo'] } });
 }
 
-export const excluirConta = (p: Planilhas, quem: Autorizador, id: string, versao: number) => mudarSituacao(p, quem, id, versao, false);
-export const reativarConta = (p: Planilhas, quem: Autorizador, id: string, versao: number) => mudarSituacao(p, quem, id, versao, true);
+export const excluirConta = (p: Dados, quem: Autorizador, id: string, versao: number) => mudarSituacao(p, quem, id, versao, false);
+export const reativarConta = (p: Dados, quem: Autorizador, id: string, versao: number) => mudarSituacao(p, quem, id, versao, true);
 
 // ---------------------------------------------------------------------------
 // Saldos do mês e ajustes de conciliação
@@ -176,7 +176,7 @@ function exigirMes(mes: string) {
 
 const nomeConta = (c: RegConta) => [c.banco, c.conta].filter(Boolean).join(' ');
 
-export async function lerSaldosDoMes(p: Planilhas, quem: Autorizador, mes: string): Promise<SaldosDoMes> {
+export async function lerSaldosDoMes(p: Dados, quem: Autorizador, mes: string): Promise<SaldosDoMes> {
   exigir(quem, PERM.ver);
   exigirMes(mes);
   const [contas, saldos, ajustes, mudancasTabela] = await lerTabelas(p, [Contas, Saldos, AjustesConciliacao, MudancasClasse] as const);
@@ -228,7 +228,7 @@ export async function lerSaldosDoMes(p: Planilhas, quem: Autorizador, mes: strin
 }
 
 export async function salvarSaldosDoMes(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   mes: string,
   linhas: { contaId: string; valor: number | null; versao?: number }[],
@@ -282,7 +282,7 @@ export async function salvarSaldosDoMes(
 }
 
 export async function incluirAjuste(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   a: { contaId: string; mes: string; valor: number; motivo: string },
 ): Promise<string> {
@@ -299,7 +299,7 @@ export async function incluirAjuste(
   return novo.id;
 }
 
-export async function tirarAjuste(p: Planilhas, quem: Autorizador, id: string, versao: number): Promise<void> {
+export async function tirarAjuste(p: Dados, quem: Autorizador, id: string, versao: number): Promise<void> {
   exigir(quem, PERM.editar);
   const [ajustes] = await lerTabelas(p, [AjustesConciliacao] as const);
   const alvo = ajustes.porId(id);

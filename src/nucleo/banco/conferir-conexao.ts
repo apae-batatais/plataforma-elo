@@ -5,7 +5,7 @@
  * de conexão nem a mensagem crua do banco ou do Neon.
  */
 import { ErroPermissao, type Autorizador } from '@/nucleo/acesso/autorizador';
-import type { Planilhas } from '@/nucleo/armazenamento/tabela';
+import type { Dados } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import type { Migracao } from './migracoes';
 import { ErroNeon } from './neon-api';
@@ -75,7 +75,7 @@ export interface OpcoesDaConferencia {
  * auditoria da conferência (acao `estrutura`, entidade `banco`, resultado e motivo, nunca valores).
  */
 export async function conferirConexaoDoBanco(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   fabrica: FabricaDeBancos | null,
   alvo: AlvoDaConferencia,

@@ -24,8 +24,18 @@ function consultasDe(db: Executor): Consultas {
   };
 }
 
-export async function criarBancoPglite(opcoes: { migracoes?: readonly Migracao[]; semMigracoes?: boolean } = {}): Promise<Banco> {
-  const db = new PGlite();
+/** Bancos PGlite abertos, para o apoio de teste copiar um já migrado (ver `copiarBancoPglite`). */
+const instancias = new WeakMap<Banco, PGlite>();
+
+/** Guarda o conteúdo de um banco PGlite já migrado, para abrir cópias dele sem refazer as migrações (só testes). */
+export async function exportarBancoPglite(banco: Banco): Promise<Blob> {
+  const db = instancias.get(banco);
+  if (!db) throw new ErroBanco('Só bancos criados por criarBancoPglite podem ser exportados.');
+  return (await db.dumpDataDir('none')) as Blob;
+}
+
+export async function criarBancoPglite(opcoes: { migracoes?: readonly Migracao[]; semMigracoes?: boolean; copiaDe?: Blob } = {}): Promise<Banco> {
+  const db = new PGlite(opcoes.copiaDe ? { loadDataDir: opcoes.copiaDe } : undefined);
   await db.waitReady;
   // PGlite tem uma conexão só: as operações são enfileiradas para não misturar transações.
   let fila: Promise<unknown> = Promise.resolve();
@@ -59,6 +69,12 @@ export async function criarBancoPglite(opcoes: { migracoes?: readonly Migracao[]
     fechar: () => db.close(),
   };
 
+  instancias.set(banco, db);
+  if (opcoes.copiaDe) {
+    // A cópia já tem as migrações; só reassume o papel da aplicação (sem DELETE), como depois de migrar.
+    await db.exec('SET ROLE elo_app');
+    return banco;
+  }
   if (!opcoes.semMigracoes) {
     try {
       await aplicarMigracoes(banco, opcoes.migracoes);

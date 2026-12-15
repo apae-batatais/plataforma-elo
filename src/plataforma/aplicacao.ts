@@ -5,7 +5,7 @@
  */
 import 'server-only';
 import type { Armazenamento } from '@/nucleo/armazenamento/armazenamento';
-import type { Planilhas } from '@/nucleo/armazenamento/tabela';
+import type { Dados } from '@/nucleo/dados/tabela';
 import { ArquivosGoogleDrive, ArquivosMemoria, type ArmazenamentoArquivos } from '@/nucleo/armazenamento/arquivos';
 import { idsPrevisiveis } from '@/nucleo/armazenamento/ids-previsiveis';
 import { ArmazenamentoNucleoBanco } from '@/nucleo/banco/armazenamento-banco';
@@ -29,7 +29,7 @@ export interface Aplicacao {
   instituicao: Instituicao;
   /** O Elo atende uma instituição só (sessões antigas, sem instituição, continuam valendo). */
   unica: boolean;
-  planilhas: Planilhas;
+  planilhas: Dados;
   /** Fotos e vídeos (ADR-014). Nulo enquanto a instituição não informar a pasta de anexos. */
   arquivos: ArmazenamentoArquivos | null;
   /** Envio de e-mail (ADR-027). Nulo enquanto a instituição não informar o e-mail de envio: os avisos dentro do Elo continuam. */
@@ -76,7 +76,7 @@ async function montar(geral: ConfigGeral, inst: Instituicao, unica: boolean): Pr
     // ids previsíveis: todas as cópias do servidor montam a demonstração com os mesmos ids.
     // Tudo na demonstração mora no PGlite (Postgres dentro do processo, ADR-042), com as mesmas migrações da produção.
     const armazenamentoDemo = new ArmazenamentoNucleoBanco(await criarBancoPglite(), TABELAS_NO_BANCO);
-    const planilhas: Planilhas = { armazenamento: armazenamentoDemo, idDe: (c) => c, novoId: idsPrevisiveis(inst.codigo) };
+    const planilhas: Dados = { armazenamento: armazenamentoDemo, novoId: idsPrevisiveis(inst.codigo) };
     await prepararEstrutura(planilhas, ESTRUTURA_DOS_MODULOS, 'sistema', inst.unidades);
     await popularDadosFicticios(planilhas);
     await popularDemonstracaoDosModulos(planilhas);
@@ -111,5 +111,5 @@ async function montar(geral: ConfigGeral, inst: Instituicao, unica: boolean): Pr
     };
     arquivos = new ArquivosGoogleDrive(token, ids.anexos);
   }
-  return { ...base, arquivos, planilhas: { armazenamento, idDe: (chave) => chave } };
+  return { ...base, arquivos, planilhas: { armazenamento } };
 }

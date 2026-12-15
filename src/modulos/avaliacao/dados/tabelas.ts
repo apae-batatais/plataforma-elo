@@ -9,7 +9,7 @@
  *   Avaliação retirada fica com ativo = FALSE e o motivo (nada é apagado).
  */
 import { z } from 'zod';
-import { definirTabela, texto, textoOpcional } from '@/nucleo/armazenamento/tabela';
+import { definirTabela, texto, textoOpcional } from '@/nucleo/dados/tabela';
 import { EVOLUCOES, GRAUS_DEFICIENCIA, GRAUS_DEPENDENCIA, SEXOS, SIM_NAO, TIPOS_AVALIACAO, TRANSPORTES } from '../dominio/avaliacao';
 
 export const PLANILHA_AVALIACAO = 'avaliacao_assistencia';
@@ -18,8 +18,8 @@ const data = () =>
   z.preprocess((v) => (v === undefined || v === null ? '' : String(v).trim()), z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'data no formato AAAA-MM-DD'));
 
 export const Avaliacoes = definirTabela({
-  planilha: PLANILHA_AVALIACAO,
-  aba: 'Avaliacoes',
+  schema: PLANILHA_AVALIACAO,
+  tabela: 'Avaliacoes',
   esquema: z.object({
     iniciais: texto(),
     nascimento: data(),
@@ -87,8 +87,8 @@ const dataObrigatoria = data;
 
 /** Instrumento versionado. Domínios, itens e faixas ficam em JSON (validados por `definirInstrumento`). */
 export const Instrumentos = definirTabela({
-  planilha: PLANILHA_AVALIACAO,
-  aba: 'Instrumentos',
+  schema: PLANILHA_AVALIACAO,
+  tabela: 'Instrumentos',
   esquema: z.object({
     codigo: texto(),
     versao_instrumento: numeroInteiro(),
@@ -102,8 +102,8 @@ export const Instrumentos = definirTabela({
 
 /** Uma aplicação de instrumento a uma pessoa (um ciclo). Fechada, não se edita: a correção cria outra. */
 export const Aplicacoes = definirTabela({
-  planilha: PLANILHA_AVALIACAO,
-  aba: 'Aplicacoes',
+  schema: PLANILHA_AVALIACAO,
+  tabela: 'Aplicacoes',
   esquema: z.object({
     pessoa_id: texto(),
     instrumento: texto(),
@@ -126,8 +126,8 @@ export const Aplicacoes = definirTabela({
 
 /** Resposta de um item: 0 a 3 ou "nao_se_aplica". */
 export const Respostas = definirTabela({
-  planilha: PLANILHA_AVALIACAO,
-  aba: 'Respostas',
+  schema: PLANILHA_AVALIACAO,
+  tabela: 'Respostas',
   esquema: z.object({
     aplicacao_id: texto(),
     item: numeroInteiro(),
@@ -142,8 +142,8 @@ export const Respostas = definirTabela({
  * Ligação desfeita fica com `ativo = FALSE` (nada é apagado).
  */
 export const LigacoesPessoa = definirTabela({
-  planilha: PLANILHA_AVALIACAO,
-  aba: 'LigacoesPessoa',
+  schema: PLANILHA_AVALIACAO,
+  tabela: 'LigacoesPessoa',
   esquema: z.object({
     avaliacao_id: texto(),
     pessoa_id: texto(),

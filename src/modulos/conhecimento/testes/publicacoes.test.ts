@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { lerTabela, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { lerTabela, type Dados } from '@/nucleo/dados/tabela';
 import { RegistrosAuditoria } from '@/nucleo/estrutura/tabelas';
 import { criarCategoria, listarCategorias, mudarSituacaoCategoria } from '../aplicacao/categorias';
 import {
@@ -19,7 +19,7 @@ import { CienciasConhecimento, PublicacoesConhecimento } from '../dados/tabelas'
 import { ErroConhecimento } from '../dominio/publicacao';
 import { ADMIN, AGORA, categoriaPronta, como, COORD_EDUCACAO, COZINHA, dados, DIRETORIA, EDITOR, FUNCIONARIO, LEITURA, planilhasDeConhecimento, publicada } from './apoio';
 
-let p: Planilhas;
+let p: Dados;
 beforeEach(async () => {
   p = await planilhasDeConhecimento();
 });
@@ -103,7 +103,7 @@ describe('público-alvo (regra 4)', () => {
     const antes = await pendenciasDaPessoa(p, await como(p, FUNCIONARIO), opc);
     expect(antes.total).toBe(0);
     const { Atribuicoes } = await import('@/nucleo/estrutura/tabelas');
-    const { inserir } = await import('@/nucleo/armazenamento/tabela');
+    const { inserir } = await import('@/nucleo/dados/tabela');
     await inserir(p, Atribuicoes, { usuario_email: FUNCIONARIO, perfil: 'cozinha', escopo_tipo: 'global', escopo: null }, { email: 'teste', agora: () => AGORA });
     const depois = await pendenciasDaPessoa(p, await como(p, FUNCIONARIO), opc);
     expect(depois.itens.map((i) => i.id)).toEqual([r.id]);
@@ -247,7 +247,7 @@ describe('acompanhamento (regra 19)', () => {
   it('só quem tem conhecimento.acompanhar vê; mostra X de Y e quem falta; a consulta é auditada', async () => {
     const r = await publicada(p, { publicoTipo: 'perfil', publicoValor: 'cozinha' });
     const { Atribuicoes } = await import('@/nucleo/estrutura/tabelas');
-    const { inserir } = await import('@/nucleo/armazenamento/tabela');
+    const { inserir } = await import('@/nucleo/dados/tabela');
     await inserir(p, Atribuicoes, { usuario_email: FUNCIONARIO, perfil: 'cozinha', escopo_tipo: 'global', escopo: null }, { email: 'teste', agora: () => AGORA });
     await darCiencia(p, await como(p, COZINHA), r.id, opc);
     for (const email of [FUNCIONARIO, ADMIN, LEITURA]) {

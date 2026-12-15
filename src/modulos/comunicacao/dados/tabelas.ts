@@ -11,7 +11,7 @@
  * - Parametros: ajustes da Comunicação (ex.: antecedência mínima, em dias úteis).
  */
 import { z } from 'zod';
-import { booleano, definirTabela, numeroOpcional, texto, textoOpcional, type Registro } from '@/nucleo/armazenamento/tabela';
+import { booleano, definirTabela, numeroOpcional, texto, textoOpcional, type Registro } from '@/nucleo/dados/tabela';
 import type { TipoData } from '../dominio/calendario';
 import { SITUACOES_ENVIO, TIPOS_ENVIO } from '../dominio/envio';
 import { SITUACOES, TIPOS_PECA } from '../dominio/pedido';
@@ -25,8 +25,8 @@ const TIPOS_DATA = ['exata', 'periodo'] as const satisfies readonly TipoData[];
 export const PLANILHA_COMUNICACAO = 'comunicacao';
 
 export const CalendarioComunicacao = definirTabela({
-  planilha: PLANILHA_COMUNICACAO,
-  aba: 'Calendario',
+  schema: PLANILHA_COMUNICACAO,
+  tabela: 'Calendario',
   esquema: z.object({
     tema: texto(),
     tipo_data: z.enum(TIPOS_DATA),
@@ -39,8 +39,8 @@ export const CalendarioComunicacao = definirTabela({
 });
 
 export const PedidosComunicacao = definirTabela({
-  planilha: PLANILHA_COMUNICACAO,
-  aba: 'Pedidos',
+  schema: PLANILHA_COMUNICACAO,
+  tabela: 'Pedidos',
   esquema: z.object({
     /** COM-AAAA-NNNN. */
     numero: texto(),
@@ -82,8 +82,8 @@ export const PedidosComunicacao = definirTabela({
 });
 
 export const HistoricoComunicacao = definirTabela({
-  planilha: PLANILHA_COMUNICACAO,
-  aba: 'Historico',
+  schema: PLANILHA_COMUNICACAO,
+  tabela: 'Historico',
   modo: 'somente_inclusao',
   esquema: z.object({
     pedido_id: texto(),
@@ -99,8 +99,8 @@ export const HistoricoComunicacao = definirTabela({
 
 /** Fila da publicação automática no Instagram (ADR-028). Uma linha viva por pedido; nada é apagado. */
 export const PublicacoesComunicacao = definirTabela({
-  planilha: PLANILHA_COMUNICACAO,
-  aba: 'Publicacoes',
+  schema: PLANILHA_COMUNICACAO,
+  tabela: 'Publicacoes',
   esquema: z.object({
     pedido_id: texto(),
     tipo: z.enum(TIPOS_PUBLICACAO),
@@ -134,8 +134,8 @@ export const PublicacoesComunicacao = definirTabela({
 
 /** Fotos e documentos do pedido: o arquivo fica na pasta de anexos (Drive); aqui, só a referência. */
 export const AnexosComunicacao = definirTabela({
-  planilha: PLANILHA_COMUNICACAO,
-  aba: 'Anexos',
+  schema: PLANILHA_COMUNICACAO,
+  tabela: 'Anexos',
   esquema: z.object({
     pedido_id: texto(),
     tipo: z.enum(['foto', 'documento', 'video']),
@@ -149,34 +149,34 @@ export const AnexosComunicacao = definirTabela({
 });
 
 export const ContatosComunicacao = definirTabela({
-  planilha: PLANILHA_COMUNICACAO,
-  aba: 'Contatos',
+  schema: PLANILHA_COMUNICACAO,
+  tabela: 'Contatos',
   esquema: z.object({ nome: texto(), veiculo: textoOpcional(), email: texto() }),
   sigilo: { nome: 'pessoal', email: 'pessoal' },
 });
 
 export const GruposComunicacao = definirTabela({
-  planilha: PLANILHA_COMUNICACAO,
-  aba: 'Grupos',
+  schema: PLANILHA_COMUNICACAO,
+  tabela: 'Grupos',
   esquema: z.object({ nome: texto() }),
 });
 
 export const ContatoGruposComunicacao = definirTabela({
-  planilha: PLANILHA_COMUNICACAO,
-  aba: 'ContatoGrupos',
+  schema: PLANILHA_COMUNICACAO,
+  tabela: 'ContatoGrupos',
   esquema: z.object({ contato_id: texto(), grupo_id: texto() }),
 });
 
 export const ParametrosComunicacao = definirTabela({
-  planilha: PLANILHA_COMUNICACAO,
-  aba: 'Parametros',
+  schema: PLANILHA_COMUNICACAO,
+  tabela: 'Parametros',
   esquema: z.object({ chave: texto(), valor: numero() }),
 });
 
 /** Fila e registro dos e-mails que o Elo envia sozinho (ADR-027). O corpo da mensagem não fica gravado. */
 export const EnviosComunicacao = definirTabela({
-  planilha: PLANILHA_COMUNICACAO,
-  aba: 'Envios',
+  schema: PLANILHA_COMUNICACAO,
+  tabela: 'Envios',
   esquema: z.object({
     pedido_id: texto(),
     tipo: z.enum(TIPOS_ENVIO),
