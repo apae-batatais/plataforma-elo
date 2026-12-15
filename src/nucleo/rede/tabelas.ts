@@ -50,8 +50,8 @@ export const AdministradoresRede = definirTabela({
 
 /** Assinatura de cada instituição (ADR-048). Sem linha = isenta. */
 export const Assinaturas = definirTabela({
-  planilha: 'rede',
-  aba: 'Assinaturas',
+  schema: 'rede',
+  tabela: 'Assinaturas',
   esquema: z.object({
     instituicao: texto(),
     plano: z.enum(PLANOS),
@@ -71,8 +71,8 @@ export const Assinaturas = definirTabela({
 
 /** Pagamentos recebidos e estornos (só inclusão: corrigir é estornar). */
 export const Pagamentos = definirTabela({
-  planilha: 'rede',
-  aba: 'Pagamentos',
+  schema: 'rede',
+  tabela: 'Pagamentos',
   esquema: z.object({
     instituicao: texto(),
     tipo: z.enum(['pagamento', 'estorno']),
