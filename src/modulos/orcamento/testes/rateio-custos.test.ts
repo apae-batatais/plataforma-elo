@@ -4,7 +4,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Autorizador, ErroPermissao } from '@/nucleo/acesso/autorizador';
 import { armazenamentoOrcamentoNoBanco } from './apoio-banco';
-import { lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { popularDadosFicticios } from '@/nucleo/estrutura/dados-ficticios';
 import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
 import { Atribuicoes, PerfilPermissoes, Servicos, Usuarios } from '@/nucleo/estrutura/tabelas';
@@ -112,13 +112,13 @@ describe('ordem de cálculo: comuns → apoio → administrativo', () => {
 });
 
 describe('regras de rateio (aplicação)', () => {
-  let p: Planilhas;
+  let p: Dados;
   const como = async (email: string) => {
     const [usuarios, atribuicoes, perfilPermissoes, servicos] = await lerTabelas(p, [Usuarios, Atribuicoes, PerfilPermissoes, Servicos] as const);
     return new Autorizador(email, { usuarios: usuarios.ativos(), atribuicoes: atribuicoes.ativos(), perfilPermissoes: perfilPermissoes.ativos(), servicos: servicos.todos() });
   };
   beforeEach(async () => {
-    p = { armazenamento: await armazenamentoOrcamentoNoBanco(), idDe: (c) => c };
+    p = { armazenamento: await armazenamentoOrcamentoNoBanco() };
     await prepararEstrutura(p, {
       tabelas: [...TABELAS_ORCAMENTO] as never,
       perfis: manifesto.perfis,

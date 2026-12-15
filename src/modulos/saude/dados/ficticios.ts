@@ -5,7 +5,7 @@
  * sempre os mesmos números.
  */
 import { Autorizador } from '@/nucleo/acesso/autorizador';
-import { lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { Atribuicoes, PerfilPermissoes, Servicos, Usuarios, VinculosServico } from '@/nucleo/estrutura/tabelas';
 import { Aplicacoes } from './tabelas';
 import { darCiente, salvarAplicacao, type DadosAplicacao } from '../aplicacao/avaliacoes';
@@ -22,7 +22,7 @@ const PADROES: readonly (readonly number[])[] = [
   [2, 1, 2, 1, 2, 1, 1, 2, 1, 2], // 15
 ];
 
-export async function popularSaudeFicticia(p: Planilhas): Promise<void> {
+export async function popularSaudeFicticia(p: Dados): Promise<void> {
   const [usuarios, atribuicoes, perfilPermissoes, servicos, vinculos] = await lerTabelas(p, [Usuarios, Atribuicoes, PerfilPermissoes, Servicos, VinculosServico] as const);
   if (!servicos.ativos().some((s) => s.codigo === SERVICO)) return;
   const quem = (email: string) =>

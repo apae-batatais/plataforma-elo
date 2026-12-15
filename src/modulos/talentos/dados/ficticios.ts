@@ -1,12 +1,12 @@
 /** Candidatos fictícios da demonstração: nenhum nome, e-mail ou currículo real (regra 9). */
-import { inserir, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { inserir, type Dados } from '@/nucleo/dados/tabela';
 import { Cargos, Caracteristicas, CaracteristicasCargo, Candidatos, Curriculos, Experiencias, Formacoes, PerguntasFit } from './tabelas';
 import { hashDaSenha } from '../dominio/seguranca';
 
 export const SENHA_DA_DEMONSTRACAO = 'demonstracao1';
 export const EMAIL_DEMONSTRACAO = 'candidato1@exemplo.invalid';
 
-export async function popularTalentosFicticio(p: Planilhas, agora = new Date()): Promise<void> {
+export async function popularTalentosFicticio(p: Dados, agora = new Date()): Promise<void> {
   const autoria = { email: 'sistema', agora: () => agora };
   const hash = await hashDaSenha(SENHA_DA_DEMONSTRACAO);
   for (const n of [1, 2]) {
@@ -19,7 +19,7 @@ export async function popularTalentosFicticio(p: Planilhas, agora = new Date()):
 }
 
 /** Um cargo de exemplo, com duas características e suas perguntas (sem nome real de cargo ou instituição). */
-export async function popularCargosFicticios(p: Planilhas, agora = new Date()): Promise<void> {
+export async function popularCargosFicticios(p: Dados, agora = new Date()): Promise<void> {
   const autoria = { email: 'sistema', agora: () => agora };
   const cargo = await inserir(p, Cargos, { nome: 'Cargo de exemplo', descricao: 'Cargo fictício para conferir a tela.' }, autoria);
   const paciencia = await inserir(p, Caracteristicas, { nome: 'Característica de exemplo 1' }, autoria);

@@ -16,7 +16,7 @@ import { Autorizador, ErroPermissao } from '@/nucleo/acesso/autorizador';
 import type { ArmazenamentoArquivos } from '@/nucleo/armazenamento/arquivos';
 import { lerTrechoDeAnexo, TRECHO_MAXIMO } from '@/nucleo/armazenamento/leitura-de-anexo';
 import { ErroEstruturaAusente } from '@/nucleo/armazenamento/armazenamento';
-import { atualizar, atualizarVarios, inserir, inserirRegistros, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, atualizarVarios, inserir, inserirRegistros, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { contem, MAX_RESULTADOS_POR_APP, type ItemDaAgenda, type ResultadoDaBusca } from '@/nucleo/modulos/agenda-busca';
 import { ligacaoOk, ligacaoSemPermissao, type Ligacao } from '@/nucleo/ligacoes/ligacao';
@@ -124,7 +124,7 @@ const vigente = (r: { ativo: boolean; inicio: string | null; fim: string | null 
 // Leitura de tudo o que as regras precisam (uma ida a cada planilha)
 // ---------------------------------------------------------------------------
 
-async function ler(p: Planilhas, agora: Date) {
+async function ler(p: Dados, agora: Date) {
   const [tipos, catalogoItens, requisicoes, centros, itens, parametros, feriados, usuarios, atribuicoes, perfilPermissoes, servicos, areas, perfis, espacos, periodos, veiculos, manutencoes, usos] =
     await lerTabelas(p, [
       TiposRequisicao,
@@ -205,7 +205,7 @@ async function ler(p: Planilhas, agora: Date) {
     perfisCom,
   };
 }
-type Dados = Awaited<ReturnType<typeof ler>>;
+type DadosLidos = Awaited<ReturnType<typeof ler>>;
 
 function agrupar<T>(lista: T[], chave: (x: T) => string) {
   const m = new Map<string, T[]>();
@@ -217,7 +217,7 @@ function agrupar<T>(lista: T[], chave: (x: T) => string) {
 // Quem pode o quê numa requisição
 // ---------------------------------------------------------------------------
 
-function coordenacaoAtual(d: Dados, r: RegRequisicao): Set<string> {
+function coordenacaoAtual(d: DadosLidos, r: RegRequisicao): Set<string> {
   const sets = (d.centrosPor.get(r.id) ?? []).map((c) => d.coordenacao(c.servico));
   if (sets.length === 0) return new Set();
   return new Set([...sets[0]].filter((e) => sets.every((s) => s.has(e))));
@@ -225,11 +225,11 @@ function coordenacaoAtual(d: Dados, r: RegRequisicao): Set<string> {
 
 // --- Reserva de espaço: decidida sempre pelo setor Espaços, nunca pela coordenação dos centros ---
 
-const ehEspaco = (d: Dados, r: RegRequisicao) => d.tipoPorId.get(r.tipo_id)?.formulario === 'espaco';
-const doSetorEspacos = (quem: Autorizador, d: Dados) => quem.temPermissaoAlgumEscopo(PERM.espacos) && d.perfisDe(quem.email).has(PERFIL_ESPACOS);
+const ehEspaco = (d: DadosLidos, r: RegRequisicao) => d.tipoPorId.get(r.tipo_id)?.formulario === 'espaco';
+const doSetorEspacos = (quem: Autorizador, d: DadosLidos) => quem.temPermissaoAlgumEscopo(PERM.espacos) && d.perfisDe(quem.email).has(PERFIL_ESPACOS);
 
 /** Espaços decide os pedidos de todos; o pedido de quem é do Espaços é decidido pela Diretoria. Ninguém decide o próprio. */
-function podeDecidirEspaco(quem: Autorizador, d: Dados, r: RegRequisicao): boolean {
+function podeDecidirEspaco(quem: Autorizador, d: DadosLidos, r: RegRequisicao): boolean {
   if (r.requisitante === quem.email || !quem.temPermissaoAlgumEscopo(PERM.espacos)) return false;
   return d.perfisDe(r.requisitante).has(PERFIL_ESPACOS) ? quem.temPermissao(PERM.aprovar) : doSetorEspacos(quem, d);
 }
@@ -248,7 +248,7 @@ const paraConflito = (r: RegRequisicao): ReservaParaConflito | null => {
 };
 
 /** Outros pedidos de espaço que cruzam com este (só o setor que decide vê). */
-function conflitosDe(d: Dados, r: RegRequisicao): { reserva: ReservaParaConflito; r: RegRequisicao }[] {
+function conflitosDe(d: DadosLidos, r: RegRequisicao): { reserva: ReservaParaConflito; r: RegRequisicao }[] {
   const alvo = paraConflito(r);
   if (!alvo) return [];
   const porId = new Map<string, RegRequisicao>();
@@ -266,13 +266,13 @@ function conflitosDe(d: Dados, r: RegRequisicao): { reserva: ReservaParaConflito
 
 // --- Pedido de veículo: decidido sempre pelo Transporte (a Diretoria, se quem pede é do Transporte) ---
 
-const ehVeiculo = (d: Dados, r: RegRequisicao) => d.tipoPorId.get(r.tipo_id)?.formulario === 'veiculo';
-const doSetorTransporte = (quem: Autorizador, d: Dados) => quem.temPermissaoAlgumEscopo(PERM.veiculos) && d.perfisDe(quem.email).has(PERFIL_TRANSPORTE);
+const ehVeiculo = (d: DadosLidos, r: RegRequisicao) => d.tipoPorId.get(r.tipo_id)?.formulario === 'veiculo';
+const doSetorTransporte = (quem: Autorizador, d: DadosLidos) => quem.temPermissaoAlgumEscopo(PERM.veiculos) && d.perfisDe(quem.email).has(PERFIL_TRANSPORTE);
 /** Reserva (espaço ou veículo): tem só o prazo de aprovação e não passa por "receber". */
-const ehReserva = (d: Dados, r: RegRequisicao) => ehEspaco(d, r) || ehVeiculo(d, r);
+const ehReserva = (d: DadosLidos, r: RegRequisicao) => ehEspaco(d, r) || ehVeiculo(d, r);
 
 /** O Transporte decide os pedidos de todos; o pedido de quem é do Transporte é decidido pela Diretoria. Ninguém decide o próprio. */
-function podeDecidirVeiculo(quem: Autorizador, d: Dados, r: RegRequisicao): boolean {
+function podeDecidirVeiculo(quem: Autorizador, d: DadosLidos, r: RegRequisicao): boolean {
   if (r.requisitante === quem.email) return false;
   return d.perfisDe(r.requisitante).has(PERFIL_TRANSPORTE) ? quem.temPermissao(PERM.aprovar) : doSetorTransporte(quem, d);
 }
@@ -291,7 +291,7 @@ const paraConflitoVeiculo = (r: RegRequisicao): PedidoParaConflito | null => {
 };
 
 /** Outros pedidos do mesmo veículo que cruzam com este. */
-function conflitosDeVeiculo(d: Dados, r: RegRequisicao): { pedido: PedidoParaConflito; r: RegRequisicao }[] {
+function conflitosDeVeiculo(d: DadosLidos, r: RegRequisicao): { pedido: PedidoParaConflito; r: RegRequisicao }[] {
   const alvo = paraConflitoVeiculo(r);
   if (!alvo) return [];
   const porId = new Map<string, RegRequisicao>();
@@ -308,12 +308,12 @@ function conflitosDeVeiculo(d: Dados, r: RegRequisicao): { pedido: PedidoParaCon
 }
 
 /** Manutenção prevista que atinge o período do pedido (a partir do dia da data prevista), se houver. */
-const manutencaoQueAtinge = (d: Dados, x: DetalhesVeiculo): string | null => {
+const manutencaoQueAtinge = (d: DadosLidos, x: DetalhesVeiculo): string | null => {
   const prevista = d.manutencaoPrevista.get(x.veiculoId) ?? null;
   return emManutencaoNoPeriodo(prevista, dataDoMomento(x.volta)) ? prevista : null;
 };
 
-function podeAprovar(quem: Autorizador, d: Dados, r: RegRequisicao): boolean {
+function podeAprovar(quem: Autorizador, d: DadosLidos, r: RegRequisicao): boolean {
   if (ehEspaco(d, r)) return podeDecidirEspaco(quem, d, r);
   if (ehVeiculo(d, r)) return podeDecidirVeiculo(quem, d, r);
   if (quem.temPermissao(PERM.aprovar)) return true; // Diretoria (global)
@@ -321,13 +321,13 @@ function podeAprovar(quem: Autorizador, d: Dados, r: RegRequisicao): boolean {
   return coordenacaoAtual(d, r).has(quem.email) && r.requisitante !== quem.email;
 }
 
-function podeAtender(quem: Autorizador, d: Dados, r: RegRequisicao): boolean {
+function podeAtender(quem: Autorizador, d: DadosLidos, r: RegRequisicao): boolean {
   if (ehReserva(d, r)) return false; // reserva não tem "receber" nem "atender": só "registrar o uso"
   const tipo = d.tipoPorId.get(r.tipo_id);
   return Boolean(tipo && quem.temPermissaoAlgumEscopo(PERM.atender) && d.perfisDe(quem.email).has(tipo.perfil_responsavel));
 }
 
-function podeVer(quem: Autorizador, d: Dados, r: RegRequisicao): boolean {
+function podeVer(quem: Autorizador, d: DadosLidos, r: RegRequisicao): boolean {
   if (r.requisitante === quem.email || quem.temPermissao(PERM.verTodas)) return true;
   if (ehEspaco(d, r)) return doSetorEspacos(quem, d);
   if (ehVeiculo(d, r)) return doSetorTransporte(quem, d);
@@ -336,7 +336,7 @@ function podeVer(quem: Autorizador, d: Dados, r: RegRequisicao): boolean {
   return podeAtender(quem, d, r) && !['enviada', 'devolvida', 'recusada', 'cancelada'].includes(r.situacao);
 }
 
-function acoesPossiveis(quem: Autorizador, d: Dados, r: RegRequisicao): Acao[] {
+function acoesPossiveis(quem: Autorizador, d: DadosLidos, r: RegRequisicao): Acao[] {
   const a: Acao[] = [];
   const s = r.situacao;
   if (r.requisitante === quem.email && s === 'devolvida') a.push('reenviar');
@@ -352,7 +352,7 @@ function acoesPossiveis(quem: Autorizador, d: Dados, r: RegRequisicao): Acao[] {
 }
 
 /** SLA da etapa atual (ou da última, se encerrada). */
-function sla(d: Dados, r: RegRequisicao, agora: Date) {
+function sla(d: DadosLidos, r: RegRequisicao, agora: Date) {
   const tipo = d.tipoPorId.get(r.tipo_id);
   if (!tipo) return null;
   const agoraISO = agora.toISOString();
@@ -398,7 +398,7 @@ export interface AnexoPedido {
   duracao?: number | null;
 }
 
-export async function opcoesDoFormulario(p: Planilhas, quem: Autorizador, opcoes: { anexosAtivos?: boolean } = {}) {
+export async function opcoesDoFormulario(p: Dados, quem: Autorizador, opcoes: { anexosAtivos?: boolean } = {}) {
   if (!quem.temPermissaoAlgumEscopo(PERM.solicitar)) throw new ErroPermissao();
   const d = await ler(p, new Date());
   const nomeArea = new Map(d.areas.ativos().map((a) => [a.codigo, a.nome]));
@@ -470,7 +470,7 @@ export async function opcoesDoFormulario(p: Planilhas, quem: Autorizador, opcoes
 
 /** Confere a ficha e devolve o que gravar (sem gravar). */
 function conferirFicha(
-  d: Dados,
+  d: DadosLidos,
   requisitante: string,
   dados: DadosRequisicao,
   projetos: readonly ProjetoEscolhivel[] | null = null,
@@ -522,7 +522,7 @@ function conferirFicha(
 }
 
 /** Espaço ativo, livre na data (sem período de indisponibilidade) e data de hoje em diante (Brasília). */
-function conferirReserva(d: Dados, x: DetalhesEspaco, agora: Date): string[] {
+function conferirReserva(d: DadosLidos, x: DetalhesEspaco, agora: Date): string[] {
   const erros: string[] = [];
   if (x.data < hojeEmBrasilia(agora)) erros.push('A data não pode ser anterior a hoje.');
   const e = d.espacos.ativos().find((y) => y.id === x.espacoId);
@@ -535,7 +535,7 @@ function conferirReserva(d: Dados, x: DetalhesEspaco, agora: Date): string[] {
 }
 
 /** Veículo ativo, fora de manutenção no período, saída de agora em diante (Brasília). O conflito de horário nunca bloqueia. */
-function conferirPedidoDeVeiculo(d: Dados, x: DetalhesVeiculo, agora: Date): string[] {
+function conferirPedidoDeVeiculo(d: DadosLidos, x: DetalhesVeiculo, agora: Date): string[] {
   const erros: string[] = [];
   if (instante(x.saida) < agora) erros.push('A saída não pode estar no passado.');
   const v = d.veiculos.ativos().find((y) => y.id === x.veiculoId);
@@ -556,7 +556,7 @@ const colunasDeProjeto = (x: ReturnType<typeof conferirProjeto>) => ({
 });
 
 async function gravarHistorico(
-  p: Planilhas,
+  p: Dados,
   requisicaoId: string,
   quem: string,
   acao: Acao | 'Valor gasto',
@@ -586,7 +586,7 @@ const textoDaRota = (rota: RotaAprovacao, c: { espaco: boolean; veiculo: boolean
   c.espaco ? textoRotaEspaco(rota) : c.veiculo ? textoRotaVeiculo(rota) : textoRota(rota);
 
 export async function enviarRequisicao(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   dados: DadosRequisicao & { nomeRequisitante: string },
   opcoes: { agora?: Date; arquivos?: ArmazenamentoArquivos | null } & OpcoesProjetos = {},
@@ -636,7 +636,7 @@ export async function enviarRequisicao(
   return { id: r.id, numero, rota, espaco, veiculo };
 }
 
-async function gravarFilhos(p: Planilhas, d: Dados, id: string, dados: DadosRequisicao, autoria: { email: string; agora: () => Date }) {
+async function gravarFilhos(p: Dados, d: DadosLidos, id: string, dados: DadosRequisicao, autoria: { email: string; agora: () => Date }) {
   if (dados.centros.length > 0)
     await inserirRegistros(
     p,
@@ -663,7 +663,7 @@ async function gravarFilhos(p: Planilhas, d: Dados, id: string, dados: DadosRequ
   }
 }
 
-function acharComVersao(d: Dados, id: string, versao: number) {
+function acharComVersao(d: DadosLidos, id: string, versao: number) {
   const r = d.requisicoes.porId(id);
   if (!r || !r.ativo) throw new ErroRequisicao('Requisição não encontrada.');
   if (r.versao !== versao) throw new ErroRequisicao('Esta requisição mudou enquanto você olhava. Recarregue a página e confira.');
@@ -672,7 +672,7 @@ function acharComVersao(d: Dados, id: string, versao: number) {
 
 /** Ajustar e reenviar uma requisição devolvida (só quem pediu). */
 export async function reenviarRequisicao(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   id: string,
   versao: number,
@@ -756,7 +756,7 @@ export interface ConferenciaDaAprovacao {
 
 /** Aprovar, devolver para ajuste ou recusar (coordenação ou Diretoria). */
 export async function decidirRequisicao(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   id: string,
   versao: number,
@@ -818,7 +818,7 @@ export async function decidirRequisicao(
 }
 
 export async function cancelarRequisicao(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   id: string,
   versao: number,
@@ -841,7 +841,7 @@ export async function cancelarRequisicao(
 }
 
 /** O setor recebe a requisição aprovada e passa a atendê-la. */
-export async function receberRequisicao(p: Planilhas, quem: Autorizador, id: string, versao: number, opcoes: { agora?: Date } = {}) {
+export async function receberRequisicao(p: Dados, quem: Autorizador, id: string, versao: number, opcoes: { agora?: Date } = {}) {
   const agora = opcoes.agora ?? new Date();
   const d = await ler(p, agora);
   const r = acharComVersao(d, id, versao);
@@ -861,7 +861,7 @@ export async function receberRequisicao(p: Planilhas, quem: Autorizador, id: str
 
 /** Conclui o atendimento, com a quantidade entregue de cada item (materiais). */
 export async function concluirRequisicao(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   id: string,
   versao: number,
@@ -914,7 +914,7 @@ export async function concluirRequisicao(
 
 /** O setor Espaços registra o uso depois do evento: fecha a reserva (situação "Atendida"). */
 export async function fecharReserva(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   id: string,
   versao: number,
@@ -949,7 +949,7 @@ export async function fecharReserva(
 
 /** O Transporte confirma o uso do veículo depois da saída: encerra o pedido e grava a quilometragem (regra 10). */
 export async function fecharVeiculo(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   id: string,
   versao: number,
@@ -1003,7 +1003,7 @@ function conferirValorGasto(v: number | null | undefined): number | null {
 }
 
 /** Corrige o valor gasto depois de concluir (só quem atende; vai para o histórico e a auditoria). */
-export async function corrigirValorGasto(p: Planilhas, quem: Autorizador, id: string, versao: number, valor: number | null, opcoes: { agora?: Date } = {}) {
+export async function corrigirValorGasto(p: Dados, quem: Autorizador, id: string, versao: number, valor: number | null, opcoes: { agora?: Date } = {}) {
   const agora = opcoes.agora ?? new Date();
   const d = await ler(p, agora);
   const r = acharComVersao(d, id, versao);
@@ -1017,7 +1017,7 @@ export async function corrigirValorGasto(p: Planilhas, quem: Autorizador, id: st
 
 /** Chamado (TI, manutenção…): concluído com o que foi feito e se resolveu tudo. */
 async function concluirServico(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   r: RegRequisicao,
   comentario: string | null,
@@ -1069,7 +1069,7 @@ export interface LinhaRequisicao {
   veiculo: { nome: string; saida: string; volta: string; conflito: boolean; manutencao: boolean } | null;
 }
 
-export async function listarRequisicoes(p: Planilhas, quem: Autorizador, visao: Visao, opcoes: { agora?: Date } = {}): Promise<LinhaRequisicao[]> {
+export async function listarRequisicoes(p: Dados, quem: Autorizador, visao: Visao, opcoes: { agora?: Date } = {}): Promise<LinhaRequisicao[]> {
   const agora = opcoes.agora ?? new Date();
   const exigido = { minhas: PERM.solicitar, aprovar: PERM.aprovar, atender: PERM.atender, todas: PERM.verTodas, espacos: PERM.espacos, fechar: PERM.espacos, veiculos: PERM.veiculos, usar: PERM.veiculos }[visao];
   if (visao === 'todas' ? !quem.temPermissao(exigido) : !quem.temPermissaoAlgumEscopo(exigido)) throw new ErroPermissao();
@@ -1097,12 +1097,12 @@ export async function listarRequisicoes(p: Planilhas, quem: Autorizador, visao: 
     .map((r) => linha(d, r, agora, quem));
 }
 
-function reservaDe(d: Dados, r: RegRequisicao) {
+function reservaDe(d: DadosLidos, r: RegRequisicao) {
   const x = ehEspaco(d, r) ? detalhesDeEspaco(r) : null;
   return x ? { espaco: d.espacos.porId(x.espacoId)?.nome ?? '—', data: x.data, inicio: x.inicio, fim: x.fim } : null;
 }
 
-function veiculoDe(d: Dados, r: RegRequisicao, quem?: Autorizador) {
+function veiculoDe(d: DadosLidos, r: RegRequisicao, quem?: Autorizador) {
   const x = ehVeiculo(d, r) ? detalhesDeVeiculo(r) : null;
   if (!x) return null;
   const vê = Boolean(quem && (doSetorTransporte(quem, d) || podeAprovar(quem, d, r)));
@@ -1116,7 +1116,7 @@ function veiculoDe(d: Dados, r: RegRequisicao, quem?: Autorizador) {
   };
 }
 
-function linha(d: Dados, r: RegRequisicao, agora: Date, quem?: Autorizador): LinhaRequisicao {
+function linha(d: DadosLidos, r: RegRequisicao, agora: Date, quem?: Autorizador): LinhaRequisicao {
   const s = sla(d, r, agora);
   const emAprovacao = r.situacao === 'enviada';
   const emAtendimento = r.situacao === 'aprovada' || r.situacao === 'em_atendimento';
@@ -1144,7 +1144,7 @@ function linha(d: Dados, r: RegRequisicao, agora: Date, quem?: Autorizador): Lin
   };
 }
 
-function dadosDaReserva(d: Dados, r: RegRequisicao, agora: Date) {
+function dadosDaReserva(d: DadosLidos, r: RegRequisicao, agora: Date) {
   const x = detalhesDeEspaco(r)!;
   const e = d.espacos.porId(x.espacoId);
   const periodos = d.periodos.ativos().map((y) => ({ espacoId: y.espaco_id, inicio: y.inicio, fim: y.fim, motivo: y.motivo }));
@@ -1166,7 +1166,7 @@ function dadosDaReserva(d: Dados, r: RegRequisicao, agora: Date) {
   };
 }
 
-function detalheDoVeiculo(d: Dados, r: RegRequisicao, quem: Autorizador, agora: Date) {
+function detalheDoVeiculo(d: DadosLidos, r: RegRequisicao, quem: Autorizador, agora: Date) {
   const x = ehVeiculo(d, r) ? detalhesDeVeiculo(r) : null;
   if (!x) return null;
   const v = d.veiculos.porId(x.veiculoId);
@@ -1208,7 +1208,7 @@ function detalheDoVeiculo(d: Dados, r: RegRequisicao, quem: Autorizador, agora: 
   };
 }
 
-export async function detalharRequisicao(p: Planilhas, quem: Autorizador, id: string, opcoes: { agora?: Date } = {}) {
+export async function detalharRequisicao(p: Dados, quem: Autorizador, id: string, opcoes: { agora?: Date } = {}) {
   const agora = opcoes.agora ?? new Date();
   const d = await ler(p, agora);
   const r = d.requisicoes.porId(id);
@@ -1267,7 +1267,7 @@ export async function detalharRequisicao(p: Planilhas, quem: Autorizador, id: st
 }
 
 /** Quantas esperam por esta pessoa (para a tela inicial e o menu). */
-export async function contadoresRequisicoes(p: Planilhas, quem: Autorizador, opcoes: { agora?: Date } = {}) {
+export async function contadoresRequisicoes(p: Dados, quem: Autorizador, opcoes: { agora?: Date } = {}) {
   const agora = opcoes.agora ?? new Date();
   const d = await ler(p, agora);
   const ativas = d.requisicoes.ativos();
@@ -1306,7 +1306,7 @@ export interface ContagensDoResumo {
  * (devolvidas) e estão atrasadas no escopo dela (aprovação ou atendimento). Lê as planilhas uma vez só.
  * Devolve só as pessoas com ao menos uma contagem maior que zero; nada de dado da requisição sai daqui.
  */
-export async function contagensDoResumo(p: Planilhas, agora: Date): Promise<Map<string, ContagensDoResumo>> {
+export async function contagensDoResumo(p: Dados, agora: Date): Promise<Map<string, ContagensDoResumo>> {
   const d = await ler(p, agora);
   const [usuarios, atribuicoes, perfilPermissoes, servicos] = await lerTabelas(p, [Usuarios, Atribuicoes, PerfilPermissoes, Servicos] as const);
   const acesso = { usuarios: usuarios.ativos(), atribuicoes: atribuicoes.ativos(), perfilPermissoes: perfilPermissoes.ativos(), servicos: servicos.todos() };
@@ -1330,7 +1330,7 @@ export async function contagensDoResumo(p: Planilhas, agora: Date): Promise<Map<
 }
 
 /** O dia (AAAA-MM-DD, Brasília) é feriado do Núcleo ou fim de semana? */
-export async function diaSemExpediente(p: Planilhas, agora: Date): Promise<boolean> {
+export async function diaSemExpediente(p: Dados, agora: Date): Promise<boolean> {
   const dia = new Date(agora.getTime() - 3 * 3600_000);
   const semana = dia.getUTCDay();
   if (semana === 0 || semana === 6) return true;
@@ -1356,7 +1356,7 @@ export interface DadosTipo {
   anexos?: boolean;
 }
 
-export async function listarTipos(p: Planilhas, quem: Autorizador) {
+export async function listarTipos(p: Dados, quem: Autorizador) {
   if (!quem.temPermissao(PERM.tipos)) throw new ErroPermissao();
   const d = await ler(p, new Date());
   const nomeArea = new Map(d.areas.todos().map((a) => [a.codigo, a.nome]));
@@ -1387,7 +1387,7 @@ export async function listarTipos(p: Planilhas, quem: Autorizador) {
   };
 }
 
-export async function salvarTipo(p: Planilhas, quem: Autorizador, dados: DadosTipo, existente?: { id: string; versao: number }) {
+export async function salvarTipo(p: Dados, quem: Autorizador, dados: DadosTipo, existente?: { id: string; versao: number }) {
   if (!quem.temPermissao(PERM.tipos)) throw new ErroPermissao();
   const d = await ler(p, new Date());
   const areasValidas = new Set(d.areas.ativos().map((a) => a.codigo));
@@ -1441,7 +1441,7 @@ export async function salvarTipo(p: Planilhas, quem: Autorizador, dados: DadosTi
     });
 }
 
-export async function mudarSituacaoTipo(p: Planilhas, quem: Autorizador, id: string, versao: number, ativo: boolean) {
+export async function mudarSituacaoTipo(p: Dados, quem: Autorizador, id: string, versao: number, ativo: boolean) {
   if (!quem.temPermissao(PERM.tipos)) throw new ErroPermissao();
   const [tipos] = await lerTabelas(p, [TiposRequisicao] as const);
   const t = tipos.porId(id);
@@ -1456,7 +1456,7 @@ export async function mudarSituacaoTipo(p: Planilhas, quem: Autorizador, id: str
   });
 }
 
-export async function salvarExpediente(p: Planilhas, quem: Autorizador, e: Expediente) {
+export async function salvarExpediente(p: Dados, quem: Autorizador, e: Expediente) {
   if (!quem.temPermissao(PERM.tipos)) throw new ErroPermissao();
   const { conferirExpediente } = await import('../dominio/sla');
   const erros = conferirExpediente(e);
@@ -1479,7 +1479,7 @@ export async function salvarExpediente(p: Planilhas, quem: Autorizador, e: Exped
 
 export { TRECHO_MAXIMO };
 
-async function lerAnexos(p: Planilhas) {
+async function lerAnexos(p: Dados) {
   try {
     const [tabela] = await lerTabelas(p, [RequisicaoAnexos] as const);
     return tabela;
@@ -1491,7 +1491,7 @@ async function lerAnexos(p: Planilhas) {
 }
 
 /** Confere os arquivos que vão ficar ligados à requisição (já enviados à pasta). */
-async function conferirAnexosDaFicha(p: Planilhas, arquivos: ArmazenamentoArquivos | null, tipo: RegTipo, anexos: AnexoPedido[], requisicaoId: string | null) {
+async function conferirAnexosDaFicha(p: Dados, arquivos: ArmazenamentoArquivos | null, tipo: RegTipo, anexos: AnexoPedido[], requisicaoId: string | null) {
   const tabela = await lerAnexos(p);
   if (!anexos.length) return { tabela, linhas: [] };
   if (!aceitaAnexos(tipo)) throw new ErroRequisicao(`O tipo "${tipo.nome}" não aceita foto nem vídeo.`);
@@ -1526,7 +1526,7 @@ async function conferirAnexosDaFicha(p: Planilhas, arquivos: ArmazenamentoArquiv
  * o arquivo direto para lá; o vínculo com a requisição só nasce no envio da ficha.
  */
 export async function iniciarEnvioAnexo(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   arquivos: ArmazenamentoArquivos | null,
   a: { tipoId: string; tipo: TipoAnexo; mime: string; tamanho: number; duracao?: number | null; origem: string },
@@ -1550,7 +1550,7 @@ export async function iniciarEnvioAnexo(
  * requisição. Cada trecho lido fica na auditoria (ADR-033).
  */
 export async function lerAnexo(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   arquivos: ArmazenamentoArquivos | null,
   anexoId: string,
@@ -1571,7 +1571,7 @@ export async function lerAnexo(
 // ---------------------------------------------------------------------------
 
 /** Feriados que o app guardava na aba própria (antes de irem para o Núcleo). A composição os copia em "Preparar estrutura". */
-export async function lerFeriadosAntigos(p: Planilhas): Promise<{ data: string; nome: string }[]> {
+export async function lerFeriadosAntigos(p: Dados): Promise<{ data: string; nome: string }[]> {
   const [feriados] = await lerTabelas(p, [FeriadosRequisicoes] as const);
   return feriados.ativos().map((f) => ({ data: f.data, nome: f.nome }));
 }
@@ -1596,7 +1596,7 @@ export function periodoPadrao(agora: Date) {
  * Painel com as requisições que a pessoa pode ver: a Diretoria vê todas; a
  * coordenação, as do seu escopo; o setor, as dos seus tipos depois de aprovadas.
  */
-export async function painelDePrazos(p: Planilhas, quem: Autorizador, periodo: { de?: string; ate?: string } = {}, opcoes: { agora?: Date } = {}) {
+export async function painelDePrazos(p: Dados, quem: Autorizador, periodo: { de?: string; ate?: string } = {}, opcoes: { agora?: Date } = {}) {
   if (!quem.temPermissaoAlgumEscopo(PERM.painel)) throw new ErroPermissao();
   const agora = opcoes.agora ?? new Date();
   const padrao = periodoPadrao(agora);
@@ -1643,7 +1643,7 @@ export async function painelDePrazos(p: Planilhas, quem: Autorizador, periodo: {
 // Itens aceitos por tipo (lista que quem pede escolhe)
 // ---------------------------------------------------------------------------
 
-export async function itensDoTipo(p: Planilhas, quem: Autorizador, tipoId: string) {
+export async function itensDoTipo(p: Dados, quem: Autorizador, tipoId: string) {
   if (!quem.temPermissao(PERM.tipos)) throw new ErroPermissao();
   const [tipos, catalogo, itens] = await lerTabelas(p, [TiposRequisicao, CatalogoItens, RequisicaoItens] as const);
   const tipo = tipos.porId(tipoId);
@@ -1679,7 +1679,7 @@ function conferirItemCatalogo(
 const limpar = (t: string) => t.trim().replace(/\s+/g, ' ');
 
 export async function salvarItemCatalogo(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   tipoId: string,
   dados: { descricao: string; unidade: string },
@@ -1713,7 +1713,7 @@ export async function salvarItemCatalogo(
     });
 }
 
-export async function mudarSituacaoItemCatalogo(p: Planilhas, quem: Autorizador, id: string, versao: number, ativo: boolean) {
+export async function mudarSituacaoItemCatalogo(p: Dados, quem: Autorizador, id: string, versao: number, ativo: boolean) {
   if (!quem.temPermissao(PERM.tipos)) throw new ErroPermissao();
   const [catalogo] = await lerTabelas(p, [CatalogoItens] as const);
   const c = catalogo.porId(id);
@@ -1737,7 +1737,7 @@ export interface LinhaItemLote {
 }
 
 /** Lista colada da planilha (Descrição; Unidade). Não grava nada. */
-export async function analisarItensEmLote(p: Planilhas, quem: Autorizador, tipoId: string, texto: string): Promise<LinhaItemLote[]> {
+export async function analisarItensEmLote(p: Dados, quem: Autorizador, tipoId: string, texto: string): Promise<LinhaItemLote[]> {
   if (!quem.temPermissao(PERM.tipos)) throw new ErroPermissao();
   const [catalogo] = await lerTabelas(p, [CatalogoItens] as const);
   const existentes = new Map(
@@ -1767,7 +1767,7 @@ export async function analisarItensEmLote(p: Planilhas, quem: Autorizador, tipoI
   return r;
 }
 
-export async function cadastrarItensEmLote(p: Planilhas, quem: Autorizador, tipoId: string, linhas: LinhaItemLote[]): Promise<number> {
+export async function cadastrarItensEmLote(p: Dados, quem: Autorizador, tipoId: string, linhas: LinhaItemLote[]): Promise<number> {
   if (!quem.temPermissao(PERM.tipos)) throw new ErroPermissao();
   const [tipos] = await lerTabelas(p, [TiposRequisicao] as const);
   if (!tipos.porId(tipoId)?.ativo) throw new ErroRequisicao('Tipo não encontrado.');
@@ -1811,7 +1811,7 @@ export interface RequisicoesDoServico {
  * Nunca traz o nome de quem pediu.
  */
 export async function requisicoesDoServico(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   servico: string,
   opcoes: { agora?: Date } = {},
@@ -1838,7 +1838,7 @@ export async function requisicoesDoServico(
 // ---------------------------------------------------------------------------
 
 /** Prazo de aprovação ou de atendimento das requisições abertas que a pessoa vê (dia limite, pelo expediente e feriados). */
-export async function itensDaAgenda(p: Planilhas, quem: Autorizador, opcoes: { agora?: Date } = {}): Promise<ItemDaAgenda[]> {
+export async function itensDaAgenda(p: Dados, quem: Autorizador, opcoes: { agora?: Date } = {}): Promise<ItemDaAgenda[]> {
   if (!quem.temPermissaoAlgumEscopo('requisicoes.acessar')) return [];
   const d = await ler(p, opcoes.agora ?? new Date());
   const itens: ItemDaAgenda[] = [];
@@ -1865,7 +1865,7 @@ export async function itensDaAgenda(p: Planilhas, quem: Autorizador, opcoes: { a
 }
 
 /** Requisições por número ou nome do tipo, só as que a pessoa já vê. Nome de quem pediu não é buscado. */
-export async function buscar(p: Planilhas, quem: Autorizador, termo: string): Promise<ResultadoDaBusca[]> {
+export async function buscar(p: Dados, quem: Autorizador, termo: string): Promise<ResultadoDaBusca[]> {
   if (!quem.temPermissaoAlgumEscopo('requisicoes.acessar')) return [];
   const d = await ler(p, new Date());
   return d.requisicoes
@@ -1900,7 +1900,7 @@ export interface CompraDoProjeto {
 }
 
 /** Requisições ligadas ao projeto, sem o nome de quem pediu. */
-export async function comprasDoProjeto(p: Planilhas, quem: Autorizador, projetoId: string): Promise<Ligacao<CompraDoProjeto[]>> {
+export async function comprasDoProjeto(p: Dados, quem: Autorizador, projetoId: string): Promise<Ligacao<CompraDoProjeto[]>> {
   if (!quem.temPermissaoAlgumEscopo('requisicoes.acessar')) return ligacaoSemPermissao();
   const d = await ler(p, new Date());
   return ligacaoOk(
@@ -1927,7 +1927,7 @@ export async function comprasDoProjeto(p: Planilhas, quem: Autorizador, projetoI
 // Cadastro de espaços e períodos de indisponibilidade (só a Administração da plataforma)
 // ---------------------------------------------------------------------------
 
-export async function listarEspacos(p: Planilhas, quem: Autorizador) {
+export async function listarEspacos(p: Dados, quem: Autorizador) {
   if (!quem.temPermissao(PERM.tipos)) throw new ErroPermissao();
   const d = await ler(p, new Date());
   const ordem = (l: RegEspaco[]) => l.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
@@ -1937,7 +1937,7 @@ export async function listarEspacos(p: Planilhas, quem: Autorizador) {
 }
 
 export async function salvarEspaco(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   dados: { nome: string; local?: string | null; capacidade: number },
   existente?: { id: string; versao: number },
@@ -1964,7 +1964,7 @@ export async function salvarEspaco(
 }
 
 /** Encerra ou reativa o espaço (nada é apagado; pedidos antigos continuam mostrando o nome). */
-export async function mudarSituacaoEspaco(p: Planilhas, quem: Autorizador, id: string, versao: number, ativo: boolean) {
+export async function mudarSituacaoEspaco(p: Dados, quem: Autorizador, id: string, versao: number, ativo: boolean) {
   if (!quem.temPermissao(PERM.tipos)) throw new ErroPermissao();
   const [espacos] = await lerTabelas(p, [Espacos] as const);
   const e = espacos.porId(id);
@@ -1974,7 +1974,7 @@ export async function mudarSituacaoEspaco(p: Planilhas, quem: Autorizador, id: s
   await registrarAuditoria(p, { usuario: quem.email, acao: ativo ? 'alteracao' : 'encerramento', entidade: 'Espacos', registroId: id, detalhes: { colunas: ['ativo'] } });
 }
 
-export async function adicionarPeriodoDeEspaco(p: Planilhas, quem: Autorizador, espacoId: string, periodo: { inicio: string; fim: string; motivo: string }) {
+export async function adicionarPeriodoDeEspaco(p: Dados, quem: Autorizador, espacoId: string, periodo: { inicio: string; fim: string; motivo: string }) {
   if (!quem.temPermissao(PERM.tipos)) throw new ErroPermissao();
   const [espacos] = await lerTabelas(p, [Espacos] as const);
   const e = espacos.porId(espacoId);
@@ -1985,7 +1985,7 @@ export async function adicionarPeriodoDeEspaco(p: Planilhas, quem: Autorizador, 
   await registrarAuditoria(p, { usuario: quem.email, acao: 'inclusao', entidade: 'EspacoIndisponibilidades', registroId: x.id });
 }
 
-export async function encerrarPeriodoDeEspaco(p: Planilhas, quem: Autorizador, id: string, versao: number) {
+export async function encerrarPeriodoDeEspaco(p: Dados, quem: Autorizador, id: string, versao: number) {
   if (!quem.temPermissao(PERM.tipos)) throw new ErroPermissao();
   const [periodos] = await lerTabelas(p, [EspacoIndisponibilidades] as const);
   const x = periodos.porId(id);
@@ -2010,7 +2010,7 @@ export interface PedidoNaAgenda {
 }
 
 /** Por veículo ativo, os pedidos aprovados e aguardando dos próximos 30 dias e a manutenção prevista. */
-export async function agendaDeVeiculos(p: Planilhas, quem: Autorizador, opcoes: { agora?: Date } = {}) {
+export async function agendaDeVeiculos(p: Dados, quem: Autorizador, opcoes: { agora?: Date } = {}) {
   if (!quem.temPermissaoAlgumEscopo(PERM.veiculos)) throw new ErroPermissao();
   const agora = opcoes.agora ?? new Date();
   const d = await ler(p, agora);

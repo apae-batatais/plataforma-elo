@@ -2,7 +2,7 @@
 
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { lerTabela } from '@/nucleo/armazenamento/tabela';
+import { lerTabela } from '@/nucleo/dados/tabela';
 import { ErroArmazenamento, ErroEstruturaAusente } from '@/nucleo/armazenamento/armazenamento';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { Usuarios } from '@/nucleo/estrutura/tabelas';

@@ -9,7 +9,7 @@
  * O plano não muda nenhum total do orçamento.
  */
 import { ErroPermissao, type Autorizador } from '@/nucleo/acesso/autorizador';
-import { lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { Areas, Servicos } from '@/nucleo/estrutura/tabelas';
 import { AreasPlano, Despesas, GruposGasto, ItensContabeis, PlanoContas, Realizado } from '../dados/tabelas';
 import { chaveCodigoConta } from '../dominio/codigo-conta';
@@ -53,7 +53,7 @@ export interface ComparacaoLida {
 const mapa = (l: { id: string; nome: string; ativo: boolean }[]) => Object.fromEntries(l.map((x) => [x.id, { id: x.id, nome: x.nome, ativo: x.ativo }]));
 
 /** Compara o plano que valia no fim de dois exercícios. */
-export async function compararExercicios(p: Planilhas, quem: Autorizador, anoAntes: number, anoDepois: number): Promise<ComparacaoLida> {
+export async function compararExercicios(p: Dados, quem: Autorizador, anoAntes: number, anoDepois: number): Promise<ComparacaoLida> {
   exigirVerPlano(quem);
   if (!anoValido(anoAntes) || !anoValido(anoDepois)) throw new ErroPrevisao('Ano inválido.');
   const [plano, areas, grupos, itens] = await lerTabelas(p, [PlanoContas, AreasPlano, GruposGasto, ItensContabeis] as const);
@@ -106,7 +106,7 @@ export interface DivergenciasLidas {
 const centavosDe = (v: number) => Math.round(v * 100);
 
 /** Despesas e realizado do exercício cuja Área do plano difere da Área do serviço. */
-export async function lerDivergencias(p: Planilhas, quem: Autorizador, ano: number): Promise<DivergenciasLidas> {
+export async function lerDivergencias(p: Dados, quem: Autorizador, ano: number): Promise<DivergenciasLidas> {
   if (!anoValido(ano)) throw new ErroPrevisao('Ano inválido.');
   const veTudo = quem.temPermissao(PERM.editar) || quem.temPermissao(PERM.execucao);
   const veEscopo = !veTudo && quem.temPermissaoAlgumEscopo(PERM.execucao);

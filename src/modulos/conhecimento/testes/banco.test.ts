@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ErroConflito, inserir, atualizar, lerTabela } from '@/nucleo/armazenamento/tabela';
+import { ErroConflito, inserir, atualizar, lerTabela } from '@/nucleo/dados/tabela';
 import { ArmazenamentoNucleoBanco, tabelaDoBanco } from '@/nucleo/banco/armazenamento-banco';
 import { criarBancoPglite } from '@/nucleo/banco/pglite';
 import { TABELAS_DO_NUCLEO } from '@/nucleo/estrutura/tabelas';
@@ -10,7 +10,7 @@ const tudo = () => [...TABELAS_DO_NUCLEO, ...TABELAS_CONHECIMENTO];
 
 async function abrir() {
   const banco = await criarBancoPglite();
-  return { banco, p: { armazenamento: new ArmazenamentoNucleoBanco(banco, tudo()), idDe: (c: string) => c } };
+  return { banco, p: { armazenamento: new ArmazenamentoNucleoBanco(banco, tudo()) } };
 }
 
 const publicacao = {

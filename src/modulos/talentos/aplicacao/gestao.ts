@@ -4,7 +4,7 @@
  * Nada é apagado: item retirado ou desativado fica com `ativo = FALSE` e some só do que é novo.
  */
 import { ErroPermissao, type Autorizador } from '@/nucleo/acesso/autorizador';
-import { atualizar, inserir, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, inserir, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { Cargos, Caracteristicas, CaracteristicasCargo, PerguntasFit } from '../dados/tabelas';
 import { ESCALA_DAS_PERGUNTAS, nivelValido, NIVEL_MAXIMO, NIVEL_MINIMO } from '../dominio/aderencia';
@@ -17,7 +17,7 @@ export interface Opcoes {
 }
 
 const autoriaDe = (quem: Autorizador, agora: Date) => ({ email: quem.email, agora: () => agora });
-const auditar = (p: Planilhas, quem: Autorizador, acao: 'inclusao' | 'alteracao' | 'encerramento', entidade: string, registroId: string, colunas: string[], agora: Date) =>
+const auditar = (p: Dados, quem: Autorizador, acao: 'inclusao' | 'alteracao' | 'encerramento', entidade: string, registroId: string, colunas: string[], agora: Date) =>
   registrarAuditoria(p, { usuario: quem.email, acao, entidade, registroId, detalhes: { colunas } }, agora);
 
 function exigir(quem: Autorizador) {
@@ -66,7 +66,7 @@ export interface CargoDaTela {
   caracteristicas: { ligacaoId: string; versao: number; caracteristicaId: string; nome: string; nivel: number; ativa: boolean }[];
 }
 
-export async function listarCargos(p: Planilhas, quem: Autorizador): Promise<CargoDaTela[]> {
+export async function listarCargos(p: Dados, quem: Autorizador): Promise<CargoDaTela[]> {
   exigir(quem);
   const [cargos, caracteristicas, ligacoes] = await lerTabelas(p, [Cargos, Caracteristicas, CaracteristicasCargo] as const);
   return cargos.todos().map((c) => ({
@@ -84,7 +84,7 @@ export async function listarCargos(p: Planilhas, quem: Autorizador): Promise<Car
   }));
 }
 
-export async function listarCaracteristicas(p: Planilhas, quem: Autorizador): Promise<CaracteristicaDaTela[]> {
+export async function listarCaracteristicas(p: Dados, quem: Autorizador): Promise<CaracteristicaDaTela[]> {
   exigir(quem);
   const [caracteristicas, perguntas] = await lerTabelas(p, [Caracteristicas, PerguntasFit] as const);
   return caracteristicas.todos().map((c) => ({
@@ -101,7 +101,7 @@ export async function listarCaracteristicas(p: Planilhas, quem: Autorizador): Pr
 
 // ---------------------------------------------------------------- cargos
 
-export async function criarCargo(p: Planilhas, quem: Autorizador, dados: { nome: string; descricao?: string }, opcoes: Opcoes = {}): Promise<{ id: string }> {
+export async function criarCargo(p: Dados, quem: Autorizador, dados: { nome: string; descricao?: string }, opcoes: Opcoes = {}): Promise<{ id: string }> {
   exigir(quem);
   const agora = opcoes.agora ?? new Date();
   const nome = nomeConfere(dados.nome, 'do cargo');
@@ -114,7 +114,7 @@ export async function criarCargo(p: Planilhas, quem: Autorizador, dados: { nome:
   return { id: novo.id };
 }
 
-export async function editarCargo(p: Planilhas, quem: Autorizador, id: string, versao: number, dados: { nome: string; descricao?: string }, opcoes: Opcoes = {}): Promise<void> {
+export async function editarCargo(p: Dados, quem: Autorizador, id: string, versao: number, dados: { nome: string; descricao?: string }, opcoes: Opcoes = {}): Promise<void> {
   exigir(quem);
   const agora = opcoes.agora ?? new Date();
   const nome = nomeConfere(dados.nome, 'do cargo');
@@ -127,7 +127,7 @@ export async function editarCargo(p: Planilhas, quem: Autorizador, id: string, v
   if (r.colunasAlteradas.length) await auditar(p, quem, 'alteracao', 'Cargos', id, r.colunasAlteradas, agora);
 }
 
-export async function mudarSituacaoCargo(p: Planilhas, quem: Autorizador, id: string, versao: number, ativo: boolean, opcoes: Opcoes = {}): Promise<void> {
+export async function mudarSituacaoCargo(p: Dados, quem: Autorizador, id: string, versao: number, ativo: boolean, opcoes: Opcoes = {}): Promise<void> {
   exigir(quem);
   const agora = opcoes.agora ?? new Date();
   const [cargos] = await lerTabelas(p, [Cargos] as const);
@@ -140,7 +140,7 @@ export async function mudarSituacaoCargo(p: Planilhas, quem: Autorizador, id: st
 
 // ------------------------------------------------- características do cargo
 
-export async function criarCaracteristica(p: Planilhas, quem: Autorizador, nomeBruto: string, opcoes: Opcoes = {}): Promise<{ id: string }> {
+export async function criarCaracteristica(p: Dados, quem: Autorizador, nomeBruto: string, opcoes: Opcoes = {}): Promise<{ id: string }> {
   exigir(quem);
   const agora = opcoes.agora ?? new Date();
   const nome = nomeConfere(nomeBruto, 'da característica', 60);
@@ -151,7 +151,7 @@ export async function criarCaracteristica(p: Planilhas, quem: Autorizador, nomeB
   return { id: nova.id };
 }
 
-export async function mudarSituacaoCaracteristica(p: Planilhas, quem: Autorizador, id: string, versao: number, ativo: boolean, opcoes: Opcoes = {}): Promise<void> {
+export async function mudarSituacaoCaracteristica(p: Dados, quem: Autorizador, id: string, versao: number, ativo: boolean, opcoes: Opcoes = {}): Promise<void> {
   exigir(quem);
   const agora = opcoes.agora ?? new Date();
   const [lista] = await lerTabelas(p, [Caracteristicas] as const);
@@ -163,7 +163,7 @@ export async function mudarSituacaoCaracteristica(p: Planilhas, quem: Autorizado
 }
 
 /** Liga uma característica a um cargo com o nível esperado (1 a 5); se já estiver ligada, só muda o nível. */
-export async function definirNivelEsperado(p: Planilhas, quem: Autorizador, dados: { cargoId: string; caracteristicaId: string; nivel: number }, opcoes: Opcoes = {}): Promise<void> {
+export async function definirNivelEsperado(p: Dados, quem: Autorizador, dados: { cargoId: string; caracteristicaId: string; nivel: number }, opcoes: Opcoes = {}): Promise<void> {
   exigir(quem);
   const agora = opcoes.agora ?? new Date();
   if (!nivelValido(dados.nivel)) throw new ErroTalentos(`O nível esperado vai de ${NIVEL_MINIMO} a ${NIVEL_MAXIMO}.`);
@@ -183,7 +183,7 @@ export async function definirNivelEsperado(p: Planilhas, quem: Autorizador, dado
 }
 
 /** Tira a característica do cargo (fica `ativo = FALSE`; candidaturas antigas guardam a aderência da época). */
-export async function retirarCaracteristicaDoCargo(p: Planilhas, quem: Autorizador, ligacaoId: string, versao: number, opcoes: Opcoes = {}): Promise<void> {
+export async function retirarCaracteristicaDoCargo(p: Dados, quem: Autorizador, ligacaoId: string, versao: number, opcoes: Opcoes = {}): Promise<void> {
   exigir(quem);
   const agora = opcoes.agora ?? new Date();
   const [ligacoes] = await lerTabelas(p, [CaracteristicasCargo] as const);
@@ -194,7 +194,7 @@ export async function retirarCaracteristicaDoCargo(p: Planilhas, quem: Autorizad
 
 // -------------------------------------------------------------- perguntas
 
-export async function criarPergunta(p: Planilhas, quem: Autorizador, dados: { caracteristicaId: string; texto: string }, opcoes: Opcoes = {}): Promise<{ id: string }> {
+export async function criarPergunta(p: Dados, quem: Autorizador, dados: { caracteristicaId: string; texto: string }, opcoes: Opcoes = {}): Promise<{ id: string }> {
   exigir(quem);
   const agora = opcoes.agora ?? new Date();
   const texto = textoDaPergunta(dados.texto);
@@ -207,7 +207,7 @@ export async function criarPergunta(p: Planilhas, quem: Autorizador, dados: { ca
   return { id: nova.id };
 }
 
-export async function editarPergunta(p: Planilhas, quem: Autorizador, id: string, versao: number, textoBruto: string, opcoes: Opcoes = {}): Promise<void> {
+export async function editarPergunta(p: Dados, quem: Autorizador, id: string, versao: number, textoBruto: string, opcoes: Opcoes = {}): Promise<void> {
   exigir(quem);
   const agora = opcoes.agora ?? new Date();
   const texto = textoDaPergunta(textoBruto);
@@ -217,7 +217,7 @@ export async function editarPergunta(p: Planilhas, quem: Autorizador, id: string
   if (r.colunasAlteradas.length) await auditar(p, quem, 'alteracao', 'PerguntasFit', id, r.colunasAlteradas, agora);
 }
 
-export async function mudarSituacaoPergunta(p: Planilhas, quem: Autorizador, id: string, versao: number, ativo: boolean, opcoes: Opcoes = {}): Promise<void> {
+export async function mudarSituacaoPergunta(p: Dados, quem: Autorizador, id: string, versao: number, ativo: boolean, opcoes: Opcoes = {}): Promise<void> {
   exigir(quem);
   const agora = opcoes.agora ?? new Date();
   const [perguntas] = await lerTabelas(p, [PerguntasFit] as const);

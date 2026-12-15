@@ -5,7 +5,7 @@
  * Nada aqui grava dado nem mexe na folha, no caixa ou no passivo.
  */
 import type { Autorizador } from '@/nucleo/acesso/autorizador';
-import { lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { Cedentes, Cedidos, LotacaoCedidos, ValoresCedidos } from '../dados/tabelas';
 import { ROTULO_TIPO_CEDENTE, type TipoCedente } from '../dominio/cedidos';
 import { custoDosCedidos, somaAno, type CedidoParaCusto } from '../dominio/cedidos-custo';
@@ -32,13 +32,13 @@ const ultimoDia = (ano: number, mes: number) => new Date(Date.UTC(ano, mes, 0)).
 export const SEM_CEDIDOS = (ano: number): CedidosDoAno => ({ ano, temCedidos: false, mensal: Array(12).fill(0), anual: 0, porServico: [], porCedente: [], porServicoCedente: [], profissionais: new Map(), semNumero: 0 });
 
 /** Totais do ano. Sem `orcamento.folha.ver` (global) devolve "sem cedidos". */
-export async function cedidosDoAno(p: Planilhas, quem: Autorizador, ano: number): Promise<CedidosDoAno> {
+export async function cedidosDoAno(p: Dados, quem: Autorizador, ano: number): Promise<CedidosDoAno> {
   if (!quem.temPermissao('orcamento.folha.ver')) return SEM_CEDIDOS(ano);
   return calcularCedidosDoAno(p, ano);
 }
 
 /** Cálculo sem conferir permissão: quem chama já conferiu a sua (Ficha do serviço, leitura por cedente). Nunca devolve nome de pessoa. */
-export async function calcularCedidosDoAno(p: Planilhas, ano: number): Promise<CedidosDoAno> {
+export async function calcularCedidosDoAno(p: Dados, ano: number): Promise<CedidosDoAno> {
   const [cedentes, cedidos, valores, lotacoes] = await lerTabelas(p, [Cedentes, Cedidos, ValoresCedidos, LotacaoCedidos] as const);
   const ativos = cedidos.ativos();
   if (ativos.length === 0) return SEM_CEDIDOS(ano);

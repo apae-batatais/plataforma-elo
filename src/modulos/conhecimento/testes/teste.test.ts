@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { lerTabela, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { lerTabela, type Dados } from '@/nucleo/dados/tabela';
 import { RegistrosAuditoria } from '@/nucleo/estrutura/tabelas';
 import {
   acompanharPublicacao,
@@ -22,7 +22,7 @@ const PERGUNTAS: PerguntaEntrada[] = [
   { texto: 'Segunda?', opcoes: ['sim', 'não'], correta: 0 },
 ];
 const opc = { agora: AGORA };
-let p: Planilhas;
+let p: Dados;
 beforeEach(async () => {
   p = await planilhasDeConhecimento();
 });

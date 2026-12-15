@@ -5,7 +5,7 @@
  */
 import type { Autorizador } from '@/nucleo/acesso/autorizador';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
-import type { Planilhas } from '@/nucleo/armazenamento/tabela';
+import type { Dados } from '@/nucleo/dados/tabela';
 import {
   conectarCredencial,
   desconectarCredencial,
@@ -25,7 +25,7 @@ import { ErroComunicacao } from '../dominio/pedido';
 
 const PERMISSAO = 'comunicacao.configurar';
 
-export function situacaoDoInstagram(p: Planilhas, quem: Autorizador, instituicao: string, agora = new Date()): Promise<SituacaoDaCredencial> {
+export function situacaoDoInstagram(p: Dados, quem: Autorizador, instituicao: string, agora = new Date()): Promise<SituacaoDaCredencial> {
   return situacaoDaCredencial(p, quem, PERMISSAO, instituicao, 'instagram', agora);
 }
 
@@ -50,7 +50,7 @@ export interface RetornoDaMeta {
 
 /** Recebe a volta da Meta e grava a conta. Erros conhecidos viram `ErroComunicacao` com texto para a pessoa. */
 export async function concluirConexaoInstagram(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   provedor: ProvedorInstagram,
   segredoSessao: string,
@@ -74,7 +74,7 @@ export async function concluirConexaoInstagram(
   }
 }
 
-export function desconectarInstagram(p: Planilhas, quem: Autorizador, instituicao: string, agora = new Date()): Promise<void> {
+export function desconectarInstagram(p: Dados, quem: Autorizador, instituicao: string, agora = new Date()): Promise<void> {
   return desconectarCredencial(p, quem, PERMISSAO, instituicao, 'instagram', agora).catch((e) => {
     if (e instanceof ErroCredencial) throw new ErroComunicacao(e.message);
     throw e;

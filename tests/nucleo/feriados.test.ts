@@ -2,15 +2,15 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Autorizador, ErroPermissao } from '@/nucleo/acesso/autorizador';
 import { ErroValidacao } from '@/nucleo/acesso/gestao';
-import { lerTabela, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { lerTabela, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
 import { Atribuicoes, Feriados, PerfilPermissoes, RegistrosAuditoria, Servicos, Usuarios } from '@/nucleo/estrutura/tabelas';
 import { conferirFeriado, feriadosNacionais } from '@/nucleo/feriados/calendario';
 import { feriadosAtivos, incluirFeriado, incluirFeriadosNacionais, listarFeriados, tirarFeriado } from '@/nucleo/feriados/feriados';
 import { FeriadosRequisicoes } from '@/modulos/requisicoes/dados/tabelas';
-import { planilhasDeTeste } from '../apoio/planilhas-teste';
+import { dadosDeTeste } from '../apoio/dados-teste';
 
-let p: Planilhas;
+let p: Dados;
 async function comPerfil(email: string, perfil: string) {
   const [usuarios, atribuicoes, perfilPermissoes, servicos] = await lerTabelas(p, [Usuarios, Atribuicoes, PerfilPermissoes, Servicos] as const);
   const u = [...usuarios.ativos(), { email, pessoa_id: null, ativo: true } as never];
@@ -19,7 +19,7 @@ async function comPerfil(email: string, perfil: string) {
 }
 
 beforeEach(async () => {
-  p = await planilhasDeTeste();
+  p = await dadosDeTeste();
 });
 
 describe('regras puras', () => {
@@ -80,7 +80,7 @@ describe('migração em "Aplicar atualização"', () => {
       { data: '2026-11-02', nome: 'Finados (repetido)' },
       { data: '2026-12-24', nome: 'Ponto facultativo' },
     ];
-    p = await planilhasDeTeste({ extras: ['requisicoes'] });
+    p = await dadosDeTeste({ extras: ['requisicoes'] });
     const adm = await comPerfil('adm.teste@exemplo.local', 'administrador_plataforma');
     await incluirFeriado(p, adm, { data: '2026-11-02', nome: 'Já cadastrado' });
     const r1 = await prepararEstrutura(p, { tabelas: [FeriadosRequisicoes], feriadosAntigos: { planilha: 'requisicoes', ler: antigos } });
@@ -88,7 +88,7 @@ describe('migração em "Aplicar atualização"', () => {
     const r2 = await prepararEstrutura(p, { tabelas: [FeriadosRequisicoes], feriadosAntigos: { planilha: 'requisicoes', ler: antigos } });
     expect(r2.ajustes).toEqual([]);
     // Sem a planilha do módulo entre as preparadas, a migração é pulada.
-    const semModulo = await planilhasDeTeste();
+    const semModulo = await dadosDeTeste({ separado: true });
     expect((await prepararEstrutura(semModulo, { feriadosAntigos: { planilha: 'requisicoes', ler: antigos } })).ajustes).toEqual([]);
     const ativos = (await lerTabela(p, Feriados)).ativos();
     expect(ativos.map((f) => f.data).sort()).toEqual(['2026-11-02', '2026-12-24']);

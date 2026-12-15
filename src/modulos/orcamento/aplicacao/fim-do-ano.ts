@@ -4,7 +4,7 @@
  * a Previsão aprovada, de `lerPrevisao` (sem cedidos: cedido não tem dinheiro).
  */
 import { ErroPermissao, type Autorizador } from '@/nucleo/acesso/autorizador';
-import type { Planilhas } from '@/nucleo/armazenamento/tabela';
+import type { Dados } from '@/nucleo/dados/tabela';
 import { cenarioPrevisao, cenarioRepetir, folga, pontoDePartida, type Cenario } from '../dominio/fim-do-ano';
 import { mesAtualBrasilia } from '../dominio/tesouraria';
 import { A_DEFINIR, lerPrevisao } from './previsao';
@@ -23,7 +23,7 @@ export interface PrevisaoLivre {
   despesaMensal: number[];
 }
 
-export async function previsaoDoAno(p: Planilhas, quem: Autorizador, ano: number): Promise<PrevisaoLivre | null> {
+export async function previsaoDoAno(p: Dados, quem: Autorizador, ano: number): Promise<PrevisaoLivre | null> {
   try {
     const prev = await lerPrevisao(p, quem, ano, { incluirCedidos: false });
     if (!prev.exercicio || prev.exercicio.situacao === 'elaboracao') return null;
@@ -117,7 +117,7 @@ export function calcularFimDoAno(b: BaseExecucao, previsao: PrevisaoLivre | null
   };
 }
 
-export async function lerFimDoAno(p: Planilhas, quem: Autorizador, agora: Date = new Date()): Promise<FimDoAno> {
+export async function lerFimDoAno(p: Dados, quem: Autorizador, agora: Date = new Date()): Promise<FimDoAno> {
   if (!quem.temPermissao(PERM_VER)) throw new ErroPermissao();
   const ano = Number(mesAtualBrasilia(agora).slice(0, 4));
   const [b, previsao] = await Promise.all([lerBase(p), previsaoDoAno(p, quem, ano)]);

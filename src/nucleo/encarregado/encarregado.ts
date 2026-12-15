@@ -5,7 +5,7 @@
  */
 import { ErroPermissao, type Autorizador } from '@/nucleo/acesso/autorizador';
 import { ErroValidacao } from '@/nucleo/acesso/gestao';
-import { atualizar, inserir, lerTabela, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, inserir, lerTabela, type Dados } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { Encarregados, type RegEncarregado } from '@/nucleo/estrutura/tabelas';
 import { cnpjValido, cpfValido, soDigitos } from './documento';
@@ -46,7 +46,7 @@ export interface PainelEncarregado {
 }
 
 /** Tela de administração: mostra o documento, então registra leitura. */
-export async function lerEncarregadoAdmin(p: Planilhas, quem: Autorizador): Promise<PainelEncarregado> {
+export async function lerEncarregadoAdmin(p: Dados, quem: Autorizador): Promise<PainelEncarregado> {
   exigir(quem);
   const regs = (await lerTabela(p, Encarregados)).todos();
   const a = atual(regs) ?? null;
@@ -55,13 +55,13 @@ export async function lerEncarregadoAdmin(p: Planilhas, quem: Autorizador): Prom
 }
 
 /** Página Ajuda: só nome e e-mail, para qualquer pessoa logada. */
-export async function lerEncarregadoPublico(p: Planilhas, quem: Autorizador): Promise<{ nome: string; email: string } | null> {
+export async function lerEncarregadoPublico(p: Dados, quem: Autorizador): Promise<{ nome: string; email: string } | null> {
   if (!quem.autorizado) throw new ErroPermissao();
   const a = atual((await lerTabela(p, Encarregados)).todos());
   return a ? { nome: a.nome, email: a.email } : null;
 }
 
-export async function cadastrarEncarregado(p: Planilhas, quem: Autorizador, dados: DadosEncarregado, desde = hoje()): Promise<void> {
+export async function cadastrarEncarregado(p: Dados, quem: Autorizador, dados: DadosEncarregado, desde = hoje()): Promise<void> {
   exigir(quem);
   const v = conferir(dados);
   const regs = (await lerTabela(p, Encarregados)).todos();
@@ -70,7 +70,7 @@ export async function cadastrarEncarregado(p: Planilhas, quem: Autorizador, dado
   await registrarAuditoria(p, { usuario: quem.email, acao: 'inclusao', entidade: 'Encarregados', registroId: r.id });
 }
 
-export async function corrigirEncarregado(p: Planilhas, quem: Autorizador, id: string, versao: number, dados: DadosEncarregado): Promise<void> {
+export async function corrigirEncarregado(p: Dados, quem: Autorizador, id: string, versao: number, dados: DadosEncarregado): Promise<void> {
   exigir(quem);
   const v = conferir(dados);
   const alvo = atual((await lerTabela(p, Encarregados)).todos());
@@ -81,7 +81,7 @@ export async function corrigirEncarregado(p: Planilhas, quem: Autorizador, id: s
 }
 
 export async function trocarEncarregado(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   id: string,
   versao: number,

@@ -6,10 +6,10 @@
  * (a tela não cai); a permissão é conferida pelo app dono do dado.
  */
 import type { Autorizador } from '@/nucleo/acesso/autorizador';
-import type { Planilhas } from '@/nucleo/armazenamento/tabela';
+import type { Dados } from '@/nucleo/dados/tabela';
 import { contarAtendidos } from '@/nucleo/pessoas/contagem';
 import { Servicos, type RegServico } from '@/nucleo/estrutura/tabelas';
-import { lerTabela } from '@/nucleo/armazenamento/tabela';
+import { lerTabela } from '@/nucleo/dados/tabela';
 import type { Ligacao, LigacaoLida } from '@/nucleo/ligacoes/ligacao';
 import { avaliacaoDoServico, indicadoresDoServico, type AvaliacaoDoServico } from '@/modulos/avaliacao';
 import { criarRascunhoDeTermo, listarRascunhos, termoParaProjeto, termosParaOrcamento, type NumerosDePessoas, type RascunhoDeTermo } from '@/modulos/parcerias';
@@ -69,7 +69,7 @@ export interface FichaDoServico {
  * Cada bloco vem de um app, com a permissão dele; nada é guardado.
  */
 export async function fichaDoServico(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   codigo: string,
   opcoes: { agora?: Date; desligados?: ReadonlySet<string> } = {},
@@ -105,7 +105,7 @@ export async function fichaDoServico(
  * Números de pessoas (índice de cuidado e reavaliação em dia) entregues a Parcerias, que não importa a Avaliação
  * (ADR-023). Avaliação desligada devolve `null` e a meta mostra "Ligação indisponível".
  */
-export function numerosDePessoas(p: Planilhas, opcoes: { desligados?: ReadonlySet<string>; agora?: Date } = {}): NumerosDePessoas {
+export function numerosDePessoas(p: Dados, opcoes: { desligados?: ReadonlySet<string>; agora?: Date } = {}): NumerosDePessoas {
   return {
     async indicadoresDoServico(servico) {
       if (opcoes.desligados?.has('avaliacao') || !MODULOS.some((m) => m.id === 'avaliacao')) return null;
@@ -118,7 +118,7 @@ export function numerosDePessoas(p: Planilhas, opcoes: { desligados?: ReadonlySe
  * Termos de Parcerias entregues ao painel de sustentabilidade do Orçamento (ADR-022). Só números e nomes de
  * parceiros; nenhum dado pessoal. Parcerias desligado devolve `null` e o painel mostra só o custo.
  */
-export function catalogoDeParcerias(p: Planilhas, opcoes: { desligados?: ReadonlySet<string>; agora?: Date } = {}): CatalogoParcerias | null {
+export function catalogoDeParcerias(p: Dados, opcoes: { desligados?: ReadonlySet<string>; agora?: Date } = {}): CatalogoParcerias | null {
   if (opcoes.desligados?.has('parcerias') || !MODULOS.some((m) => m.id === 'parcerias')) return null;
   return {
     async termos() {
@@ -147,7 +147,7 @@ type Desligados = { desligados?: ReadonlySet<string> };
  * `null` = Projetos desligado, sem permissão ou falha: a requisição funciona sem o campo (G2).
  * O servidor chama esta função de novo ao gravar; a lista da tela não vale como prova.
  */
-export async function projetosParaRequisicao(p: Planilhas, quem: Autorizador, opcoes: Desligados = {}): Promise<ProjetoEscolhivel[] | null> {
+export async function projetosParaRequisicao(p: Dados, quem: Autorizador, opcoes: Desligados = {}): Promise<ProjetoEscolhivel[] | null> {
   const lida = await lerLigacao('projetos', () => projetosParaCompra(p, quem), opcoes);
   return lida.estado === 'ok' ? lida.dados : null;
 }
@@ -157,7 +157,7 @@ export async function projetosParaRequisicao(p: Planilhas, quem: Autorizador, op
  * implementação). `null` = Projetos desligado, sem permissão ou falha: o pedido funciona sem o campo.
  * O servidor chama esta função de novo ao gravar; a lista da tela não vale como prova.
  */
-export async function projetosParaPedido(p: Planilhas, quem: Autorizador, opcoes: Desligados = {}): Promise<ProjetoParaPedido[] | null> {
+export async function projetosParaPedido(p: Dados, quem: Autorizador, opcoes: Desligados = {}): Promise<ProjetoParaPedido[] | null> {
   const lida = await lerLigacao('projetos', () => projetosParaCompra(p, quem), opcoes);
   return lida.estado === 'ok' ? lida.dados.map((x) => ({ id: x.id, codigo: x.codigo, titulo: x.titulo })) : null;
 }
@@ -167,18 +167,18 @@ export async function projetosParaPedido(p: Planilhas, quem: Autorizador, opcoes
  * `null` = Projetos desligado, sem permissão ou falha: o campo some e o realizado funciona sem ele.
  * O servidor chama esta função de novo ao gravar; a lista da tela não vale como prova.
  */
-export async function projetosParaRealizadoDoOrcamento(p: Planilhas, quem: Autorizador, opcoes: Desligados = {}): Promise<ProjetoDoRealizado[] | null> {
+export async function projetosParaRealizadoDoOrcamento(p: Dados, quem: Autorizador, opcoes: Desligados = {}): Promise<ProjetoDoRealizado[] | null> {
   const lida = await lerLigacao('projetos', () => projetosParaRealizado(p, quem), opcoes);
   return lida.estado === 'ok' ? lida.dados : null;
 }
 
 /** Resultado realizado de um projeto (L18), lido do Orçamento com a permissão dele. O Projetos já conferiu que a pessoa vê o projeto. */
-export function resultadoDoProjetoLido(p: Planilhas, quem: Autorizador, projetoId: string, opcoes: Desligados = {}): Promise<LigacaoLida<ResultadoDoProjeto>> {
+export function resultadoDoProjetoLido(p: Dados, quem: Autorizador, projetoId: string, opcoes: Desligados = {}): Promise<LigacaoLida<ResultadoDoProjeto>> {
   return lerLigacao('orcamento', () => resultadoDoProjeto(p, quem, projetoId), opcoes);
 }
 
 /** Leitor do resultado realizado do projeto para o Projetos (L18 e L19); `null` = Orçamento desligado. */
-export function leitorDeResultado(p: Planilhas, opcoes: Desligados = {}): LeitorResultado | null {
+export function leitorDeResultado(p: Dados, opcoes: Desligados = {}): LeitorResultado | null {
   if (opcoes.desligados?.has('orcamento') || !MODULOS.some((m) => m.id === 'orcamento')) return null;
   return (quem, projetoId) => resultadoDoProjetoLido(p, quem, projetoId, opcoes);
 }
@@ -190,7 +190,7 @@ export interface ConferenciaDoCentro {
 
 /** Saldo do orçamento de cada centro de custo, para quem aprova (L2). Só aviso: nunca bloqueia a aprovação. */
 export async function conferenciaDosCentros(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   servicos: readonly string[],
   grupoId: string | null,
@@ -206,7 +206,7 @@ export async function conferenciaDosCentros(
 
 /** Confere o grupo de gasto escolhido por quem aprova contra o cadastro do Orçamento (nome copiado). */
 export async function grupoDeGastoConferido(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   servicos: readonly string[],
   grupoId: string,
@@ -225,7 +225,7 @@ export async function grupoDeGastoConferido(
  * Parcerias visto pelo Projetos (ADR-023): cria o rascunho do termo e lê o termo ligado. Parcerias desligado
  * devolve `null` e o projeto mostra "Ligação indisponível". Um módulo nunca importa o outro: só esta composição.
  */
-export function catalogoDeTermos(p: Planilhas, opcoes: Desligados = {}): CatalogoTermos | null {
+export function catalogoDeTermos(p: Dados, opcoes: Desligados = {}): CatalogoTermos | null {
   if (opcoes.desligados?.has('parcerias') || !MODULOS.some((m) => m.id === 'parcerias')) return null;
   return {
     criarRascunhoDeTermo: (quem, pedido, agora) => criarRascunhoDeTermo(p, quem, pedido, agora),
@@ -237,7 +237,7 @@ export function catalogoDeTermos(p: Planilhas, opcoes: Desligados = {}): Catalog
  * Rascunhos de termo para o Financeiro completar (regra L11): Parcerias não importa Projetos, então a
  * composição informa quais projetos de origem foram cancelados ou parados.
  */
-export async function rascunhosDeTermo(p: Planilhas, quem: Autorizador, opcoes: Desligados = {}): Promise<RascunhoDeTermo[]> {
+export async function rascunhosDeTermo(p: Dados, quem: Autorizador, opcoes: Desligados = {}): Promise<RascunhoDeTermo[]> {
   const comProblema = opcoes.desligados?.has('projetos') || !MODULOS.some((m) => m.id === 'projetos') ? new Set<string>() : await projetosComTermoParadosOuCancelados(p).catch(() => new Set<string>());
   return listarRascunhos(p, quem, comProblema);
 }
@@ -247,7 +247,7 @@ export async function rascunhosDeTermo(p: Planilhas, quem: Autorizador, opcoes: 
  * demais apps entram nas entregas de ligação de cada onda; até lá a aba mostra "Ligação indisponível".
  * O Projetos confere que a pessoa vê o projeto antes de chamar.
  */
-export function catalogoDeLeitura(p: Planilhas, opcoes: Desligados = {}): CatalogoLeitura {
+export function catalogoDeLeitura(p: Dados, opcoes: Desligados = {}): CatalogoLeitura {
   return {
     leitores: {},
     async compras(quem, projetoId) {
@@ -267,7 +267,7 @@ export function catalogoDeLeitura(p: Planilhas, opcoes: Desligados = {}): Catalo
  * Orçamento visto pelo Projetos (L17): fontes próprias, receita "A captar" do evento e seu encerramento.
  * Orçamento desligado devolve `null`: o evento funciona e a ligação com a receita fica pendente e visível.
  */
-export function catalogoDeReceitas(p: Planilhas, opcoes: Desligados = {}): CatalogoReceitas | null {
+export function catalogoDeReceitas(p: Dados, opcoes: Desligados = {}): CatalogoReceitas | null {
   if (opcoes.desligados?.has('orcamento') || !MODULOS.some((m) => m.id === 'orcamento')) return null;
   return {
     async fontesProprias(quem) {

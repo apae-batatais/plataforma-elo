@@ -4,7 +4,7 @@
  * Almoxarifado e atendido em parte). Gravados pelos próprios casos de uso.
  */
 import { Autorizador } from '@/nucleo/acesso/autorizador';
-import { inserirRegistros, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { inserirRegistros, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { Atribuicoes, PerfilPermissoes, Servicos, Usuarios } from '@/nucleo/estrutura/tabelas';
 import { incluirFeriadosNacionais } from '@/nucleo/feriados/feriados';
 import { concluirRequisicao, decidirRequisicao, enviarRequisicao, receberRequisicao } from '../aplicacao/requisicoes';
@@ -17,7 +17,7 @@ const TIPOS = [
   { nome: 'Material de escritório', descricao: 'Papelaria e suprimentos de escritório.' },
 ] as const;
 
-export async function popularRequisicoesFicticias(p: Planilhas): Promise<void> {
+export async function popularRequisicoesFicticias(p: Dados): Promise<void> {
   const [tiposLidos] = await lerTabelas(p, [TiposRequisicao] as const);
   const tipos = await inserirRegistros(
     p,

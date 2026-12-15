@@ -50,13 +50,17 @@ etiqueta e o fluxo da Aprovação funcionam do mesmo jeito.
 
 - **Plano semanal**, junto com a publicação de sexta: uma linha do raio-x do DevOps de sexta com o
   que entra na semana seguinte e em que ordem; a prioridade é decidida pela Diretoria.
-- **Capacidade** = minutos do GitHub Actions do mês (2.000; renovam no dia 1º). O DevOps mostra no
-  raio-x o gasto estimado, o custo médio por entrega e quantas entregas ainda cabem.
+- **Capacidade** = minutos do GitHub Actions do mês (2.000; renovam no dia 1º). Entre 17/11 e
+  10/12/2026, com o repositório público (ADR-032), os minutos deixaram de ser cota limitante
+  (revisão de 20/11/2026 da ADR-031); **desde que o repositório voltou a privado em 10/12/2026**
+  (ADR-046), **a cota volta a valer** (revisão de 10/12/2026 da ADR-031): o DevOps mostra no raio-x
+  o gasto estimado, o custo médio por entrega e quantas entregas ainda cabem.
 - **No máximo 3 entregas em construção** (eram 2 até 20/11/2026), evitando duas do mesmo app ao mesmo tempo. Especificação aprovada entra na fila; entrega aprovada
   abre vaga e a esteira chama a próxima. Quem espera resposta da Diretoria não ocupa vaga.
 - **Acima de 70%** do mês: aviso à Diretoria no raio-x do DevOps. **Acima de 85%**: pendência da Diretoria com a
   etiqueta `cota: pausa`; nenhuma entrega nova começa até o "pode seguir" (as em construção
-  terminam).
+  terminam). Se aparecerem falhas por limite de uso da assinatura do Claude, o DevOps volta para 2
+  em construção e avisa.
 
 ## Quadro (backlog)
 

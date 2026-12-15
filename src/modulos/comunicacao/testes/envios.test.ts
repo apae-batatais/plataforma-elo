@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
 import { ArquivosMemoria } from '@/nucleo/armazenamento/arquivos';
-import { lerTabela, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { lerTabela, type Dados } from '@/nucleo/dados/tabela';
 import { EnviadorMemoria } from '@/nucleo/email/email';
 import { listarContatos, mudarSituacaoContato, salvarContato, salvarGrupo } from '../aplicacao/contatos';
 import { contarEnviosFalhos, envioDoPedido, rodarEnvios, tentarEnvioDeNovo } from '../aplicacao/envios';
@@ -11,7 +11,7 @@ import { EnviosComunicacao, HistoricoComunicacao, PedidosComunicacao } from '../
 import type { TipoPeca } from '../dominio/pedido';
 import { auditoriaDe, COMUNICACAO, COORDENACAO, como, FUNCIONARIO, planilhasDeComunicacao } from './apoio';
 
-let p: Planilhas;
+let p: Dados;
 let grupoId: string;
 let redacao: string;
 let email: EnviadorMemoria;
@@ -146,7 +146,7 @@ describe('rotina', () => {
     const arquivos = new ArquivosMemoria();
     const { url } = await arquivos.iniciarEnvio({ nome: 'nota.pdf', tipo: 'application/pdf', tamanho: 3, origem: 'x' });
     const guardado = arquivos.receber(url.split('/').pop()!, new Uint8Array([1, 2, 3]));
-    const { inserir } = await import('@/nucleo/armazenamento/tabela');
+    const { inserir } = await import('@/nucleo/dados/tabela');
     const { AnexosComunicacao } = await import('../dados/tabelas');
     await inserir(p, AnexosComunicacao, { pedido_id: id, tipo: 'documento', arquivo_id: guardado.id, nome: 'nota.pdf', mime: 'application/pdf', tamanho: 3 }, { email: COMUNICACAO });
     await rodarEnvios(p, { email, arquivos }, NA_HORA);
@@ -156,7 +156,7 @@ describe('rotina', () => {
 
   it('pedido com anexo e sem pasta de anexos falha com motivo claro', async () => {
     const id = await agendado();
-    const { inserir } = await import('@/nucleo/armazenamento/tabela');
+    const { inserir } = await import('@/nucleo/dados/tabela');
     const { AnexosComunicacao } = await import('../dados/tabelas');
     await inserir(p, AnexosComunicacao, { pedido_id: id, tipo: 'documento', arquivo_id: 'x', nome: 'nota.pdf', mime: 'application/pdf', tamanho: 3 }, { email: COMUNICACAO });
     expect(await rodarEnvios(p, meios(), NA_HORA)).toMatchObject({ falhas: 1, enviados: 0 });
@@ -165,7 +165,7 @@ describe('rotina', () => {
 
   it('pedido que deixou de estar agendado tem o envio cancelado, sem enviar', async () => {
     const id = await agendado();
-    const { atualizar } = await import('@/nucleo/armazenamento/tabela');
+    const { atualizar } = await import('@/nucleo/dados/tabela');
     await atualizar(p, PedidosComunicacao, id, (await reg(id)).versao, { situacao: 'cancelado' }, { email: COMUNICACAO });
     expect(await rodarEnvios(p, meios(), NA_HORA)).toMatchObject({ cancelados: 1 });
     expect(email.enviadas).toHaveLength(0);
@@ -173,7 +173,7 @@ describe('rotina', () => {
   });
 
   it('envia no máximo 100 por rodada', async () => {
-    const { inserirVarios, lerTabela: ler } = await import('@/nucleo/armazenamento/tabela');
+    const { inserirVarios, lerTabela: ler } = await import('@/nucleo/dados/tabela');
     const id = await agendado();
     const t = await ler(p, EnviosComunicacao);
     const modelo = t.todos()[0];

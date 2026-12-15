@@ -5,7 +5,7 @@
  */
 import type { Autorizador } from '@/nucleo/acesso/autorizador';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { atualizar, ErroConflito, inserir, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, ErroConflito, inserir, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { Atividades, PedidosMudanca, Problemas, ProjetoDocumentos, ProjetoOrcamento, Projetos, Relatorios, Riscos, type RegAtividade, type RegPedido, type RegProblema, type RegProjeto, type RegRelatorio, type RegRisco } from '../dados/tabelas';
 import {
   avaliarCusto,
@@ -35,7 +35,7 @@ import { fotografarIndicadores } from './indicadores';
 import type { NumerosDePessoas } from './indicadores';
 
 /** Só quem gerencia o projeto, com o projeto em implementação e Termo aprovado (regra 13). */
-async function projetoEmImplementacao(p: Planilhas, quem: Autorizador, id: string, tambemEncerramento = false) {
+async function projetoEmImplementacao(p: Dados, quem: Autorizador, id: string, tambemEncerramento = false) {
   const r = await projetoVisivel(p, quem, id);
   if (!podeGerenciar(quem, r)) throw new ErroPermissao('Só quem gerencia o projeto altera esta parte.');
   if (r.etapa !== 'implementacao' && !(tambemEncerramento && r.etapa === 'encerramento')) throw new ErroProjetos('Esta parte só funciona com o projeto em implementação.');
@@ -51,7 +51,7 @@ export interface DadosProblema {
   dono: string | null;
 }
 
-export async function registrarProblema(p: Planilhas, quem: Autorizador, projetoId: string, d: DadosProblema, opcoes: Opcoes = {}): Promise<void> {
+export async function registrarProblema(p: Dados, quem: Autorizador, projetoId: string, d: DadosProblema, opcoes: Opcoes = {}): Promise<void> {
   const agora = opcoes.agora ?? new Date();
   await projetoEmImplementacao(p, quem, projetoId);
   if (!d.descricao.trim()) throw new ErroProjetos('Descreva o problema.');
@@ -72,7 +72,7 @@ export async function registrarProblema(p: Planilhas, quem: Autorizador, projeto
 }
 
 /** Regra 21: o problema só sai da carteira com solução e data. */
-export async function resolverProblema(p: Planilhas, quem: Autorizador, projetoId: string, problemaId: string, versao: number, solucao: string, data: string, opcoes: Opcoes = {}): Promise<void> {
+export async function resolverProblema(p: Dados, quem: Autorizador, projetoId: string, problemaId: string, versao: number, solucao: string, data: string, opcoes: Opcoes = {}): Promise<void> {
   const agora = opcoes.agora ?? new Date();
   // Na fase 5 ainda se resolve o que ficou aberto: a porta de encerramento exige problemas tratados (regra 23).
   await projetoEmImplementacao(p, quem, projetoId, true);
@@ -127,12 +127,12 @@ function baseDoAlvo(pedidos: readonly RegPedido[], projetoId: string, tipo: Tipo
 }
 
 /** Faz as contas do pedido sem gravar nada (a tela mostra isto antes de enviar). */
-export async function avaliarPedido(p: Planilhas, quem: Autorizador, projetoId: string, d: DadosPedido): Promise<PedidoAvaliado> {
+export async function avaliarPedido(p: Dados, quem: Autorizador, projetoId: string, d: DadosPedido): Promise<PedidoAvaliado> {
   const { r, termo } = await projetoEmImplementacao(p, quem, projetoId);
   return (await avaliar(p, r, termo, d)).resultado;
 }
 
-async function avaliar(p: Planilhas, r: RegProjeto, termo: { numero: number; conteudo: string }, d: DadosPedido) {
+async function avaliar(p: Dados, r: RegProjeto, termo: { numero: number; conteudo: string }, d: DadosPedido) {
   if (!TIPOS_MUDANCA.includes(d.tipo)) throw new ErroProjetos('Escolha o tipo da mudança: prazo, custo ou escopo.');
   const config = await lerConfig(p);
   const conteudo = JSON.parse(termo.conteudo) as Record<string, string | number | null>;
@@ -201,7 +201,7 @@ function montar(d: DadosPedido, avaliacao: AvaliacaoPedido, exigeAlcada: boolean
 }
 
 /** Regras 16 e 17: dentro da tolerância o responsável aplica na hora; fora dela fica pendente e nada muda. */
-export async function pedirMudanca(p: Planilhas, quem: Autorizador, projetoId: string, d: DadosPedido, opcoes: Opcoes = {}): Promise<{ situacao: 'aplicada' | 'pendente'; pedidoId: string }> {
+export async function pedirMudanca(p: Dados, quem: Autorizador, projetoId: string, d: DadosPedido, opcoes: Opcoes = {}): Promise<{ situacao: 'aplicada' | 'pendente'; pedidoId: string }> {
   const agora = opcoes.agora ?? new Date();
   const { r, termo } = await projetoEmImplementacao(p, quem, projetoId);
   const justificativa = d.justificativa.trim();
@@ -247,7 +247,7 @@ export async function pedirMudanca(p: Planilhas, quem: Autorizador, projetoId: s
 }
 
 /** Grava a mudança no orçamento, no cronograma ou nas datas. O escopo só vive no Termo. */
-async function aplicarMudanca(p: Planilhas, quem: Autorizador, pedido: RegPedido, agora: Date): Promise<void> {
+async function aplicarMudanca(p: Dados, quem: Autorizador, pedido: RegPedido, agora: Date): Promise<void> {
   if (pedido.tipo === 'custo') {
     const [linhas] = await lerTabelas(p, [ProjetoOrcamento] as const);
     const l = linhas.porId(pedido.alvo ?? '');
@@ -274,7 +274,7 @@ async function aplicarMudanca(p: Planilhas, quem: Autorizador, pedido: RegPedido
  * Regra 18: mudança aprovada fora da tolerância gera nova versão do Termo, já aprovada; a anterior fica
  * `substituido`, e o orçamento passa a refletir a nova versão. Devolve o número da versão nova.
  */
-async function novaVersaoDoTermo(p: Planilhas, quem: Autorizador, pedido: RegPedido, agora: Date): Promise<number> {
+async function novaVersaoDoTermo(p: Dados, quem: Autorizador, pedido: RegPedido, agora: Date): Promise<number> {
   const [docs, linhas, projetos] = await lerTabelas(p, [ProjetoDocumentos, ProjetoOrcamento, Projetos] as const);
   const doTermo = docs.ativos().filter((x) => x.projeto_id === pedido.projeto_id && x.tipo === 'termo_abertura');
   const vigente = doTermo.filter((x) => x.situacao === 'aprovado').sort((a, b) => b.numero - a.numero)[0];
@@ -306,7 +306,7 @@ export type DecisaoMudanca = 'aprovar' | 'recusar';
  * Regras 16 a 18. Pedido pendente: decide a Diretoria. Se o novo valor total passa do limite de alçada, a
  * aprovação da Diretoria deixa o pedido esperando a Presidência ou o Conselho. Quem pediu não decide o próprio pedido.
  */
-export async function decidirMudanca(p: Planilhas, quem: Autorizador, pedidoId: string, versao: number, decisao: DecisaoMudanca, justificativa: string, opcoes: Opcoes = {}): Promise<void> {
+export async function decidirMudanca(p: Dados, quem: Autorizador, pedidoId: string, versao: number, decisao: DecisaoMudanca, justificativa: string, opcoes: Opcoes = {}): Promise<void> {
   const agora = opcoes.agora ?? new Date();
   const [pedidos, projetos] = await lerTabelas(p, [PedidosMudanca, Projetos] as const);
   const pedido = pedidos.porId(pedidoId);
@@ -371,7 +371,7 @@ export interface DadosRelatorio {
 }
 
 /** Situação do projeto hoje: fora da tolerância (regra 19) e o que alimenta o relatório. */
-async function panorama(p: Planilhas, r: RegProjeto, termo: { conteudo: string }, hoje: string, gasto: number | null) {
+async function panorama(p: Dados, r: RegProjeto, termo: { conteudo: string }, hoje: string, gasto: number | null) {
   const [atividades, linhas, problemas] = await lerTabelas(p, [Atividades, ProjetoOrcamento, Problemas] as const);
   const doProjeto = atividades.ativos().filter((a) => a.projeto_id === r.id);
   const abertos = problemas.ativos().filter((x) => x.projeto_id === r.id && problemaAberto(x));
@@ -382,7 +382,7 @@ async function panorama(p: Planilhas, r: RegProjeto, termo: { conteudo: string }
 }
 
 /** Ponto de chamada da carteira (P6): motivos de estar fora da tolerância; vazio se dentro ou se não há Termo aprovado. */
-export async function motivosForaDaTolerancia(p: Planilhas, r: RegProjeto, hoje: string): Promise<string[]> {
+export async function motivosForaDaTolerancia(p: Dados, r: RegProjeto, hoje: string): Promise<string[]> {
   if (r.etapa !== 'implementacao') return [];
   const termo = await exigirTermoAprovado(p, r.id).catch(() => null);
   if (!termo) return [];
@@ -403,7 +403,7 @@ export interface ResultadoRelatorio {
   medidos: number | null;
 }
 
-export async function enviarRelatorio(p: Planilhas, quem: Autorizador, projetoId: string, d: DadosRelatorio, leitor?: NumerosDePessoas, opcoes: Opcoes = {}): Promise<ResultadoRelatorio> {
+export async function enviarRelatorio(p: Dados, quem: Autorizador, projetoId: string, d: DadosRelatorio, leitor?: NumerosDePessoas, opcoes: Opcoes = {}): Promise<ResultadoRelatorio> {
   const agora = opcoes.agora ?? new Date();
   const hoje = hojeEmBrasilia(agora);
   const { r, termo } = await projetoEmImplementacao(p, quem, projetoId);
@@ -473,7 +473,7 @@ export interface Acompanhamento {
 }
 
 /** Regra "quem vê o quê": null se a pessoa não vê o projeto. */
-export async function lerAcompanhamento(p: Planilhas, quem: Autorizador, projetoId: string, opcoes: Opcoes = {}): Promise<Acompanhamento | null> {
+export async function lerAcompanhamento(p: Dados, quem: Autorizador, projetoId: string, opcoes: Opcoes = {}): Promise<Acompanhamento | null> {
   const hoje = hojeEmBrasilia(opcoes.agora ?? new Date());
   let r: RegProjeto;
   try {

@@ -7,7 +7,7 @@
  */
 import type { Autorizador } from '@/nucleo/acesso/autorizador';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { atualizar, inserir, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, inserir, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { Servicos } from '@/nucleo/estrutura/tabelas';
 import type { NumeroAgregado } from '@/nucleo/ligacoes/numero-agregado';
 import { vinculosAtivosProtegido } from '@/nucleo/pessoas/contagem';
@@ -79,7 +79,7 @@ const diaDe = (agora: Date) => new Date(agora.getTime() - 3 * 3600_000).toISOStr
 
 /** Lê o número de um item automático. Falha de leitura vira "indisponível" (L5); nunca derruba a tela. */
 async function lerHoje(
-  p: Planilhas,
+  p: Dados,
   item: Pick<RegMarco, 'fonte_numero' | 'servico_id' | 'meta'>,
   leitor: NumerosDePessoas | undefined,
   dia: string,
@@ -112,7 +112,7 @@ const paraMedicao = (m: RegMedicao): MedicaoRegistrada => ({
  * Indicadores do projeto: cada item do marco lógico que tem indicador, com meta, "hoje" e situação, mais o
  * histórico de fotografias. Quem vê o projeto vê os números (são agregados, sem nomes).
  */
-export async function lerIndicadores(p: Planilhas, quem: Autorizador, projetoId: string, leitor?: NumerosDePessoas, opcoes: Opcoes = {}): Promise<IndicadoresDoProjeto> {
+export async function lerIndicadores(p: Dados, quem: Autorizador, projetoId: string, leitor?: NumerosDePessoas, opcoes: Opcoes = {}): Promise<IndicadoresDoProjeto> {
   const agora = opcoes.agora ?? new Date();
   const dia = diaDe(agora);
   const r = await projetoVisivel(p, quem, projetoId);
@@ -153,7 +153,7 @@ export async function lerIndicadores(p: Planilhas, quem: Autorizador, projetoId:
  * enquanto o projeto não estiver cancelado.
  */
 export async function definirFonteDoItem(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   projetoId: string,
   itemId: string,
@@ -200,7 +200,7 @@ export async function definirFonteDoItem(
  * que chegam com as entregas P4 e P5. Devolve quantas linhas gravou.
  */
 export async function fotografarIndicadores(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   projetoId: string,
   origem: OrigemMedicao,
@@ -236,5 +236,5 @@ export async function fotografarIndicadores(
 }
 
 /** Botão "Registrar medição" (origem `manual`). */
-export const registrarMedicao = (p: Planilhas, quem: Autorizador, projetoId: string, leitor?: NumerosDePessoas, opcoes: Opcoes = {}) =>
+export const registrarMedicao = (p: Dados, quem: Autorizador, projetoId: string, leitor?: NumerosDePessoas, opcoes: Opcoes = {}) =>
   fotografarIndicadores(p, quem, projetoId, 'manual', leitor, opcoes);

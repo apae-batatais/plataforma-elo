@@ -7,7 +7,7 @@
  */
 import type { Autorizador } from '@/nucleo/acesso/autorizador';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { atualizar, inserir, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, inserir, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { VeiculoManutencoes, Veiculos, type RegManutencao, type RegVeiculo } from '../dados/tabelas';
 import { conferirVeiculo, dataValida, normalizarPlaca, type DadosVeiculo } from '../dominio/veiculo';
@@ -38,7 +38,7 @@ export interface VeiculoListado extends RegVeiculo {
   ultimaManutencao: string | null;
 }
 
-export async function listarVeiculos(p: Planilhas, quem: Autorizador) {
+export async function listarVeiculos(p: Dados, quem: Autorizador) {
   exigirPermissao(quem);
   const [veiculos, manutencoes] = await lerTabelas(p, [Veiculos, VeiculoManutencoes] as const);
   const pend = pendentes(manutencoes.todos());
@@ -59,7 +59,7 @@ export async function listarVeiculos(p: Planilhas, quem: Autorizador) {
   };
 }
 
-export async function salvarVeiculo(p: Planilhas, quem: Autorizador, dados: DadosVeiculo, existente?: { id: string; versao: number }) {
+export async function salvarVeiculo(p: Dados, quem: Autorizador, dados: DadosVeiculo, existente?: { id: string; versao: number }) {
   exigirPermissao(quem);
   const erros = conferirVeiculo(dados);
   const [veiculos] = await lerTabelas(p, [Veiculos] as const);
@@ -79,7 +79,7 @@ export async function salvarVeiculo(p: Planilhas, quem: Autorizador, dados: Dado
   return existente.id;
 }
 
-export async function mudarSituacaoVeiculo(p: Planilhas, quem: Autorizador, id: string, versao: number, ativo: boolean) {
+export async function mudarSituacaoVeiculo(p: Dados, quem: Autorizador, id: string, versao: number, ativo: boolean) {
   exigirPermissao(quem);
   const [veiculos] = await lerTabelas(p, [Veiculos] as const);
   const v = veiculos.porId(id);
@@ -92,7 +92,7 @@ export async function mudarSituacaoVeiculo(p: Planilhas, quem: Autorizador, id: 
  * Define (ou muda) a data prevista da manutenção pendente do veículo. Data vazia encerra a pendente.
  * No máximo uma pendente por veículo: a existente é alterada, nunca duplicada.
  */
-export async function definirManutencaoPrevista(p: Planilhas, quem: Autorizador, veiculoId: string, data: string | null) {
+export async function definirManutencaoPrevista(p: Dados, quem: Autorizador, veiculoId: string, data: string | null) {
   exigirPermissao(quem);
   const [veiculos, manutencoes] = await lerTabelas(p, [Veiculos, VeiculoManutencoes] as const);
   if (!veiculos.porId(veiculoId)) throw new ErroRequisicao('Veículo não encontrado.');
@@ -116,7 +116,7 @@ export async function definirManutencaoPrevista(p: Planilhas, quem: Autorizador,
 
 /** Marca a manutenção pendente como feita e, se informada, cria a próxima (nunca antes de hoje). */
 export async function marcarManutencaoFeita(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   veiculoId: string,
   proxima: string | null,

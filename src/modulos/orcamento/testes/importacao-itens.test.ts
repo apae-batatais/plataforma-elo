@@ -5,7 +5,7 @@ import ExcelJS from 'exceljs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Autorizador, ErroPermissao } from '@/nucleo/acesso/autorizador';
 import { armazenamentoOrcamentoNoBanco } from './apoio-banco';
-import { atualizar, lerTabela, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, lerTabela, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { popularDadosFicticios } from '@/nucleo/estrutura/dados-ficticios';
 import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
 import { Atribuicoes, PerfilPermissoes, RegistrosAuditoria, Servicos, Usuarios } from '@/nucleo/estrutura/tabelas';
@@ -17,7 +17,7 @@ import { Despesas, Exercicios, GruposGasto, ItensImportados, Receitas, TABELAS_O
 import { conferirMapeamentoItens, lerItens, type MapeamentoItens } from '../dominio/importacao-itens';
 import { manifesto } from '../manifesto';
 
-let p: Planilhas;
+let p: Dados;
 
 async function como(email: string) {
   const [usuarios, atribuicoes, perfilPermissoes, servicos] = await lerTabelas(p, [Usuarios, Atribuicoes, PerfilPermissoes, Servicos] as const);
@@ -26,7 +26,7 @@ async function como(email: string) {
 const fin = () => como('financeiro@exemplo.local');
 
 beforeEach(async () => {
-  p = { armazenamento: await armazenamentoOrcamentoNoBanco(), idDe: (c) => c };
+  p = { armazenamento: await armazenamentoOrcamentoNoBanco() };
   await prepararEstrutura(p, {
     tabelas: [...TABELAS_ORCAMENTO] as never,
     perfis: manifesto.perfis,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { lerTabela } from '@/nucleo/armazenamento/tabela';
+import { lerTabela } from '@/nucleo/dados/tabela';
 import type { NumeroAgregado } from '@/nucleo/ligacoes/numero-agregado';
 import { adicionarItemMarco, adicionarMembro } from '../aplicacao/fases';
 import { definirFonteDoItem, fotografarIndicadores, lerIndicadores, registrarMedicao, type NumerosDePessoas } from '../aplicacao/indicadores';

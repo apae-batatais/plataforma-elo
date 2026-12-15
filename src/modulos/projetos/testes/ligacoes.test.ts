@@ -1,7 +1,7 @@
 /** Entrega P7 (regras 26 e 27): ligações do projeto e catálogo de leitura. */
 import { describe, expect, it } from 'vitest';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { atualizar, lerTabela } from '@/nucleo/armazenamento/tabela';
+import { atualizar, lerTabela } from '@/nucleo/dados/tabela';
 import { RegistrosAuditoria } from '@/nucleo/estrutura/tabelas';
 import { encerrarLigacao, lerLigacoesDoProjeto, registrarLigacao, type CatalogoLeitura } from '../aplicacao/ligacoes';
 import { projetosParaRealizado } from '../aplicacao/ligacao';

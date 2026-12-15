@@ -1,7 +1,7 @@
 /** Agendar, e-mail pronto e publicar, com dados FICTÍCIOS: regras, histórico, auditoria e quem pode. */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { ErroConflito, lerTabela, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { ErroConflito, lerTabela, type Dados } from '@/nucleo/dados/tabela';
 import { listarContatos, mudarSituacaoContato, salvarContato, salvarGrupo } from '../aplicacao/contatos';
 import {
   agendarPedido,
@@ -17,7 +17,7 @@ import type { TipoPeca } from '../dominio/pedido';
 import { dataHoraEmBrasilia } from '../dominio/prazos';
 import { auditoriaDe, COMUNICACAO, COORDENACAO, como, DIRETORIA, FUNCIONARIO, planilhasDeComunicacao } from './apoio';
 
-let p: Planilhas;
+let p: Dados;
 let grupoId: string;
 let grupoSoComInativos: string;
 const SEXTA = { agora: new Date('2026-11-06T15:00:00Z') };

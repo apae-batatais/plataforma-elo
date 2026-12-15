@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
 import { ErroEstruturaAusente } from '@/nucleo/armazenamento/armazenamento';
-import { ErroConflito } from '@/nucleo/armazenamento/tabela';
+import { ErroConflito } from '@/nucleo/dados/tabela';
 import { ErroValidacaoFolha } from '@/modulos/orcamento/aplicacao/folha';
 import {
   analisarHistorico, desfazerImportacaoHistorico, descreverArquivoHistorico, importarHistorico, lerMapeamentoHistorico,

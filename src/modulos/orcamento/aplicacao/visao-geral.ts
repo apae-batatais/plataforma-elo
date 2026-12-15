@@ -6,7 +6,7 @@
  * Só leitura; nada é guardado: tudo é calculado do realizado, dos saldos e da Previsão aprovada.
  */
 import { ErroPermissao, type Autorizador } from '@/nucleo/acesso/autorizador';
-import { lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { PoliticaReserva, UsosReserva } from '../dados/tabelas';
 import {
   classificarExecucao, classificarFimDoAno, classificarFolha, classificarGasto, classificarLivre, classificarReserva, desatualizado,
@@ -254,7 +254,7 @@ export function montarSinais(e: {
   return ordenarSinais(sinais);
 }
 
-export async function lerVisaoGeral(p: Planilhas, quem: Autorizador, agora: Date = new Date()): Promise<VisaoGeral> {
+export async function lerVisaoGeral(p: Dados, quem: Autorizador, agora: Date = new Date()): Promise<VisaoGeral> {
   const verSaldos = quem.temPermissao(PERM.saldos);
   if (!verSaldos && !quem.temPermissao(PERM.painel)) throw new ErroPermissao();
   const atual = mesAtualBrasilia(agora);

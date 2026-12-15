@@ -11,7 +11,7 @@
  * Nada aqui mexe na folha, no caixa nem no passivo.
  */
 import { ErroPermissao, type Autorizador } from '@/nucleo/acesso/autorizador';
-import { atualizar, inserir, inserirRegistros, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, inserir, inserirRegistros, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { Areas, Servicos } from '@/nucleo/estrutura/tabelas';
 import {
@@ -41,7 +41,7 @@ const inicioDoMes = (d: string) => `${d.slice(0, 7)}-01`;
 // Leitura
 // ---------------------------------------------------------------------------
 
-async function ler(p: Planilhas) {
+async function ler(p: Dados) {
   const [cedentes, cedidos, valores, lotacoes, servicos, parametros, areas] = await lerTabelas(p, [
     Cedentes, Cedidos, ValoresCedidos, LotacaoCedidos, Servicos, Parametros, Areas,
   ] as const);
@@ -87,7 +87,7 @@ export interface LinhaCedente {
   ativo: boolean;
 }
 
-export async function listarCedentes(p: Planilhas, quem: Autorizador, agora?: Date): Promise<{ cedentes: LinhaCedente[]; podeEditar: boolean }> {
+export async function listarCedentes(p: Dados, quem: Autorizador, agora?: Date): Promise<{ cedentes: LinhaCedente[]; podeEditar: boolean }> {
   exigir(quem, PERM.individual);
   const l = await ler(p);
   const hoje = hojeEmBrasilia(agora);
@@ -112,7 +112,7 @@ export interface DadosCedente {
   observacao: string | null;
 }
 
-export async function salvarCedente(p: Planilhas, quem: Autorizador, d: DadosCedente): Promise<string> {
+export async function salvarCedente(p: Dados, quem: Autorizador, d: DadosCedente): Promise<string> {
   exigir(quem, PERM.editar);
   const l = await ler(p);
   const erros = validarCedente(d, l.cedentes.ativos().filter((x) => x.id !== d.id).map((x) => x.nome));
@@ -131,7 +131,7 @@ export async function salvarCedente(p: Planilhas, quem: Autorizador, d: DadosCed
 }
 
 /** Encerra (nada é apagado). Recusa se ainda há cedidos ativos. */
-export async function encerrarCedente(p: Planilhas, quem: Autorizador, id: string, versao: number, agora?: Date): Promise<void> {
+export async function encerrarCedente(p: Dados, quem: Autorizador, id: string, versao: number, agora?: Date): Promise<void> {
   exigir(quem, PERM.editar);
   const l = await ler(p);
   const hoje = hojeEmBrasilia(agora);
@@ -185,7 +185,7 @@ function linhaDoCedido(l: Lida, c: RegCedido, hoje: string): LinhaCedido {
   };
 }
 
-export async function listarCedidos(p: Planilhas, quem: Autorizador, agora?: Date): Promise<{ cedidos: LinhaCedido[]; podeEditar: boolean; avisoDias: number }> {
+export async function listarCedidos(p: Dados, quem: Autorizador, agora?: Date): Promise<{ cedidos: LinhaCedido[]; podeEditar: boolean; avisoDias: number }> {
   exigir(quem, PERM.individual);
   const l = await ler(p);
   const hoje = hojeEmBrasilia(agora);
@@ -215,7 +215,7 @@ export interface FichaCedido {
   podeEditar: boolean;
 }
 
-export async function fichaDoCedido(p: Planilhas, quem: Autorizador, id: string | null, agora?: Date): Promise<FichaCedido> {
+export async function fichaDoCedido(p: Dados, quem: Autorizador, id: string | null, agora?: Date): Promise<FichaCedido> {
   exigir(quem, id ? PERM.individual : PERM.editar);
   const l = await ler(p);
   const nomeArea = new Map(l.areas.ativos().map((a) => [a.codigo, a.nome]));
@@ -263,7 +263,7 @@ export interface DadosCedido {
 const iguais = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const ordenar = (x: LinhaRateio[]) => [...x].sort((a, b) => a.centro.localeCompare(b.centro));
 
-export async function salvarCedido(p: Planilhas, quem: Autorizador, d: DadosCedido, agora?: Date): Promise<string> {
+export async function salvarCedido(p: Dados, quem: Autorizador, d: DadosCedido, agora?: Date): Promise<string> {
   exigir(quem, PERM.editar);
   const l = await ler(p);
   const erros = [...validarCedido(d), ...validarLotacao(d.lotacao)];
@@ -309,7 +309,7 @@ export async function salvarCedido(p: Planilhas, quem: Autorizador, d: DadosCedi
 }
 
 /** Grava uma nova linha de valor com vigência (o histórico fica). */
-export async function alterarValorDoCedido(p: Planilhas, quem: Autorizador, id: string, d: { valorMensal: number; tipoValor: string; vigencia: string }): Promise<void> {
+export async function alterarValorDoCedido(p: Dados, quem: Autorizador, id: string, d: { valorMensal: number; tipoValor: string; vigencia: string }): Promise<void> {
   exigir(quem, PERM.editar);
   const l = await ler(p);
   if (!l.cedidos.ativos().some((x) => x.id === id)) throw new ErroValidacaoCedidos('Profissional cedido não encontrado.');
@@ -320,7 +320,7 @@ export async function alterarValorDoCedido(p: Planilhas, quem: Autorizador, id: 
 }
 
 /** Novo fim previsto: o aviso some se a nova data estiver além do prazo. */
-export async function prorrogarCessao(p: Planilhas, quem: Autorizador, id: string, versao: number, novoFim: string): Promise<void> {
+export async function prorrogarCessao(p: Dados, quem: Autorizador, id: string, versao: number, novoFim: string): Promise<void> {
   exigir(quem, PERM.editar);
   const l = await ler(p);
   const c = l.cedidos.ativos().find((x) => x.id === id);
@@ -331,7 +331,7 @@ export async function prorrogarCessao(p: Planilhas, quem: Autorizador, id: strin
   await registrarAuditoria(p, { usuario: quem.email, acao: 'alteracao', entidade: 'Cedidos', registroId: id, detalhes: { colunas: r.colunasAlteradas, prorrogacao: true } });
 }
 
-export async function encerrarCessao(p: Planilhas, quem: Autorizador, id: string, versao: number, encerramento: string): Promise<void> {
+export async function encerrarCessao(p: Dados, quem: Autorizador, id: string, versao: number, encerramento: string): Promise<void> {
   exigir(quem, PERM.editar);
   const l = await ler(p);
   const c = l.cedidos.ativos().find((x) => x.id === id);
@@ -368,7 +368,7 @@ export function recebeAvisoDeCessao(quem: Autorizador): boolean {
   return quem.temPermissao(PERM.individual) || (!quem.temPermissao(PERM.ver) && quem.temPermissaoAlgumEscopo(PERM.ver));
 }
 
-export async function avisosDeCessao(p: Planilhas, quem: Autorizador, agora?: Date): Promise<AvisosDeCessao> {
+export async function avisosDeCessao(p: Dados, quem: Autorizador, agora?: Date): Promise<AvisosDeCessao> {
   const verNome = quem.temPermissao(PERM.individual);
   const vazio = { avisoDias: 60, itens: [], podeEditar: false, verNome };
   if (!recebeAvisoDeCessao(quem)) return vazio;
@@ -393,7 +393,7 @@ export async function avisosDeCessao(p: Planilhas, quem: Autorizador, agora?: Da
 }
 
 /** Número para o menu: quantos avisos esta pessoa tem. */
-export async function contadorDeAvisosDeCessao(p: Planilhas, quem: Autorizador, agora?: Date): Promise<number> {
+export async function contadorDeAvisosDeCessao(p: Dados, quem: Autorizador, agora?: Date): Promise<number> {
   return (await avisosDeCessao(p, quem, agora)).itens.length;
 }
 

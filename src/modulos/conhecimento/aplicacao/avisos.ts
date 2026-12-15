@@ -6,7 +6,7 @@
  * conteúdo, e envia ao público em cópia oculta, com 3 tentativas. Sem e-mail de envio, nada sai e o editor é avisado.
  * A auditoria guarda só nomes de colunas; o corpo da mensagem nunca é gravado.
  */
-import { atualizar, ErroConflito, inserir, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, ErroConflito, inserir, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { emailValido, ErroEmail, type EnviadorDeEmail } from '@/nucleo/email/email';
 import { EnviosConhecimento, PublicacoesConhecimento, type RegEnvio, type RegPublicacao } from '../dados/tabelas';
@@ -15,13 +15,13 @@ import { carregarPublico } from './base';
 
 const SISTEMA = 'rotina@elo';
 const minutos = (agora: Date, n: number) => new Date(agora.getTime() + n * 60_000).toISOString();
-const auditar = (p: Planilhas, usuario: string, acao: 'inclusao' | 'alteracao', id: string, colunas: string[], agora: Date) =>
+const auditar = (p: Dados, usuario: string, acao: 'inclusao' | 'alteracao', id: string, colunas: string[], agora: Date) =>
   registrarAuditoria(p, { usuario, acao, entidade: 'EnviosConhecimento', registroId: id, detalhes: { colunas } }, agora);
 
 export type ResultadoDoAviso = 'agendado' | 'sem_remetente' | 'nao_se_aplica';
 
 /** Regra 21: agenda o aviso da edição (idempotente: regra 22). Nunca lança por falha de agendamento. */
-export async function agendarAviso(p: Planilhas, usuario: string, publicacao: Pick<RegPublicacao, 'id' | 'exige_ciencia' | 'tem_teste'>, edicao: number, emailDisponivel: boolean | undefined, agora: Date): Promise<ResultadoDoAviso> {
+export async function agendarAviso(p: Dados, usuario: string, publicacao: Pick<RegPublicacao, 'id' | 'exige_ciencia' | 'tem_teste'>, edicao: number, emailDisponivel: boolean | undefined, agora: Date): Promise<ResultadoDoAviso> {
   if (!publicacao.exige_ciencia && !publicacao.tem_teste) return 'nao_se_aplica';
   if (!emailDisponivel) return 'sem_remetente';
   const [envios] = await lerTabelas(p, [EnviosConhecimento] as const);
@@ -51,13 +51,13 @@ export interface MeiosDeAviso {
 const motivoResumido = (erro: unknown) =>
   erro instanceof ErroEmail ? erro.message.slice(0, 300) : 'Erro inesperado ao enviar. A rotina tenta de novo; se repetir, avise a Operadora do Elo.';
 
-async function cancelar(p: Planilhas, e: RegEnvio, motivo: string, agora: Date) {
+async function cancelar(p: Dados, e: RegEnvio, motivo: string, agora: Date) {
   const { colunasAlteradas } = await atualizar(p, EnviosConhecimento, e.id, e.versao, { situacao: 'cancelado', erro: motivo }, { email: SISTEMA, agora: () => agora });
   await auditar(p, SISTEMA, 'alteracao', e.id, colunasAlteradas, agora);
 }
 
 /** Envia os avisos pendentes. Devolve só contagens. */
-export async function rodarAvisos(p: Planilhas, meios: MeiosDeAviso, agora: Date = new Date()): Promise<Record<string, number>> {
+export async function rodarAvisos(p: Dados, meios: MeiosDeAviso, agora: Date = new Date()): Promise<Record<string, number>> {
   const r = { enviados: 0, falhas: 0, esgotados: 0, cancelados: 0, adiados: 0 };
   const [envios, publicacoes] = await lerTabelas(p, [EnviosConhecimento, PublicacoesConhecimento] as const);
   const pendentes = envios.ativos().filter((e) => e.situacao === 'pendente');

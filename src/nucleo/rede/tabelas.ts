@@ -4,7 +4,7 @@
  * atendidas, folha nem orçamento de nenhuma instituição.
  */
 import { z } from 'zod';
-import { definirTabela, texto, textoOpcional } from '@/nucleo/armazenamento/tabela';
+import { definirTabela, texto, textoOpcional } from '@/nucleo/dados/tabela';
 
 export const SITUACOES_INSTITUICAO = ['preparacao', 'ativa', 'suspensa'] as const;
 
