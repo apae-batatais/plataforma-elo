@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { Autorizador } from '@/nucleo/acesso/autorizador';
-import { ArmazenamentoMemoria } from '@/nucleo/armazenamento/memoria';
+import { armazenamentoDeTeste } from '../apoio/planilhas-teste';
 import { idsPrevisiveis } from '@/nucleo/armazenamento/ids-previsiveis';
 import { atualizar, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
 import { popularDadosFicticios } from '@/nucleo/estrutura/dados-ficticios';
@@ -8,7 +8,7 @@ import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
 import { Atribuicoes, PerfilPermissoes, Servicos, Usuarios } from '@/nucleo/estrutura/tabelas';
 import { ligacaoOk } from '@/nucleo/ligacoes/ligacao';
 import { fichaDoServico, lerLigacao, servicosVisiveis } from '@/plataforma/ligacoes';
-import { ESTRUTURA_DOS_MODULOS, popularDemonstracaoDosModulos, TABELAS_DOS_MODULOS } from '@/plataforma/registro-modulos';
+import { ESTRUTURA_DOS_MODULOS, popularDemonstracaoDosModulos } from '@/plataforma/registro-modulos';
 
 const AGORA = new Date('2026-11-14T15:00:00Z');
 let p: Planilhas;
@@ -19,8 +19,7 @@ async function como(email: string): Promise<Autorizador> {
 }
 
 beforeAll(async () => {
-  const chaves = ['nucleo', 'auditoria', ...new Set(TABELAS_DOS_MODULOS.map((t) => t.planilha))];
-  p = { armazenamento: new ArmazenamentoMemoria(chaves), idDe: (c) => c, novoId: idsPrevisiveis('teste') };
+  p = { armazenamento: await armazenamentoDeTeste(), idDe: (c) => c, novoId: idsPrevisiveis('teste') };
   await prepararEstrutura(p, ESTRUTURA_DOS_MODULOS, 'sistema', []);
   await popularDadosFicticios(p);
   await popularDemonstracaoDosModulos(p);

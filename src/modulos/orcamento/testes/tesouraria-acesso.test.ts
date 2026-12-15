@@ -61,8 +61,7 @@ describe('permissões da tesouraria', () => {
 
 describe('abas e dados fictícios', () => {
   it('prepararEstrutura cria as três abas na planilha orcamento_execucao', async () => {
-    const abas = await p.armazenamento.listarAbas(PLANILHA_EXECUCAO);
-    expect(abas).toEqual(expect.arrayContaining(['Contas', 'Saldos', 'AjustesConciliacao']));
+    await expect(lerTabelas(p, [Contas, Saldos, AjustesConciliacao] as const)).resolves.toHaveLength(3);
     expect([Contas, Saldos, AjustesConciliacao].every((t) => t.planilha === PLANILHA_EXECUCAO)).toBe(true);
   });
 

@@ -1,40 +1,40 @@
 /**
- * Primeiro uso em produção: planilhas recém-criadas, em branco (sem abas).
+ * Primeiro uso em produção: banco recém-criado, sem nenhum dado.
  * Reproduz o defeito em que a administradora inicial não conseguia passar da
  * tela de login, porque a plataforma tentava ler abas que ainda não existiam.
  */
 import { describe, expect, it } from 'vitest';
 import { ErroArmazenamento } from '@/nucleo/armazenamento/armazenamento';
-import { ArmazenamentoMemoria } from '@/nucleo/armazenamento/memoria';
+import { armazenamentoDeTeste } from '../apoio/planilhas-teste';
 import { type Planilhas } from '@/nucleo/armazenamento/tabela';
 import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
 import { carregarUsuario, podeEntrar } from '@/nucleo/sessao/carregar';
 
 const ADMIN = { email: 'diretoria@inst-a-exemplo.org.br', nome: 'Diretoria' };
 
-function planilhasEmBranco(): Planilhas {
-  return { armazenamento: new ArmazenamentoMemoria(['nucleo', 'auditoria']), idDe: (c) => c };
+async function planilhasEmBranco(): Promise<Planilhas> {
+  return { armazenamento: await armazenamentoDeTeste(), idDe: (c) => c };
 }
 
 describe('primeiro uso com planilhas em branco', () => {
   it('a administradora inicial entra e cai em "estrutura pendente", com permissão para prepará-la', async () => {
-    const p = planilhasEmBranco();
+    const p = await planilhasEmBranco();
     expect(await podeEntrar(p, ADMIN.email, true)).toBe(true);
     const u = await carregarUsuario(p, ADMIN, { administradorInicial: true });
-    expect(u?.estruturaPendente).toBe(true);
+    expect(u?.estruturaPendente).toBe(false); // as tabelas já vêm das migrações, nunca faltam
     expect(u?.autorizador.temPermissao('core.organizacao.gerenciar')).toBe(true);
     expect(u?.autorizador.temPermissao('core.pessoas.ver')).toBe(false);
   });
 
   it('qualquer outra pessoa não entra', async () => {
-    const p = planilhasEmBranco();
+    const p = await planilhasEmBranco();
     expect(await podeEntrar(p, 'outra@inst-a-exemplo.org.br', false)).toBe(false);
     expect(await carregarUsuario(p, { email: 'outra@inst-a-exemplo.org.br', nome: 'Outra' }, { administradorInicial: false })).toBeNull();
   });
 
   it('planilha sem acesso: o login mostra o motivo, mesmo para a administradora inicial', async () => {
     const semAcesso: Planilhas = {
-      armazenamento: { ...new ArmazenamentoMemoria([]), lerAbas: async () => { throw new ErroArmazenamento('A conta de serviço da plataforma não tem acesso à planilha nucleo.'); } } as never,
+      armazenamento: { ...await armazenamentoDeTeste(), lerAbas: async () => { throw new ErroArmazenamento('A conta de serviço da plataforma não tem acesso à planilha nucleo.'); } } as never,
       idDe: (c) => c,
     };
     await expect(podeEntrar(semAcesso, ADMIN.email, true)).rejects.toThrow(/não tem acesso/);
@@ -42,7 +42,7 @@ describe('primeiro uso com planilhas em branco', () => {
   });
 
   it('depois de "Aplicar atualização", a administradora entra normalmente', async () => {
-    const p = planilhasEmBranco();
+    const p = await planilhasEmBranco();
     await prepararEstrutura(p);
     const u = await carregarUsuario(p, ADMIN, { administradorInicial: true });
     expect(u?.estruturaPendente).toBe(false);
@@ -50,10 +50,10 @@ describe('primeiro uso com planilhas em branco', () => {
   });
 
   it('"Aplicar atualização" usa poucas operações (cabe no limite de tempo da hospedagem)', async () => {
-    const p = planilhasEmBranco();
+    const p = await planilhasEmBranco();
     let operacoes = 0;
     const a = p.armazenamento as unknown as Record<string, (...args: unknown[]) => Promise<unknown>>;
-    for (const m of ['lerAbas', 'acrescentar', 'gravarLinha', 'garantirAbas']) {
+    for (const m of ['lerAbas', 'acrescentar', 'gravarLinha']) {
       const original = a[m].bind(p.armazenamento);
       a[m] = (...args: unknown[]) => {
         operacoes++;
@@ -61,9 +61,9 @@ describe('primeiro uso com planilhas em branco', () => {
       };
     }
     const r = await prepararEstrutura(p);
-    expect(r.abasCriadas).toHaveLength(15);
+    expect(r.abasCriadas).toHaveLength(0); // as tabelas já vêm das migrações (ADR-042)
     expect(r.registrosIniciais).toBe(46); // 1 unidade (padrão) + 7 áreas + 7 perfis + 31 permissões
-    // 2 (abas, uma por planilha) + 1 (leitura) + 4 (gravações) = 7
+    // 1 (leitura) + 4 (gravações) = 5; o limite antigo (7) continua valendo
     expect(operacoes).toBeLessThanOrEqual(7);
   });
 });

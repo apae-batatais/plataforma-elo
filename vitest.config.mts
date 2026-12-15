@@ -8,6 +8,7 @@ export default defineConfig({
     alias: { '@': path.resolve(import.meta.dirname, 'src') },
   },
   test: {
+    globalSetup: ['tests/apoio/preparar-modelo-banco.ts'],
     include: ['src/**/*.test.ts', 'tests/**/*.test.ts'],
     testTimeout: 30000,
     hookTimeout: 30000,
