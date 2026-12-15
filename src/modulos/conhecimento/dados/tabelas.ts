@@ -16,14 +16,14 @@ export const PLANILHA_CONHECIMENTO = 'conhecimento';
 const inteiro = () => z.preprocess((v) => (v === undefined || v === null || v === '' ? undefined : Number(v)), z.number().int());
 
 export const CategoriasConhecimento = definirTabela({
-  planilha: PLANILHA_CONHECIMENTO,
-  aba: 'Categorias',
+  schema: PLANILHA_CONHECIMENTO,
+  tabela: 'Categorias',
   esquema: z.object({ codigo: texto(), nome: texto() }),
 });
 
 export const PublicacoesConhecimento = definirTabela({
-  planilha: PLANILHA_CONHECIMENTO,
-  aba: 'Publicacoes',
+  schema: PLANILHA_CONHECIMENTO,
+  tabela: 'Publicacoes',
   esquema: z.object({
     titulo: texto(),
     categoria: texto(),
@@ -53,8 +53,8 @@ export const PublicacoesConhecimento = definirTabela({
 });
 
 export const CienciasConhecimento = definirTabela({
-  planilha: PLANILHA_CONHECIMENTO,
-  aba: 'Ciencias',
+  schema: PLANILHA_CONHECIMENTO,
+  tabela: 'Ciencias',
   esquema: z.object({
     publicacao_id: texto(),
     edicao: inteiro(),
@@ -66,8 +66,8 @@ export const CienciasConhecimento = definirTabela({
 });
 
 export const PerguntasConhecimento = definirTabela({
-  planilha: PLANILHA_CONHECIMENTO,
-  aba: 'Perguntas',
+  schema: PLANILHA_CONHECIMENTO,
+  tabela: 'Perguntas',
   esquema: z.object({
     publicacao_id: texto(),
     edicao: inteiro(),
@@ -83,8 +83,8 @@ export const PerguntasConhecimento = definirTabela({
 
 /** Cada tentativa fica gravada (somente inclusão): nunca alterada. */
 export const TentativasTeste = definirTabela({
-  planilha: PLANILHA_CONHECIMENTO,
-  aba: 'TentativasTeste',
+  schema: PLANILHA_CONHECIMENTO,
+  tabela: 'TentativasTeste',
   esquema: z.object({
     publicacao_id: texto(),
     edicao: inteiro(),
@@ -99,16 +99,16 @@ export const TentativasTeste = definirTabela({
 
 /** Uma linha por pessoa e publicação; descurtir = `ativo = FALSE`, curtir de novo reativa a mesma linha. */
 export const CurtidasConhecimento = definirTabela({
-  planilha: PLANILHA_CONHECIMENTO,
-  aba: 'Curtidas',
+  schema: PLANILHA_CONHECIMENTO,
+  tabela: 'Curtidas',
   esquema: z.object({ publicacao_id: texto(), usuario: texto() }),
   sigilo: { usuario: 'pessoal' },
 });
 
 /** Esconder = `ativo = FALSE` (nada é apagado); quem e quando ficam registrados. */
 export const ComentariosConhecimento = definirTabela({
-  planilha: PLANILHA_CONHECIMENTO,
-  aba: 'Comentarios',
+  schema: PLANILHA_CONHECIMENTO,
+  tabela: 'Comentarios',
   esquema: z.object({
     publicacao_id: texto(),
     usuario: texto(),
@@ -122,8 +122,8 @@ export const ComentariosConhecimento = definirTabela({
 
 /** Fila do aviso por e-mail (ADR-027): um por publicação e edição. O corpo da mensagem não fica gravado. */
 export const EnviosConhecimento = definirTabela({
-  planilha: PLANILHA_CONHECIMENTO,
-  aba: 'Envios',
+  schema: PLANILHA_CONHECIMENTO,
+  tabela: 'Envios',
   esquema: z.object({
     publicacao_id: texto(),
     edicao: inteiro(),

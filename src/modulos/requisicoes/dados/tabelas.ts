@@ -24,8 +24,8 @@ const numero = () => z.preprocess((v) => (vazio(v) ? undefined : typeof v === 'n
 export const PLANILHA_REQUISICOES = 'requisicoes';
 
 export const TiposRequisicao = definirTabela({
-  planilha: PLANILHA_REQUISICOES,
-  aba: 'Tipos',
+  schema: PLANILHA_REQUISICOES,
+  tabela: 'Tipos',
   esquema: z.object({
     nome: texto(),
     categoria: z.enum(CATEGORIAS),
@@ -47,14 +47,14 @@ export const TiposRequisicao = definirTabela({
 
 /** Itens que cada tipo aceita (a lista que quem pede escolhe). Tipo sem itens aceita texto livre. */
 export const CatalogoItens = definirTabela({
-  planilha: PLANILHA_REQUISICOES,
-  aba: 'CatalogoItens',
+  schema: PLANILHA_REQUISICOES,
+  tabela: 'CatalogoItens',
   esquema: z.object({ tipo_id: texto(), descricao: texto(), unidade: texto() }),
 });
 
 export const Requisicoes = definirTabela({
-  planilha: PLANILHA_REQUISICOES,
-  aba: 'Requisicoes',
+  schema: PLANILHA_REQUISICOES,
+  tabela: 'Requisicoes',
   esquema: z.object({
     /** REQ-AAAA-NNNN. */
     numero: texto(),
@@ -93,14 +93,14 @@ export const Requisicoes = definirTabela({
 });
 
 export const RequisicaoCentros = definirTabela({
-  planilha: PLANILHA_REQUISICOES,
-  aba: 'Centros',
+  schema: PLANILHA_REQUISICOES,
+  tabela: 'Centros',
   esquema: z.object({ requisicao_id: texto(), servico: texto(), percentual: numero() }),
 });
 
 export const RequisicaoItens = definirTabela({
-  planilha: PLANILHA_REQUISICOES,
-  aba: 'Itens',
+  schema: PLANILHA_REQUISICOES,
+  tabela: 'Itens',
   esquema: z.object({
     requisicao_id: texto(),
     ordem: numero(),
@@ -115,8 +115,8 @@ export const RequisicaoItens = definirTabela({
 });
 
 export const RequisicaoHistorico = definirTabela({
-  planilha: PLANILHA_REQUISICOES,
-  aba: 'Historico',
+  schema: PLANILHA_REQUISICOES,
+  tabela: 'Historico',
   modo: 'somente_inclusao',
   esquema: z.object({
     requisicao_id: texto(),
@@ -131,15 +131,15 @@ export const RequisicaoHistorico = definirTabela({
 });
 
 export const ParametrosRequisicoes = definirTabela({
-  planilha: PLANILHA_REQUISICOES,
-  aba: 'Parametros',
+  schema: PLANILHA_REQUISICOES,
+  tabela: 'Parametros',
   esquema: z.object({ chave: texto(), valor: numero() }),
 });
 
 /** Fotos e vídeo de cada requisição: o arquivo fica na pasta de anexos (Drive); aqui, só a referência. */
 export const RequisicaoAnexos = definirTabela({
-  planilha: PLANILHA_REQUISICOES,
-  aba: 'Anexos',
+  schema: PLANILHA_REQUISICOES,
+  tabela: 'Anexos',
   esquema: z.object({
     requisicao_id: texto(),
     tipo: z.enum(['foto', 'video']),
@@ -155,15 +155,15 @@ export const RequisicaoAnexos = definirTabela({
 
 /** Espaços que a instituição deixa reservar (cadastrados pela Administração da plataforma). */
 export const Espacos = definirTabela({
-  planilha: PLANILHA_REQUISICOES,
-  aba: 'Espacos',
+  schema: PLANILHA_REQUISICOES,
+  tabela: 'Espacos',
   esquema: z.object({ nome: texto(), local: textoOpcional(), capacidade: numero() }),
 });
 
 /** Períodos em que um espaço não pode ser reservado (reforma, obra…). Um espaço pode ter vários. */
 export const EspacoIndisponibilidades = definirTabela({
-  planilha: PLANILHA_REQUISICOES,
-  aba: 'EspacoIndisponibilidades',
+  schema: PLANILHA_REQUISICOES,
+  tabela: 'EspacoIndisponibilidades',
   esquema: z.object({
     espaco_id: texto(),
     inicio: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
@@ -173,15 +173,15 @@ export const EspacoIndisponibilidades = definirTabela({
 });
 
 export const FeriadosRequisicoes = definirTabela({
-  planilha: PLANILHA_REQUISICOES,
-  aba: 'Feriados',
+  schema: PLANILHA_REQUISICOES,
+  tabela: 'Feriados',
   esquema: z.object({ data: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), nome: texto() }),
 });
 
 /** Veículos institucionais que podem ser pedidos (proposta #229). */
 export const Veiculos = definirTabela({
-  planilha: PLANILHA_REQUISICOES,
-  aba: 'Veiculos',
+  schema: PLANILHA_REQUISICOES,
+  tabela: 'Veiculos',
   esquema: z.object({ nome: texto(), placa: texto(), capacidade: numero() }),
 });
 
@@ -190,8 +190,8 @@ export const Veiculos = definirTabela({
  * veículo); marcar como feita preenche `feita_em` e `feita_por`, e a próxima data vira nova linha.
  */
 export const VeiculoManutencoes = definirTabela({
-  planilha: PLANILHA_REQUISICOES,
-  aba: 'VeiculoManutencoes',
+  schema: PLANILHA_REQUISICOES,
+  tabela: 'VeiculoManutencoes',
   esquema: z.object({
     veiculo_id: texto(),
     data_prevista: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
@@ -206,8 +206,8 @@ export const VeiculoManutencoes = definirTabela({
  * Uma linha por pedido; nunca é alterada nem apagada (o pedido encerrado não reabre).
  */
 export const VeiculoUsos = definirTabela({
-  planilha: PLANILHA_REQUISICOES,
-  aba: 'VeiculoUsos',
+  schema: PLANILHA_REQUISICOES,
+  tabela: 'VeiculoUsos',
   esquema: z.object({
     requisicao_id: texto(),
     resultado: z.enum(['sem_problema', 'com_problema']),
@@ -222,8 +222,8 @@ export const VeiculoUsos = definirTabela({
 
 /** Um dia (AAAA-MM-DD, Brasília) em que o resumo diário por e-mail já foi feito, e para quantas pessoas. */
 export const ResumosEnviados = definirTabela({
-  planilha: PLANILHA_REQUISICOES,
-  aba: 'ResumosEnviados',
+  schema: PLANILHA_REQUISICOES,
+  tabela: 'ResumosEnviados',
   esquema: z.object({ dia: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), pessoas: numero() }),
 });
 

@@ -9,8 +9,8 @@ import { definirTabela, texto, textoOpcional } from '@/nucleo/dados/tabela';
 export const SITUACOES_INSTITUICAO = ['preparacao', 'ativa', 'suspensa'] as const;
 
 export const Instituicoes = definirTabela({
-  planilha: 'rede',
-  aba: 'Instituicoes',
+  schema: 'rede',
+  tabela: 'Instituicoes',
   esquema: z.object({
     codigo: texto(),
     nome: texto(),
@@ -38,8 +38,8 @@ export const Instituicoes = definirTabela({
 });
 
 export const AdministradoresRede = definirTabela({
-  planilha: 'rede',
-  aba: 'Administradores',
+  schema: 'rede',
+  tabela: 'Administradores',
   esquema: z.object({
     email: texto(),
     nome: texto(),

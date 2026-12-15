@@ -33,12 +33,12 @@ describe('Talentos no banco', () => {
   it('todo sigilo declarado no código está comentado na coluna do banco (e vice-versa)', async () => {
     const { banco } = await abrir();
     for (const def of TABELAS_TALENTOS) {
-      const tabela = `talentos.${def.aba.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase()}`;
+      const tabela = `talentos.${def.tabela.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase()}`;
       const c = await banco.consultar<{ coluna: string; d: string | null }>(
         `SELECT a.attname AS coluna, col_description(a.attrelid, a.attnum) AS d FROM pg_attribute a WHERE a.attrelid = '${tabela}'::regclass AND a.attnum > 0 AND NOT a.attisdropped`,
       );
       const noBanco = Object.fromEntries(c.filter((x) => x.d).map((x) => [x.coluna, x.d!.replace('sigilo: ', '')]));
-      expect(noBanco, def.aba).toEqual(def.sigilo ?? {});
+      expect(noBanco, def.tabela).toEqual(def.sigilo ?? {});
     }
   });
 

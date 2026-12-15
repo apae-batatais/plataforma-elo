@@ -416,7 +416,7 @@ describe('Visão geral (S1 a S10)', () => {
 describe('Preparar estrutura (critério de pronto)', () => {
   it('cria as duas abas e liga orcamento.reserva.aprovar só à Diretoria', async () => {
     await expect(lerTabelas(p, [PoliticaReserva, UsosReserva] as const)).resolves.toHaveLength(2);
-    expect([PoliticaReserva, UsosReserva].every((t) => t.planilha === PLANILHA_EXECUCAO)).toBe(true);
+    expect([PoliticaReserva, UsosReserva].every((t) => t.schema === PLANILHA_EXECUCAO)).toBe(true);
     const comPermissao = Object.entries(manifesto.permissoesPorPerfil).filter(([, l]) => l.includes('orcamento.reserva.aprovar')).map(([perfil]) => perfil);
     expect(comPermissao).toEqual(['diretoria']);
     expect(manifesto.permissoes['orcamento.reserva.aprovar']).toBeTruthy();
