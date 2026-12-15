@@ -278,7 +278,7 @@ export async function encerrarVinculo(
 // ---------------------------------------------------------------------------
 
 export async function acrescentarPapel(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   dados: { pessoaId: string; papel: string; inicio?: string | null },
   agora = new Date(),
@@ -301,7 +301,7 @@ export async function acrescentarPapel(
 }
 
 export async function encerrarPapel(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   dados: { papelId: string; versao: number; fim?: string | null },
   agora = new Date(),
