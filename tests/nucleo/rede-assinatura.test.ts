@@ -4,7 +4,7 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Autorizador, ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { lerTabela, type Planilhas } from '@/nucleo/dados/tabela';
+import { lerTabela, type Dados } from '@/nucleo/dados/tabela';
 import { RegistrosAuditoria } from '@/nucleo/estrutura/tabelas';
 import {
   assinaturasDaRede,
@@ -33,7 +33,7 @@ const dados = {
 };
 const assinatura = { plano: 'basico', ciclo: 'mensal', complementos: [] as string[], contatoCobranca: 'cobranca@exemplo.org.br' };
 
-let rede: Planilhas;
+let rede: Dados;
 let quem: Autorizador;
 
 beforeEach(async () => {

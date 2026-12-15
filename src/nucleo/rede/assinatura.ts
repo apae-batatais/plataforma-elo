@@ -11,7 +11,7 @@
  * - O valor cobrado é opcional, informativo e nunca vai para auditoria.
  */
 import { ErroPermissao, type Autorizador } from '@/nucleo/acesso/autorizador';
-import { atualizar, inserir, lerTabela, type Planilhas } from '@/nucleo/dados/tabela';
+import { atualizar, inserir, lerTabela, type Dados } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { appsQueSaem, CICLOS, COMPLEMENTOS, PLANOS, type Ciclo, type Complemento, type Plano } from './planos';
 import { PERMISSAO_ASSINATURAS, ErroRede } from './rede';
@@ -93,7 +93,7 @@ export interface LinhaAssinatura {
 }
 
 /** As assinaturas por código de instituição, com a situação calculada para o dia `hoje`. */
-export async function assinaturasDaRede(p: Planilhas, quem: Autorizador, hoje = hojeEmBrasilia()): Promise<Map<string, LinhaAssinatura>> {
+export async function assinaturasDaRede(p: Dados, quem: Autorizador, hoje = hojeEmBrasilia()): Promise<Map<string, LinhaAssinatura>> {
   exigirAssinaturas(quem);
   const lidas = (await lerTabela(p, Assinaturas)).ativos();
   return new Map(
@@ -143,7 +143,7 @@ export interface LinhaPagamento {
 }
 
 /** Histórico de pagamentos (mais recente primeiro) com a marca de quais já foram estornados. */
-export async function historicoDePagamentos(p: Planilhas, quem: Autorizador, instituicao: string): Promise<LinhaPagamento[]> {
+export async function historicoDePagamentos(p: Dados, quem: Autorizador, instituicao: string): Promise<LinhaPagamento[]> {
   exigirAssinaturas(quem);
   const regs = (await lerTabela(p, Pagamentos)).ativos().filter((r) => r.instituicao === instituicao);
   const pilha: string[] = [];
@@ -175,7 +175,7 @@ export async function historicoDePagamentos(p: Planilhas, quem: Autorizador, ins
 // Gravação
 // ---------------------------------------------------------------------------
 
-async function instituicaoPorCodigo(p: Planilhas, codigo: string) {
+async function instituicaoPorCodigo(p: Dados, codigo: string) {
   const i = (await lerTabela(p, Instituicoes)).ativos().find((x) => x.codigo === codigo);
   if (!i) throw new ErroRede('Instituição não encontrada.');
   return i;
@@ -192,7 +192,7 @@ export interface DadosAssinatura {
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Cadastra ou altera plano, ciclo, complementos e contato da assinatura. Não mexe no vencimento. */
-export async function salvarAssinatura(p: Planilhas, quem: Autorizador, codigo: string, dados: DadosAssinatura): Promise<{ appsQueSaem: string[] }> {
+export async function salvarAssinatura(p: Dados, quem: Autorizador, codigo: string, dados: DadosAssinatura): Promise<{ appsQueSaem: string[] }> {
   exigirAssinaturas(quem);
   await instituicaoPorCodigo(p, codigo);
   if (!(PLANOS as readonly string[]).includes(dados.plano)) throw new ErroRede('Escolha o plano.');
@@ -232,7 +232,7 @@ function conferirData(d: string, rotulo: string, hoje: string) {
 }
 
 /** Resumo do que acontece ao marcar o pagamento (para a janela de confirmação). */
-export async function preverPagamento(p: Planilhas, quem: Autorizador, codigo: string, recebidoEm: string): Promise<string> {
+export async function preverPagamento(p: Dados, quem: Autorizador, codigo: string, recebidoEm: string): Promise<string> {
   exigirAssinaturas(quem);
   const a = (await lerTabela(p, Assinaturas)).ativos().find((x) => x.instituicao === codigo);
   if (!a) throw new ErroRede('Cadastre o plano da instituição antes de marcar o pagamento.');
@@ -240,7 +240,7 @@ export async function preverPagamento(p: Planilhas, quem: Autorizador, codigo: s
 }
 
 export async function marcarPagamento(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   codigo: string,
   dados: { recebidoEm?: string; valorReais?: string },
@@ -272,7 +272,7 @@ export async function marcarPagamento(
 }
 
 /** Estorna o último pagamento ainda válido: o vencimento volta ao que era antes dele. */
-export async function estornarUltimoPagamento(p: Planilhas, quem: Autorizador, codigo: string, hoje = hojeEmBrasilia()): Promise<{ vencimento: string | null }> {
+export async function estornarUltimoPagamento(p: Dados, quem: Autorizador, codigo: string, hoje = hojeEmBrasilia()): Promise<{ vencimento: string | null }> {
   exigirAssinaturas(quem);
   const a = (await lerTabela(p, Assinaturas)).ativos().find((x) => x.instituicao === codigo);
   if (!a) throw new ErroRede('Esta instituição não tem assinatura.');
