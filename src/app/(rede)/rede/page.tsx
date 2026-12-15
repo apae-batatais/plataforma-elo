@@ -8,16 +8,20 @@ import { configGeral } from '@/plataforma/instituicao';
 import { fabricaDeBancos } from '@/plataforma/bancos';
 import { ESTRUTURA_DOS_MODULOS } from '@/plataforma/registro-modulos';
 import { administradorDaRedeLogado } from '@/plataforma/sessao-rede';
+import { assinaturasDaRede, contagemDeAtencao, hojeEmBrasilia, novoVencimento, type SituacaoDoPagamento } from '@/nucleo/rede/assinatura';
+import { NOME_DO_CICLO, NOME_DO_PLANO } from '@/nucleo/rede/planos';
 import { Aviso } from '@/ui/aviso';
-import { LinkBotao, pequeno } from '@/ui/botao';
+import { Campo, estiloEntrada } from '@/ui/campo';
+import { Botao, LinkBotao, pequeno } from '@/ui/botao';
 import { BotaoEnviar } from '@/ui/botao-enviar';
 import { FormularioConfirmado } from '@/ui/confirmar';
 import { IconeEditar, IconeMais } from '@/ui/icones';
 import { JanelaFormulario } from '@/ui/janela';
 import { CabecalhoPagina, Etiqueta } from '@/ui/pagina';
 import { TabelaDados } from '@/ui/tabela-dados';
-import { acaoAtualizarBanco, acaoCriarBanco, acaoEmailDeTeste, acaoMudarSituacao, acaoPrepararEstrutura, acaoPrepararEstruturaDeTodas, acaoSalvarInstituicao } from './acoes';
+import { acaoAtualizarBanco, acaoCriarBanco, acaoEmailDeTeste, acaoMarcarPagamento, acaoSalvarAssinatura, acaoMudarSituacao, acaoPrepararEstrutura, acaoPrepararEstruturaDeTodas, acaoSalvarInstituicao } from './acoes';
 import { avisoDeEstrutura } from './estrutura-das-instituicoes';
+import { FormularioAssinatura } from './formulario-assinatura';
 import { FormularioInstituicao } from './formulario-instituicao';
 import { bancoDaInstituicao } from './planilhas-da-instituicao';
 import { NumeroQueConta } from '@/ui/numero-que-conta';
@@ -30,6 +34,15 @@ const SITUACAO = {
   suspensa: 'Suspensa',
 } as const;
 const COR = { preparacao: 'info', ativa: 'sucesso', suspensa: 'erro' } as const;
+const PAGAMENTO: Record<SituacaoDoPagamento, { texto: string; tipo: 'sucesso' | 'atencao' | 'erro' | 'info' | 'neutro' }> = {
+  em_dia: { texto: 'Em dia', tipo: 'sucesso' },
+  vence_hoje: { texto: 'Vence hoje', tipo: 'atencao' },
+  em_tolerancia: { texto: 'Em tolerância', tipo: 'atencao' },
+  vencida: { texto: 'Vencida', tipo: 'erro' },
+  isenta: { texto: 'Isenta', tipo: 'neutro' },
+  sem_pagamento: { texto: 'Sem pagamento', tipo: 'info' },
+};
+const dataBr = (d: string | null) => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` : '—');
 const BANCO = {
   sem_banco: { tipo: 'atencao', titulo: 'Banco ainda não criado', texto: 'Esta instituição ainda não tem onde guardar os dados. Criar o banco leva alguns minutos; em seguida o Elo grava a configuração inicial.' },
   em_dia: { tipo: 'sucesso', titulo: 'Banco em dia', texto: 'O banco da instituição existe e tem todas as atualizações desta versão do Elo.' },
@@ -43,12 +56,16 @@ const ESTRUTURA = {
   sem_acesso: { tipo: 'erro', titulo: 'Sem acesso ao banco' },
 } as const;
 
-export default async function Instituicoes({ searchParams }: { searchParams: Promise<{ editar?: string; conferir?: string }> }) {
+export default async function Instituicoes({ searchParams }: { searchParams: Promise<{ editar?: string; conferir?: string; plano?: string }> }) {
   const sp = await searchParams;
   const adm = await administradorDaRedeLogado();
   if (!adm) redirect('/rede/entrar');
   const painel = await painelDaRede(adm.app.planilhas, adm.autorizador);
   const emEdicao = sp.editar ? painel.instituicoes.find((i) => i.id === sp.editar) : undefined;
+  const hoje = hojeEmBrasilia();
+  const assinaturas = await assinaturasDaRede(adm.app.planilhas, adm.autorizador, hoje);
+  const atencao = contagemDeAtencao(assinaturas.values());
+  const noPlano = sp.plano ? painel.instituicoes.find((i) => i.id === sp.plano) : undefined;
   const aConferir = sp.conferir ? painel.instituicoes.find((i) => i.id === sp.conferir) : undefined;
   let conferencia: ConferenciaInstituicao | null = null;
   if (aConferir) {
@@ -106,6 +123,18 @@ export default async function Instituicoes({ searchParams }: { searchParams: Pro
       {emEdicao && (
         <JanelaFormulario rotulo={null} abrirAoCarregar voltarPara="/rede" larga titulo={`Alterar ${emEdicao.nome}`}>
           <FormularioInstituicao acao={acaoSalvarInstituicao} instituicao={emEdicao} />
+        </JanelaFormulario>
+      )}
+
+      {noPlano && (
+        <JanelaFormulario
+          rotulo={null}
+          abrirAoCarregar
+          voltarPara="/rede"
+          titulo={`Plano e cobrança: ${noPlano.nome}`}
+          descricao="Plano, ciclo e complementos valem na hora. O vencimento só muda ao marcar um pagamento."
+        >
+          <FormularioAssinatura acao={acaoSalvarAssinatura} codigo={noPlano.codigo} atual={assinaturas.get(noPlano.codigo)} />
         </JanelaFormulario>
       )}
 
@@ -189,6 +218,11 @@ export default async function Instituicoes({ searchParams }: { searchParams: Pro
               Falta banco, pasta de anexos ou configuração. Use <strong>Aplicar atualização em todas</strong> ou abra <strong>Conferir</strong> na instituição.
             </Aviso>
           )}
+          {atencao.emAtraso + atencao.vencemEm7Dias > 0 && (
+            <Aviso tipo="atencao" titulo="Pagamentos que pedem atenção">
+              {atencao.emAtraso} em atraso · {atencao.vencemEm7Dias} {atencao.vencemEm7Dias === 1 ? 'vence' : 'vencem'} em 7 dias.
+            </Aviso>
+          )}
           <dl className="grid gap-3 sm:grid-cols-3">
             {(Object.keys(SITUACAO) as (keyof typeof SITUACAO)[]).map((s) => (
               <div key={s} className="rounded-cartao border border-borda bg-superficie px-4 py-3">
@@ -202,9 +236,12 @@ export default async function Instituicoes({ searchParams }: { searchParams: Pro
             colunas={[
               { chave: 'nome', rotulo: 'Instituição' },
               { chave: 'situacao', rotulo: 'Situação' },
+              { chave: 'plano', rotulo: 'Plano' },
+              { chave: 'vencimento', rotulo: 'Vencimento' },
+              { chave: 'pagamento', rotulo: 'Pagamento' },
               { chave: 'dominio', rotulo: 'Domínio' },
               { chave: 'enderecos', rotulo: 'Endereços' },
-              { chave: 'acoes', rotulo: '', fixa: true, largura: 'w-72' },
+              { chave: 'acoes', rotulo: '', fixa: true, largura: 'w-96' },
             ]}
             linhas={painel.instituicoes.map((i) => ({
               id: i.id,
@@ -212,6 +249,9 @@ export default async function Instituicoes({ searchParams }: { searchParams: Pro
               valores: {
                 nome: i.nome,
                 situacao: SITUACAO[i.situacao],
+                plano: assinaturas.get(i.codigo) ? NOME_DO_PLANO[assinaturas.get(i.codigo)!.plano] : '—',
+                vencimento: dataBr(assinaturas.get(i.codigo)?.vencimento ?? null),
+                pagamento: PAGAMENTO[assinaturas.get(i.codigo)?.situacao ?? 'isenta'].texto,
                 dominio: i.dominio,
                 enderecos: i.enderecos.join(', ') || '—',
               },
@@ -232,6 +272,15 @@ export default async function Instituicoes({ searchParams }: { searchParams: Pro
                   </>
                 ),
                 situacao: <Etiqueta tipo={COR[i.situacao]}>{SITUACAO[i.situacao]}</Etiqueta>,
+                plano: assinaturas.get(i.codigo) ? (
+                  <span className="text-sm">
+                    {NOME_DO_PLANO[assinaturas.get(i.codigo)!.plano]}
+                    <span className="block text-xs text-texto-suave">{NOME_DO_CICLO[assinaturas.get(i.codigo)!.ciclo]}</span>
+                  </span>
+                ) : (
+                  <span className="text-sm text-texto-suave">Sem plano</span>
+                ),
+                pagamento: <Etiqueta tipo={PAGAMENTO[assinaturas.get(i.codigo)?.situacao ?? 'isenta'].tipo}>{PAGAMENTO[assinaturas.get(i.codigo)?.situacao ?? 'isenta'].texto}</Etiqueta>,
                 enderecos: i.enderecos.length ? (
                   <span className="text-sm">{i.enderecos.join(', ')}</span>
                 ) : (
@@ -239,6 +288,34 @@ export default async function Instituicoes({ searchParams }: { searchParams: Pro
                 ),
                 acoes: (
                   <div className="flex items-center justify-end gap-1 whitespace-nowrap">
+                    {assinaturas.get(i.codigo) && (
+                      <FormularioConfirmado
+                        acao={acaoMarcarPagamento}
+                        campos={{ codigo: i.codigo }}
+                        rotulo="Marcar pagamento"
+                        variante="primario"
+                        pequeno
+                        perigoso={false}
+                        titulo={`Marcar pagamento de ${i.nome}`}
+                        mensagem={`Com o recebimento de hoje, o novo vencimento será ${dataBr(novoVencimento(assinaturas.get(i.codigo)!.ciclo, hoje, assinaturas.get(i.codigo)!.vencimento))}. Para outra data, informe abaixo; o vencimento é calculado ao confirmar.`}
+                        confirmar="Marcar pagamento"
+                      >
+                        <Campo rotulo="Data do recebimento" dica="Deixe em branco para usar hoje.">
+                          <input name="recebidoEm" type="date" max={hoje} className={estiloEntrada} />
+                        </Campo>
+                        <Campo rotulo="Valor recebido (R$)" dica="Opcional; só para registro.">
+                          <input name="valor" inputMode="decimal" placeholder="0,00" className={estiloEntrada} />
+                        </Campo>
+                      </FormularioConfirmado>
+                    )}
+                    <LinkBotao href={`/rede?plano=${i.id}`} scroll={false} variante="secundario" className={pequeno}>
+                      Plano
+                    </LinkBotao>
+                    {assinaturas.get(i.codigo) && (
+                      <LinkBotao href={`/rede/pagamentos/${i.codigo}`} variante="fantasma" className={pequeno}>
+                        Pagamentos
+                      </LinkBotao>
+                    )}
                     <LinkBotao href={`/rede?conferir=${i.id}`} scroll={false} variante="secundario" className={pequeno}>
                       Conferir
                     </LinkBotao>
@@ -271,6 +348,10 @@ export default async function Instituicoes({ searchParams }: { searchParams: Pro
                         mensagem="Ninguém da instituição consegue entrar até você reativar. Os dados continuam no banco dela; nada é apagado."
                         confirmar="Suspender"
                       />
+                    ) : i.situacao === 'preparacao' && assinaturas.get(i.codigo) && !assinaturas.get(i.codigo)!.vencimento ? (
+                      <Botao variante="fantasma" disabled title="Marque o pagamento do primeiro ciclo antes de ativar">
+                        Ativar
+                      </Botao>
                     ) : (
                       <FormularioConfirmado
                         acao={acaoMudarSituacao}
@@ -308,6 +389,7 @@ export default async function Instituicoes({ searchParams }: { searchParams: Pro
           <li>Cole o link da pasta ao cadastrar (ou em Alterar). Ao salvar, o Elo confere a pasta e cria sozinho a pasta de anexos.</li>
           <li>Abra Conferir na instituição e clique em Criar banco. O Elo cria o banco e grava a configuração inicial.</li>
           <li>Se algo falhar, a tela mostra o motivo; corrija e tente de novo.</li>
+          <li>Em <strong>Plano</strong>, escolha plano, ciclo e complementos. Depois de receber o primeiro pagamento (por fora do Elo), use <strong>Marcar pagamento</strong>: o vencimento é calculado e o botão Ativar é liberado.</li>
           <li>Com tudo em dia, clique em Ativar. O administrador inicial já entra pelo endereço da instituição com tudo pronto.</li>
           <li>Depois de cada atualização do Elo, use Atualizar banco (se pedir) e Aplicar atualização em todas.</li>
         </ol>

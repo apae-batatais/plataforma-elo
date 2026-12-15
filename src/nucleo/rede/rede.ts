@@ -21,15 +21,16 @@ import { UNIDADES_PADRAO } from '@/nucleo/estrutura/dados-iniciais';
 import { conferirEstrutura, prepararEstrutura, type EstruturaDosModulos, type ResultadoPreparacao } from '@/nucleo/estrutura/preparar';
 import { emailDoDominio, ErroEmail, type EnviadorDeEmail } from '@/nucleo/email/email';
 import { RegistrosAuditoria } from '@/nucleo/estrutura/tabelas';
-import { AdministradoresRede, Instituicoes, SITUACOES_INSTITUICAO, type RegInstituicao } from './tabelas';
+import { AdministradoresRede, Assinaturas, Instituicoes, Pagamentos, SITUACOES_INSTITUICAO, type RegInstituicao } from './tabelas';
 
 export class ErroRede extends Error {}
 
 export const PERMISSAO_REDE = 'rede.instituicoes.gerenciar';
+export const PERMISSAO_ASSINATURAS = 'rede.assinaturas.gerenciar';
 const PERFIL_REDE = 'administrador_rede';
 
 /** Tabelas do banco da Operadora (a auditoria da rede fica no mesmo banco). */
-export const TABELAS_DA_REDE = [Instituicoes, AdministradoresRede, RegistrosAuditoria] as const;
+export const TABELAS_DA_REDE = [Instituicoes, AdministradoresRede, Assinaturas, Pagamentos, RegistrosAuditoria] as const;
 
 /**
  * Quem administra a rede: os administradores ativos do banco e os iniciais
@@ -64,7 +65,7 @@ export async function autorizadorDaRede(p: Dados, email: string, iniciais: reado
           } as never,
         ]
       : [],
-    perfilPermissoes: [{ ...controle, perfil: PERFIL_REDE, permissao: PERMISSAO_REDE } as never],
+    perfilPermissoes: [PERMISSAO_REDE, PERMISSAO_ASSINATURAS].map((permissao) => ({ ...controle, perfil: PERFIL_REDE, permissao }) as never),
     servicos: [],
   });
 }
@@ -256,6 +257,11 @@ export async function mudarSituacao(
   const alvo = (await lerTabela(p, Instituicoes)).porId(id);
   if (!alvo || !alvo.ativo) throw new ErroRede('Instituição não encontrada.');
   if (alvo.situacao === situacao) return;
+  // Sem período grátis (#357): quem tem assinatura só sai da preparação com o primeiro pagamento marcado.
+  if (situacao === 'ativa' && alvo.situacao === 'preparacao') {
+    const a = (await lerTabela(p, Assinaturas)).ativos().find((x) => x.instituicao === alvo.codigo);
+    if (a && !a.vencimento) throw new ErroRede('Marque o pagamento do primeiro ciclo antes de ativar.');
+  }
   await atualizar(p, Instituicoes, id, versao, { situacao } as never, {
     email: quem.email,
   });
