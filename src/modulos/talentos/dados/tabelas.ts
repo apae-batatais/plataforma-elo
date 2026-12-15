@@ -13,8 +13,8 @@ export const PLANILHA_TALENTOS = 'talentos';
 const inteiro = () => z.preprocess((v) => (v === undefined || v === null || v === '' ? undefined : Number(v)), z.number().int());
 
 export const Candidatos = definirTabela({
-  planilha: PLANILHA_TALENTOS,
-  aba: 'Candidatos',
+  schema: PLANILHA_TALENTOS,
+  tabela: 'Candidatos',
   esquema: z.object({
     nome: texto(),
     /** Vazio só depois da anonimização. */
@@ -28,8 +28,8 @@ export const Candidatos = definirTabela({
 });
 
 export const TokensCandidato = definirTabela({
-  planilha: PLANILHA_TALENTOS,
-  aba: 'TokensCandidato',
+  schema: PLANILHA_TALENTOS,
+  tabela: 'TokensCandidato',
   esquema: z.object({
     candidato_id: texto(),
     tipo: z.enum(TIPOS_DE_TOKEN),
@@ -41,15 +41,15 @@ export const TokensCandidato = definirTabela({
 });
 
 export const Curriculos = definirTabela({
-  planilha: PLANILHA_TALENTOS,
-  aba: 'Curriculos',
+  schema: PLANILHA_TALENTOS,
+  tabela: 'Curriculos',
   esquema: z.object({ candidato_id: texto(), resumo: textoOpcional(), telefone: textoOpcional(), cidade: textoOpcional() }),
   sigilo: { resumo: 'pessoal', telefone: 'pessoal', cidade: 'pessoal' },
 });
 
 export const Formacoes = definirTabela({
-  planilha: PLANILHA_TALENTOS,
-  aba: 'Formacoes',
+  schema: PLANILHA_TALENTOS,
+  tabela: 'Formacoes',
   esquema: z.object({
     candidato_id: texto(),
     curso: textoOpcional(),
@@ -63,8 +63,8 @@ export const Formacoes = definirTabela({
 });
 
 export const Experiencias = definirTabela({
-  planilha: PLANILHA_TALENTOS,
-  aba: 'Experiencias',
+  schema: PLANILHA_TALENTOS,
+  tabela: 'Experiencias',
   esquema: z.object({
     candidato_id: texto(),
     empresa: textoOpcional(),
@@ -77,8 +77,8 @@ export const Experiencias = definirTabela({
 });
 
 export const ArquivosCurriculo = definirTabela({
-  planilha: PLANILHA_TALENTOS,
-  aba: 'ArquivosCurriculo',
+  schema: PLANILHA_TALENTOS,
+  tabela: 'ArquivosCurriculo',
   esquema: z.object({
     candidato_id: texto(),
     /** Código do arquivo no Drive (nunca vai ao navegador). Vazio depois de `apagado_em`. */
@@ -94,45 +94,45 @@ export const ArquivosCurriculo = definirTabela({
 
 // T2: cargos e questionário de fit cultural. Sem dado pessoal (nada aqui é de candidato).
 export const Cargos = definirTabela({
-  planilha: PLANILHA_TALENTOS,
-  aba: 'Cargos',
+  schema: PLANILHA_TALENTOS,
+  tabela: 'Cargos',
   esquema: z.object({ nome: texto(), descricao: textoOpcional() }),
 });
 
 export const Caracteristicas = definirTabela({
-  planilha: PLANILHA_TALENTOS,
-  aba: 'Caracteristicas',
+  schema: PLANILHA_TALENTOS,
+  tabela: 'Caracteristicas',
   esquema: z.object({ nome: texto() }),
 });
 
 export const CaracteristicasCargo = definirTabela({
-  planilha: PLANILHA_TALENTOS,
-  aba: 'CaracteristicasCargo',
+  schema: PLANILHA_TALENTOS,
+  tabela: 'CaracteristicasCargo',
   esquema: z.object({ cargo_id: texto(), caracteristica_id: texto(), nivel_esperado: inteiro() }),
 });
 
 export const PerguntasFit = definirTabela({
-  planilha: PLANILHA_TALENTOS,
-  aba: 'PerguntasFit',
+  schema: PLANILHA_TALENTOS,
+  tabela: 'PerguntasFit',
   esquema: z.object({ caracteristica_id: texto(), texto: texto(), escala_max: inteiro() }),
 });
 
 // T3: modelos de etapas, vagas e candidaturas. As colunas de quem se candidatou são pessoais.
 export const ModelosEtapas = definirTabela({
-  planilha: PLANILHA_TALENTOS,
-  aba: 'ModelosEtapas',
+  schema: PLANILHA_TALENTOS,
+  tabela: 'ModelosEtapas',
   esquema: z.object({ nome: texto() }),
 });
 
 export const EtapasDoModelo = definirTabela({
-  planilha: PLANILHA_TALENTOS,
-  aba: 'EtapasDoModelo',
+  schema: PLANILHA_TALENTOS,
+  tabela: 'EtapasDoModelo',
   esquema: z.object({ modelo_id: texto(), posicao: inteiro(), nome: texto() }),
 });
 
 export const Vagas = definirTabela({
-  planilha: PLANILHA_TALENTOS,
-  aba: 'Vagas',
+  schema: PLANILHA_TALENTOS,
+  tabela: 'Vagas',
   esquema: z.object({
     titulo: texto(),
     cargo_id: textoOpcional(),
@@ -149,8 +149,8 @@ export const Vagas = definirTabela({
 });
 
 export const Candidaturas = definirTabela({
-  planilha: PLANILHA_TALENTOS,
-  aba: 'Candidaturas',
+  schema: PLANILHA_TALENTOS,
+  tabela: 'Candidaturas',
   esquema: z.object({
     candidato_id: texto(),
     vaga_id: texto(),
@@ -162,8 +162,8 @@ export const Candidaturas = definirTabela({
 });
 
 export const HistoricoEtapaCandidatura = definirTabela({
-  planilha: PLANILHA_TALENTOS,
-  aba: 'HistoricoEtapaCandidatura',
+  schema: PLANILHA_TALENTOS,
+  tabela: 'HistoricoEtapaCandidatura',
   esquema: z.object({
     candidatura_id: texto(),
     etapa_ordem: inteiro(),
@@ -177,16 +177,16 @@ export const HistoricoEtapaCandidatura = definirTabela({
 });
 
 export const RespostasFit = definirTabela({
-  planilha: PLANILHA_TALENTOS,
-  aba: 'RespostasFit',
+  schema: PLANILHA_TALENTOS,
+  tabela: 'RespostasFit',
   esquema: z.object({ candidatura_id: texto(), pergunta_id: texto(), resposta: inteiro(), respondido_em: texto() }),
   sigilo: { resposta: 'pessoal' },
 });
 
 /** Só a faixa, nunca um número (decisão da Diretoria). Guardada na hora da resposta (regra 14). */
 export const CandidaturasAderencia = definirTabela({
-  planilha: PLANILHA_TALENTOS,
-  aba: 'CandidaturasAderencia',
+  schema: PLANILHA_TALENTOS,
+  tabela: 'CandidaturasAderencia',
   esquema: z.object({ candidatura_id: texto(), caracteristica_id: texto(), faixa: z.enum(FAIXAS), calculada_em: texto() }),
   sigilo: { faixa: 'pessoal' },
 });

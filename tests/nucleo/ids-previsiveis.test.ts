@@ -44,7 +44,7 @@ describe('demonstração com identificadores fixos', () => {
     for (const def of [Usuarios, Servicos, ...TABELAS_DOS_MODULOS]) {
       if (def.modo === 'somente_inclusao') continue;
       const ids = async (p: Dados) => (await lerTabela(p, def)).todos().map((r) => (r as { id: string }).id);
-      expect(await ids(b), def.aba).toEqual(await ids(a));
+      expect(await ids(b), def.tabela).toEqual(await ids(a));
     }
   }, 60_000);
 });

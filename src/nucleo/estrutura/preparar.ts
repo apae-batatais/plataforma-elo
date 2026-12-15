@@ -36,7 +36,7 @@ export async function prepararEstrutura(
   /** Unidades da instituição (do cadastro dela); gravadas só se a aba estiver vazia. */
   unidadesIniciais: readonly { codigo: string; nome: string }[] = UNIDADES_PADRAO,
 ): Promise<ResultadoPreparacao> {
-  const porPlanilha = new Set<string>([...TABELAS_DO_NUCLEO, ...(modulos.tabelas ?? [])].map((def) => def.planilha));
+  const porPlanilha = new Set<string>([...TABELAS_DO_NUCLEO, ...(modulos.tabelas ?? [])].map((def) => def.schema));
 
   const [unidades, areas, perfis, permissoes] = await lerTabelas(p, [Unidades, Areas, Perfis, PerfilPermissoes] as const);
   const semear = async <E extends z.ZodObject>(tabela: TabelaLida<E>, linhas: Entrada<E>[]) =>

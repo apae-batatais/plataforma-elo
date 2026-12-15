@@ -18,14 +18,14 @@ import {
 } from '@/nucleo/dados/tabela';
 
 const Itens = definirTabela({
-  planilha: 'teste',
-  aba: 'Itens',
+  schema: 'teste',
+  tabela: 'Itens',
   esquema: z.object({ nome: texto(), quantidade: numeroOpcional(), obs: textoOpcional() }),
 });
 
 const Log = definirTabela({
-  planilha: 'teste',
-  aba: 'Log',
+  schema: 'teste',
+  tabela: 'Log',
   modo: 'somente_inclusao',
   esquema: z.object({ mensagem: texto() }),
 });

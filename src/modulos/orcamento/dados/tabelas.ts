@@ -27,8 +27,8 @@ export const PLANILHA_EXECUCAO = 'orcamento_execucao';
 
 /** Funcionários e vagas previstas (colunas de identificação da aba Estudo). */
 export const Postos = definirTabela({
-  planilha: PLANILHA_FOLHA,
-  aba: 'Funcionarios',
+  schema: PLANILHA_FOLHA,
+  tabela: 'Funcionarios',
   esquema: z.object({
     /** Código do funcionário. Sem código = vaga prevista. */
     ficha: textoOpcional(),
@@ -56,8 +56,8 @@ const colunasComponentes = Object.fromEntries(COMPONENTES.map((c) => [c.chave, n
 >;
 
 export const Componentes = definirTabela({
-  planilha: PLANILHA_FOLHA,
-  aba: 'Valores',
+  schema: PLANILHA_FOLHA,
+  tabela: 'Valores',
   esquema: z.object({
     posto_id: texto(),
     vigencia: data(),
@@ -71,8 +71,8 @@ export const Componentes = definirTabela({
 
 /** Lotação: em quais Serviços (do Núcleo) o custo do posto se divide, em %. */
 export const Rateios = definirTabela({
-  planilha: PLANILHA_FOLHA,
-  aba: 'Lotacoes',
+  schema: PLANILHA_FOLHA,
+  tabela: 'Lotacoes',
   esquema: z.object({
     posto_id: texto(),
     /** Identifica as linhas gravadas juntas (uma lotação completa). */
@@ -85,8 +85,8 @@ export const Rateios = definirTabela({
 
 /** Calendário de pagamentos da instituição (P1): 12 linhas por vigência, sem dado pessoal. */
 export const CalendarioPagamento = definirTabela({
-  planilha: PLANILHA_FOLHA,
-  aba: 'CalendarioPagamento',
+  schema: PLANILHA_FOLHA,
+  tabela: 'CalendarioPagamento',
   esquema: z.object({
     vigencia: data(),
     mes: numero(),
@@ -98,8 +98,8 @@ export const CalendarioPagamento = definirTabela({
 
 /** Períodos de férias já gozados (P2): base do cálculo das férias vencidas no passivo. */
 export const FeriasTiradas = definirTabela({
-  planilha: PLANILHA_FOLHA,
-  aba: 'FeriasTiradas',
+  schema: PLANILHA_FOLHA,
+  tabela: 'FeriasTiradas',
   esquema: z.object({
     posto_id: texto(),
     inicio: data(),
@@ -111,8 +111,8 @@ export const FeriasTiradas = definirTabela({
 
 /** Extrato do FGTS (P2): só inclusões; vale a linha mais recente. */
 export const SaldoFGTS = definirTabela({
-  planilha: PLANILHA_FOLHA,
-  aba: 'SaldoFGTS',
+  schema: PLANILHA_FOLHA,
+  tabela: 'SaldoFGTS',
   esquema: z.object({
     posto_id: texto(),
     referencia: data(),
@@ -123,8 +123,8 @@ export const SaldoFGTS = definirTabela({
 });
 
 export const Parametros = definirTabela({
-  planilha: PLANILHA_FOLHA,
-  aba: 'Parametros',
+  schema: PLANILHA_FOLHA,
+  tabela: 'Parametros',
   esquema: z.object({
     chave: texto(),
     valor: numero(),
@@ -143,15 +143,15 @@ const distribuicao = () => z.preprocess((v) => (vazio(v) ? 'igual' : v), z.enum(
 
 /** Grupos de gasto (ex.: Material de consumo). "rh" = soma em Recursos Humanos. */
 export const GruposGasto = definirTabela({
-  planilha: PLANILHA_ORCAMENTO,
-  aba: 'GruposGasto',
+  schema: PLANILHA_ORCAMENTO,
+  tabela: 'GruposGasto',
   esquema: z.object({ nome: texto(), rh: booleano(), regra_rateio_id: textoOpcional(), codigo_conta: textoOpcional() }),
 });
 
 /** Fontes de recurso. Natureza e uso alimentam os indicadores. */
 export const Fontes = definirTabela({
-  planilha: PLANILHA_ORCAMENTO,
-  aba: 'Fontes',
+  schema: PLANILHA_ORCAMENTO,
+  tabela: 'Fontes',
   esquema: z.object({
     nome: texto(),
     natureza: z.enum(['publica', 'propria']),
@@ -161,8 +161,8 @@ export const Fontes = definirTabela({
 });
 
 export const Exercicios = definirTabela({
-  planilha: PLANILHA_ORCAMENTO,
-  aba: 'Exercicios',
+  schema: PLANILHA_ORCAMENTO,
+  tabela: 'Exercicios',
   esquema: z.object({
     ano: numero(),
     situacao: z.enum(['elaboracao', 'aprovado', 'encerrado']),
@@ -173,8 +173,8 @@ export const Exercicios = definirTabela({
 
 /** Itens de despesa. Valor = quantidade × ocorrências × valor unitário; m1..m12 = distribuição nos meses. */
 export const Despesas = definirTabela({
-  planilha: PLANILHA_ORCAMENTO,
-  aba: 'Despesas',
+  schema: PLANILHA_ORCAMENTO,
+  tabela: 'Despesas',
   esquema: z.object({
     ano: numero(),
     servico: texto(),
@@ -216,8 +216,8 @@ export const Despesas = definirTabela({
  * da Regra de rateio. Não pertence a nenhum serviço; a regra decide quem recebe.
  */
 export const LancamentosRateio = definirTabela({
-  planilha: PLANILHA_ORCAMENTO,
-  aba: 'LancamentosRateio',
+  schema: PLANILHA_ORCAMENTO,
+  tabela: 'LancamentosRateio',
   esquema: z.object({
     ano: numero(),
     grupo_id: texto(),
@@ -236,8 +236,8 @@ export const LancamentosRateio = definirTabela({
 
 /** Itens de receita, com a situação da captação. */
 export const Receitas = definirTabela({
-  planilha: PLANILHA_ORCAMENTO,
-  aba: 'Receitas',
+  schema: PLANILHA_ORCAMENTO,
+  tabela: 'Receitas',
   esquema: z.object({
     ano: numero(),
     fonte_id: texto(),
@@ -261,8 +261,8 @@ export const Receitas = definirTabela({
  * histórico) e grava os do arquivo; o que foi lançado à mão não é tocado.
  */
 export const ItensImportados = definirTabela({
-  planilha: PLANILHA_ORCAMENTO,
-  aba: 'ItensImportados',
+  schema: PLANILHA_ORCAMENTO,
+  tabela: 'ItensImportados',
   esquema: z.object({
     ano: numero(),
     tipo: z.enum(['despesa', 'receita']),
@@ -274,8 +274,8 @@ export const ItensImportados = definirTabela({
 
 /** Qual fonte paga a folha de cada serviço, no ano. Vigente = a linha ativa mais recente. */
 export const FontesFolha = definirTabela({
-  planilha: PLANILHA_ORCAMENTO,
-  aba: 'FontesFolha',
+  schema: PLANILHA_ORCAMENTO,
+  tabela: 'FontesFolha',
   esquema: z.object({ ano: numero(), servico: texto(), fonte_id: textoOpcional() }),
 });
 
@@ -285,8 +285,8 @@ export const FontesFolha = definirTabela({
  * (administrativo, rateado entre as áreas). Uma linha por serviço; sem linha = direto.
  */
 export const CentrosCusto = definirTabela({
-  planilha: PLANILHA_ORCAMENTO,
-  aba: 'CentrosCusto',
+  schema: PLANILHA_ORCAMENTO,
+  tabela: 'CentrosCusto',
   esquema: z.object({
     servico: texto(),
     tipo: z.enum(['direto', 'indireto', 'despesa']),
@@ -306,8 +306,8 @@ export const CentrosCusto = definirTabela({
  * Limpar o limite encerra a linha (`ativo = FALSE`); nada é apagado.
  */
 export const LimitesSustentabilidade = definirTabela({
-  planilha: PLANILHA_ORCAMENTO,
-  aba: 'LimitesSustentabilidade',
+  schema: PLANILHA_ORCAMENTO,
+  tabela: 'LimitesSustentabilidade',
   esquema: z.object({
     indicador: z.enum(['peso_aporte', 'meses_reserva', 'concentracao_financiador', 'margem_operacional']),
     servico: textoOpcional(),
@@ -322,8 +322,8 @@ export const LimitesSustentabilidade = definirTabela({
  * - suplementacao: soma `valor` (negativo = redução) no mês do item de destino (despesa ou receita).
  */
 export const Ajustes = definirTabela({
-  planilha: PLANILHA_ORCAMENTO,
-  aba: 'Ajustes',
+  schema: PLANILHA_ORCAMENTO,
+  tabela: 'Ajustes',
   esquema: z.object({
     ano: numero(),
     tipo: z.enum(['remanejamento', 'suplementacao']),
@@ -349,8 +349,8 @@ const mesAAAAMM = () => z.preprocess((v) => (vazio(v) ? undefined : String(v).tr
 
 /** Contas da instituição (banco, aplicação ou caixa). Excluir encerra (ativo = FALSE); nada é apagado. */
 export const Contas = definirTabela({
-  planilha: PLANILHA_EXECUCAO,
-  aba: 'Contas',
+  schema: PLANILHA_EXECUCAO,
+  tabela: 'Contas',
   esquema: z.object({
     banco: texto(),
     agencia: textoOpcional(),
@@ -365,15 +365,15 @@ export const Contas = definirTabela({
 
 /** Saldo de uma conta no fim de um mês. Quem informou e quando: atualizado_por e atualizado_em. */
 export const Saldos = definirTabela({
-  planilha: PLANILHA_EXECUCAO,
-  aba: 'Saldos',
+  schema: PLANILHA_EXECUCAO,
+  tabela: 'Saldos',
   esquema: z.object({ conta_id: texto(), mes: mesAAAAMM(), saldo: numero() }),
 });
 
 /** Ajuste de conciliação de uma conta num mês (valor com sinal, sempre com motivo). */
 export const AjustesConciliacao = definirTabela({
-  planilha: PLANILHA_EXECUCAO,
-  aba: 'AjustesConciliacao',
+  schema: PLANILHA_EXECUCAO,
+  tabela: 'AjustesConciliacao',
   esquema: z.object({ conta_id: texto(), mes: mesAAAAMM(), valor: numero(), motivo: texto() }),
 });
 
@@ -382,8 +382,8 @@ export const AjustesConciliacao = definirTabela({
  * `fonte_id_anterior` valem até o mês anterior a `a_partir_de`, o primeiro mês da classe nova.
  */
 export const MudancasClasse = definirTabela({
-  planilha: PLANILHA_EXECUCAO,
-  aba: 'MudancasClasse',
+  schema: PLANILHA_EXECUCAO,
+  tabela: 'MudancasClasse',
   esquema: z.object({ conta_id: texto(), classe_anterior: z.enum(CLASSES), fonte_id_anterior: textoOpcional(), a_partir_de: mesAAAAMM() }),
 });
 
@@ -393,8 +393,8 @@ export const MudancasClasse = definirTabela({
  * a decisão (aprovar ou recusar) atualiza `situacao` e `motivo` da própria linha, auditada.
  */
 export const PoliticaReserva = definirTabela({
-  planilha: PLANILHA_EXECUCAO,
-  aba: 'PoliticaReserva',
+  schema: PLANILHA_EXECUCAO,
+  tabela: 'PoliticaReserva',
   esquema: z.object({
     vigencia: mesAAAAMM(),
     meses_minimo: numero(),
@@ -416,8 +416,8 @@ export type RegPoliticaReserva = Registro<typeof PoliticaReserva.esquema>;
 
 /** Pedido de uso da reserva (1D.2). Não move saldo: o saldo vem do extrato digitado. Cancelar encerra (ativo = FALSE). */
 export const UsosReserva = definirTabela({
-  planilha: PLANILHA_EXECUCAO,
-  aba: 'UsosReserva',
+  schema: PLANILHA_EXECUCAO,
+  tabela: 'UsosReserva',
   esquema: z.object({
     mes_pedido: mesAAAAMM(),
     valor: numero(),
@@ -435,8 +435,8 @@ export type RegUsoReserva = Registro<typeof UsosReserva.esquema>;
  * Receita não tem serviço nem grupo. Sem coluna pessoal (não há fornecedor). "Remover linha" encerra (ativo = FALSE).
  */
 export const Realizado = definirTabela({
-  planilha: PLANILHA_EXECUCAO,
-  aba: 'Realizado',
+  schema: PLANILHA_EXECUCAO,
+  tabela: 'Realizado',
   esquema: z.object({
     ano: numero(),
     mes: mesAAAAMM(),
@@ -466,8 +466,8 @@ export type RegRealizado = Registro<typeof Realizado.esquema>;
  * associada a uma fonte. Reimportar o ano cancela as linhas anteriores (ativo = FALSE).
  */
 export const Historico = definirTabela({
-  planilha: PLANILHA_EXECUCAO,
-  aba: 'Historico',
+  schema: PLANILHA_EXECUCAO,
+  tabela: 'Historico',
   esquema: z.object({
     ano: numero(),
     fonte_id: texto(),
@@ -481,8 +481,8 @@ export const Historico = definirTabela({
 
 /** Totais de um ano fechado: despesa, folha e saldo livre em 1º de janeiro (do mesmo lote do Historico). */
 export const HistoricoAnos = definirTabela({
-  planilha: PLANILHA_EXECUCAO,
-  aba: 'HistoricoAnos',
+  schema: PLANILHA_EXECUCAO,
+  tabela: 'HistoricoAnos',
   esquema: z.object({
     ano: numero(),
     despesa_total: numero(),
@@ -502,8 +502,8 @@ const baseRegra = () => z.string().regex(/^(igual|m2|profissionais|atendidos|vag
 
 /** Regra de rateio: base do nível 1 e, opcionalmente, do nível 2 (dentro de cada área). */
 export const RegrasRateio = definirTabela({
-  planilha: PLANILHA_ORCAMENTO,
-  aba: 'RegrasRateio',
+  schema: PLANILHA_ORCAMENTO,
+  tabela: 'RegrasRateio',
   esquema: z.object({
     nome: texto(),
     tipo: z.enum(['area', 'servico']),
@@ -514,22 +514,22 @@ export const RegrasRateio = definirTabela({
 
 /** Quem participa de uma regra: uma área ou um serviço (código do Núcleo). */
 export const RegrasRateioParticipantes = definirTabela({
-  planilha: PLANILHA_ORCAMENTO,
-  aba: 'RegrasRateioParticipantes',
+  schema: PLANILHA_ORCAMENTO,
+  tabela: 'RegrasRateioParticipantes',
   esquema: z.object({ regra_id: texto(), participante: texto() }),
 });
 
 /** Bases próprias da OSC (ex.: nº de refeições). */
 export const BasesRateio = definirTabela({
-  planilha: PLANILHA_ORCAMENTO,
-  aba: 'BasesRateio',
+  schema: PLANILHA_ORCAMENTO,
+  tabela: 'BasesRateio',
   esquema: z.object({ nome: texto() }),
 });
 
 /** Valor de uma base própria em cada serviço, por exercício. */
 export const BasesRateioValores = definirTabela({
-  planilha: PLANILHA_ORCAMENTO,
-  aba: 'BasesRateioValores',
+  schema: PLANILHA_ORCAMENTO,
+  tabela: 'BasesRateioValores',
   esquema: z.object({ base_id: texto(), servico: texto(), ano: numero(), valor: numero() }),
 });
 
@@ -538,8 +538,8 @@ export const BasesRateioValores = definirTabela({
  * conta vinculada da Tesouraria (R3a, #140). Uma linha ativa por fonte do termo; trocar a ligação altera a linha.
  */
 export const FontesTermo = definirTabela({
-  planilha: PLANILHA_ORCAMENTO,
-  aba: 'FontesTermo',
+  schema: PLANILHA_ORCAMENTO,
+  tabela: 'FontesTermo',
   esquema: z.object({ fonte_termo_id: texto(), fonte_id: texto(), conta_id: textoOpcional() }),
 });
 
@@ -548,8 +548,8 @@ export const FontesTermo = definirTabela({
  * "grupo:<id do Grupo de gasto>" ou "folha" (Folha de pessoal). Tirar uma origem encerra a linha (ativo = FALSE).
  */
 export const CategoriasPlanoOrigens = definirTabela({
-  planilha: PLANILHA_ORCAMENTO,
-  aba: 'CategoriasPlanoOrigens',
+  schema: PLANILHA_ORCAMENTO,
+  tabela: 'CategoriasPlanoOrigens',
   esquema: z.object({ fonte_termo_id: texto(), categoria: texto(), origem: texto() }),
 });
 
@@ -583,8 +583,8 @@ export type RegRateio = Registro<typeof Rateios.esquema>;
 
 /** Quem cede profissionais. Não é dado pessoal. `termo_id` e `termo_numero` ficam para a ligação com Parcerias (C2). */
 export const Cedentes = definirTabela({
-  planilha: PLANILHA_ORCAMENTO,
-  aba: 'Cedentes',
+  schema: PLANILHA_ORCAMENTO,
+  tabela: 'Cedentes',
   esquema: z.object({
     nome: texto(),
     tipo: z.enum(['poder_publico', 'empresa_aprendiz', 'empresa_pcd', 'outro']),
@@ -596,8 +596,8 @@ export const Cedentes = definirTabela({
 
 /** Profissional cedido: pessoa da equipe paga por quem cede. Mesmo sigilo dos funcionários da folha. */
 export const Cedidos = definirTabela({
-  planilha: PLANILHA_FOLHA,
-  aba: 'Cedidos',
+  schema: PLANILHA_FOLHA,
+  tabela: 'Cedidos',
   esquema: z.object({
     colaborador: textoOpcional(),
     funcao: texto(),
@@ -614,8 +614,8 @@ export const Cedidos = definirTabela({
 
 /** Valor mensal por vigência (só inclusões). */
 export const ValoresCedidos = definirTabela({
-  planilha: PLANILHA_FOLHA,
-  aba: 'ValoresCedidos',
+  schema: PLANILHA_FOLHA,
+  tabela: 'ValoresCedidos',
   esquema: z.object({
     cedido_id: texto(),
     vigencia: data(),
@@ -628,8 +628,8 @@ export const ValoresCedidos = definirTabela({
 
 /** Lotação por serviço, com vigência (igual a `Lotacoes`). */
 export const LotacaoCedidos = definirTabela({
-  planilha: PLANILHA_FOLHA,
-  aba: 'LotacaoCedidos',
+  schema: PLANILHA_FOLHA,
+  tabela: 'LotacaoCedidos',
   esquema: z.object({
     cedido_id: texto(),
     lote: texto(),
@@ -650,15 +650,15 @@ export type RegLotacaoCedido = Registro<typeof LotacaoCedidos.esquema>;
 
 /** Área do plano de contas (independente da Área do Serviço). */
 export const AreasPlano = definirTabela({
-  planilha: PLANILHA_ORCAMENTO,
-  aba: 'AreasPlano',
+  schema: PLANILHA_ORCAMENTO,
+  tabela: 'AreasPlano',
   esquema: z.object({ nome: texto(), codigo: textoOpcional() }),
 });
 
 /** Item contábil: pertence a um só Grupo de Contas (`GruposGasto`). */
 export const ItensContabeis = definirTabela({
-  planilha: PLANILHA_ORCAMENTO,
-  aba: 'ItensContabeis',
+  schema: PLANILHA_ORCAMENTO,
+  tabela: 'ItensContabeis',
   esquema: z.object({ grupo_id: texto(), nome: texto(), codigo: textoOpcional() }),
 });
 
@@ -667,8 +667,8 @@ export const ItensContabeis = definirTabela({
  * mais recente cuja `vigencia` já começou. `item_id` vazio = grupo presente na área sem itens habilitados.
  */
 export const PlanoContas = definirTabela({
-  planilha: PLANILHA_ORCAMENTO,
-  aba: 'PlanoContas',
+  schema: PLANILHA_ORCAMENTO,
+  tabela: 'PlanoContas',
   esquema: z.object({
     exercicio: numero(),
     lote: texto(),

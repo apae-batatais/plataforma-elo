@@ -21,8 +21,8 @@ import { DECISOES, ETAPAS, NIVEIS_DECISAO, PORTES, RESULTADOS_PARECER, SITUACOES
 export const PLANILHA_PROJETOS = 'projetos';
 
 export const Projetos = definirTabela({
-  planilha: PLANILHA_PROJETOS,
-  aba: 'Projetos',
+  schema: PLANILHA_PROJETOS,
+  tabela: 'Projetos',
   esquema: z.object({
     /** PRJ-0001. */
     codigo: texto(),
@@ -55,8 +55,8 @@ export const Projetos = definirTabela({
 });
 
 export const Portas = definirTabela({
-  planilha: PLANILHA_PROJETOS,
-  aba: 'Portas',
+  schema: PLANILHA_PROJETOS,
+  tabela: 'Portas',
   esquema: z.object({
     projeto_id: texto(),
     tipo: z.enum(TIPOS_PORTA),
@@ -74,8 +74,8 @@ export const Portas = definirTabela({
 });
 
 export const Pareceres = definirTabela({
-  planilha: PLANILHA_PROJETOS,
-  aba: 'Pareceres',
+  schema: PLANILHA_PROJETOS,
+  tabela: 'Pareceres',
   esquema: z.object({
     porta_id: texto(),
     projeto_id: texto(),
@@ -88,8 +88,8 @@ export const Pareceres = definirTabela({
 });
 
 export const Decisoes = definirTabela({
-  planilha: PLANILHA_PROJETOS,
-  aba: 'Decisoes',
+  schema: PLANILHA_PROJETOS,
+  tabela: 'Decisoes',
   esquema: z.object({
     porta_id: texto(),
     projeto_id: texto(),
@@ -102,14 +102,14 @@ export const Decisoes = definirTabela({
 });
 
 export const ConfigProjetos = definirTabela({
-  planilha: PLANILHA_PROJETOS,
-  aba: 'ConfigProjetos',
+  schema: PLANILHA_PROJETOS,
+  tabela: 'ConfigProjetos',
   esquema: z.object({ chave: texto(), valor: textoOpcional() }),
 });
 
 export const HistoricoProjetos = definirTabela({
-  planilha: PLANILHA_PROJETOS,
-  aba: 'HistoricoProjetos',
+  schema: PLANILHA_PROJETOS,
+  tabela: 'HistoricoProjetos',
   modo: 'somente_inclusao',
   esquema: z.object({
     projeto_id: texto(),
@@ -122,8 +122,8 @@ export const HistoricoProjetos = definirTabela({
 });
 
 export const ProjetoDocumentos = definirTabela({
-  planilha: PLANILHA_PROJETOS,
-  aba: 'ProjetoDocumentos',
+  schema: PLANILHA_PROJETOS,
+  tabela: 'ProjetoDocumentos',
   esquema: z.object({
     projeto_id: texto(),
     /** Um dos TIPOS_DOCUMENTO (dominio/fases.ts). */
@@ -139,8 +139,8 @@ export const ProjetoDocumentos = definirTabela({
 });
 
 export const MarcoLogico = definirTabela({
-  planilha: PLANILHA_PROJETOS,
-  aba: 'MarcoLogico',
+  schema: PLANILHA_PROJETOS,
+  tabela: 'MarcoLogico',
   esquema: z.object({
     projeto_id: texto(),
     nivel: z.enum(NIVEIS_MARCO),
@@ -162,8 +162,8 @@ export const MarcoLogico = definirTabela({
 
 /** Fotografia de um indicador automático (regra L12). Linha nunca editada: nova medição é outra linha. */
 export const IndicadoresMedidos = definirTabela({
-  planilha: PLANILHA_PROJETOS,
-  aba: 'IndicadoresMedidos',
+  schema: PLANILHA_PROJETOS,
+  tabela: 'IndicadoresMedidos',
   esquema: z.object({
     projeto_id: texto(),
     item_id: texto(),
@@ -178,8 +178,8 @@ export const IndicadoresMedidos = definirTabela({
 });
 
 export const Riscos = definirTabela({
-  planilha: PLANILHA_PROJETOS,
-  aba: 'Riscos',
+  schema: PLANILHA_PROJETOS,
+  tabela: 'Riscos',
   esquema: z.object({
     projeto_id: texto(),
     descricao: texto(),
@@ -192,8 +192,8 @@ export const Riscos = definirTabela({
 });
 
 export const ProjetoEquipe = definirTabela({
-  planilha: PLANILHA_PROJETOS,
-  aba: 'ProjetoEquipe',
+  schema: PLANILHA_PROJETOS,
+  tabela: 'ProjetoEquipe',
   esquema: z.object({
     projeto_id: texto(),
     email: texto(),
@@ -205,8 +205,8 @@ export const ProjetoEquipe = definirTabela({
 });
 
 export const Atividades = definirTabela({
-  planilha: PLANILHA_PROJETOS,
-  aba: 'Atividades',
+  schema: PLANILHA_PROJETOS,
+  tabela: 'Atividades',
   esquema: z.object({
     projeto_id: texto(),
     descricao: texto(),
@@ -224,8 +224,8 @@ export const Atividades = definirTabela({
 });
 
 export const ProjetoOrcamento = definirTabela({
-  planilha: PLANILHA_PROJETOS,
-  aba: 'ProjetoOrcamento',
+  schema: PLANILHA_PROJETOS,
+  tabela: 'ProjetoOrcamento',
   esquema: z.object({
     projeto_id: texto(),
     categoria: texto(),
@@ -239,8 +239,8 @@ export const ProjetoOrcamento = definirTabela({
 
 /** Projeto × app ligado (regras 26 e 27): identificador e cópia do nome. Encerrada com `ativo = FALSE`, nunca apagada. */
 export const LigacoesProjeto = definirTabela({
-  planilha: PLANILHA_PROJETOS,
-  aba: 'LigacoesProjeto',
+  schema: PLANILHA_PROJETOS,
+  tabela: 'LigacoesProjeto',
   esquema: z.object({
     projeto_id: texto(),
     app: z.enum(APPS_LIGACAO),
@@ -254,8 +254,8 @@ export const LigacoesProjeto = definirTabela({
 
 
 export const Problemas = definirTabela({
-  planilha: PLANILHA_PROJETOS,
-  aba: 'Problemas',
+  schema: PLANILHA_PROJETOS,
+  tabela: 'Problemas',
   esquema: z.object({
     projeto_id: texto(),
     descricao: texto(),
@@ -271,8 +271,8 @@ export const Problemas = definirTabela({
 
 /** Pedido de mudança (regras 16 a 19). Nunca editado além da decisão; nada é apagado. */
 export const PedidosMudanca = definirTabela({
-  planilha: PLANILHA_PROJETOS,
-  aba: 'PedidosMudanca',
+  schema: PLANILHA_PROJETOS,
+  tabela: 'PedidosMudanca',
   esquema: z.object({
     projeto_id: texto(),
     tipo: z.enum(TIPOS_MUDANCA),
@@ -305,8 +305,8 @@ export const PedidosMudanca = definirTabela({
 });
 
 export const Relatorios = definirTabela({
-  planilha: PLANILHA_PROJETOS,
-  aba: 'Relatorios',
+  schema: PLANILHA_PROJETOS,
+  tabela: 'Relatorios',
   esquema: z.object({
     projeto_id: texto(),
     periodo_inicio: texto(),
@@ -330,8 +330,8 @@ export const Relatorios = definirTabela({
 
 /** Lição aprendida (regra 24): nunca apagada nem trocada. */
 export const Licoes = definirTabela({
-  planilha: PLANILHA_PROJETOS,
-  aba: 'Licoes',
+  schema: PLANILHA_PROJETOS,
+  tabela: 'Licoes',
   esquema: z.object({
     projeto_id: texto(),
     categoria: z.enum(CATEGORIAS_LICAO),
@@ -344,8 +344,8 @@ export const Licoes = definirTabela({
 
 /** Um item do check-list de encerramento ou um texto do relatório final (regra 23). Uma linha por item. */
 export const Encerramento = definirTabela({
-  planilha: PLANILHA_PROJETOS,
-  aba: 'Encerramento',
+  schema: PLANILHA_PROJETOS,
+  tabela: 'Encerramento',
   esquema: z.object({
     projeto_id: texto(),
     item: z.enum(ITENS_ENCERRAMENTO),
