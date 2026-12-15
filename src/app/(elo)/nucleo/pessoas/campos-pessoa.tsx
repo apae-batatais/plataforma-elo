@@ -3,8 +3,9 @@
  * "Mais dados" fica recolhido: o essencial para começar é o nome.
  */
 import { Campo, estiloEntrada } from '@/ui/campo';
+import { UFS } from '@/nucleo/pessoas/ufs';
 
-export type ValoresDaPessoa = Partial<Record<'nome' | 'nomeSocial' | 'dataNascimento' | 'cpf' | 'nis' | 'email' | 'telefone' | 'cidade' | 'bairro', string | null>>;
+export type ValoresDaPessoa = Partial<Record<'nome' | 'nomeSocial' | 'dataNascimento' | 'cpf' | 'nis' | 'email' | 'telefone' | 'cidade' | 'uf' | 'bairro' | 'cep', string | null>>;
 
 export function CamposPessoa({ valor = {}, maisDadosAberto = false }: { valor?: ValoresDaPessoa; maisDadosAberto?: boolean }) {
   const v = (k: keyof ValoresDaPessoa) => valor[k] ?? '';
@@ -37,8 +38,21 @@ export function CamposPessoa({ valor = {}, maisDadosAberto = false }: { valor?: 
           <Campo rotulo="Cidade">
             <input name="cidade" autoComplete="off" defaultValue={v('cidade')} className={estiloEntrada} />
           </Campo>
+          <Campo rotulo="UF">
+            <select name="uf" defaultValue={v('uf')} className={estiloEntrada}>
+              <option value="">Selecione</option>
+              {UFS.map((u) => (
+                <option key={u} value={u}>
+                  {u}
+                </option>
+              ))}
+            </select>
+          </Campo>
           <Campo rotulo="Bairro">
             <input name="bairro" autoComplete="off" defaultValue={v('bairro')} className={estiloEntrada} />
+          </Campo>
+          <Campo rotulo="CEP" dica="Pode digitar com ou sem traço.">
+            <input name="cep" autoComplete="off" defaultValue={v('cep')} className={estiloEntrada} />
           </Campo>
         </div>
       </details>

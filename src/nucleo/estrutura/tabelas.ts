@@ -56,9 +56,11 @@ export const Pessoas = definirTabela({
     email: textoOpcional(),
     telefone: textoOpcional(),
     cidade: textoOpcional(),
+    uf: textoOpcional(),
     bairro: textoOpcional(),
+    cep: textoOpcional(),
   }),
-  sigilo: { data_nascimento: 'pessoal', cpf: 'pessoal', nis: 'pessoal', telefone: 'pessoal', bairro: 'pessoal' },
+  sigilo: { data_nascimento: 'pessoal', cpf: 'pessoal', nis: 'pessoal', telefone: 'pessoal', bairro: 'pessoal', uf: 'pessoal', cep: 'pessoal' },
 });
 
 export const Papeis = definirTabela({

@@ -255,6 +255,42 @@ describe('abrir pessoa', () => {
   });
 });
 
+describe('UF e CEP da pessoa', () => {
+  it('cadastra com UF (maiúscula) e CEP livre, e abre mostrando os dois', async () => {
+    const dir = await como('diretora@teste.org');
+    const r = await cadastrarPessoa(p, dir, { nome: 'Ana Endereço', uf: ' sp ', cep: ' 12345-6 7 ' }, AGORA);
+    const [pessoa] = await pessoasPorNome('Ana Endereço');
+    expect(pessoa.uf).toBe('SP');
+    expect(pessoa.cep).toBe('12345-6 7');
+    const aberta = await abrirPessoa(p, dir, r.pessoa.id, AGORA);
+    expect(aberta.dados).toMatchObject({ uf: 'SP', cep: '12345-6 7' });
+  });
+
+  it('recusa UF fora da lista e aceita pessoa sem UF e CEP', async () => {
+    const dir = await como('diretora@teste.org');
+    await expect(cadastrarPessoa(p, dir, { nome: 'Ana Errada', uf: 'XX' }, AGORA)).rejects.toThrow('UF inválida. Escolha uma das siglas da lista.');
+    await cadastrarPessoa(p, dir, { nome: 'Ana Sem Endereço', uf: '', cep: '  ' }, AGORA);
+    const [pessoa] = await pessoasPorNome('Ana Sem Endereço');
+    expect(pessoa.uf).toBeNull();
+    expect(pessoa.cep).toBeNull();
+  });
+
+  it('corrigir só UF e CEP audita apenas os nomes das colunas', async () => {
+    const dir = await como('diretora@teste.org');
+    const r = await cadastrarPessoa(p, dir, { nome: 'Bruno Endereço', cidade: 'Cidade Exemplo' }, AGORA);
+    const { colunasAlteradas } = await corrigirPessoa(p, dir, r.pessoa.id, r.pessoa.versao, { nome: 'Bruno Endereço', cidade: 'Cidade Exemplo', uf: 'rj', cep: '99999-999' }, AGORA);
+    expect(colunasAlteradas.sort()).toEqual(['cep', 'uf']);
+    const auditoria = JSON.stringify((await lerTabela(p, RegistrosAuditoria)).todos());
+    expect(auditoria).not.toContain('99999-999');
+  });
+
+  it('quem não pode ver a pessoa não lê UF nem CEP, e o sigilo é pessoal', async () => {
+    const r = await cadastrarPessoa(p, await como('diretora@teste.org'), { nome: 'Carla Endereço', uf: 'MG', cep: '11111-111' }, AGORA);
+    await expect(abrirPessoa(p, await como('coord.ur@teste.org'), r.pessoa.id, AGORA)).rejects.toThrow(ErroPermissao);
+    expect(Pessoas.sigilo).toMatchObject({ uf: 'pessoal', cep: 'pessoal' });
+  });
+});
+
 describe('mais de um papel por pessoa (#348)', () => {
   async function pessoaAtendida() {
     const r = await cadastrarPessoa(p, await como('coord.ur@teste.org'), { nome: 'Pessoa Dois Papéis', servico: 'ur' }, AGORA);
