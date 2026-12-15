@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { planilhasDeTeste } from '../apoio/planilhas-teste';
-import { atualizar, ErroConflito, inserir, lerTabela, lerTabelas } from '@/nucleo/armazenamento/tabela';
+import { dadosDeTeste } from '../apoio/dados-teste';
+import { atualizar, ErroConflito, inserir, lerTabela, lerTabelas } from '@/nucleo/dados/tabela';
 import { Atribuicoes, Feriados, Pessoas, RegistrosAuditoria, Servicos, Unidades, VinculosFamiliares } from '@/nucleo/estrutura/tabelas';
 import { ArmazenamentoNucleoBanco, tabelaDoBanco } from '@/nucleo/banco/armazenamento-banco';
 import { criarBancoPglite } from '@/nucleo/banco/pglite';
@@ -9,8 +9,8 @@ const autor = { email: 'admin@exemplo.org.br', agora: () => new Date('2026-03-04
 
 describe('Núcleo no banco: mesmo resultado que a planilha', () => {
   it('preparar estrutura e dados fictícios dão as mesmas linhas nos dois armazenamentos', async () => {
-    const mem = await planilhasDeTeste({ comDadosFicticios: true });
-    const db = await planilhasDeTeste({ comDadosFicticios: true, noBanco: true });
+    const mem = await dadosDeTeste({ comDadosFicticios: true });
+    const db = await dadosDeTeste({ comDadosFicticios: true, noBanco: true });
     const zerar = <T extends { id: string; criado_em: string; atualizado_em: string }>(l: T[]) => l.map((r) => ({ ...r, id: '', criado_em: '', atualizado_em: '' }));
     for (const def of [Unidades, Servicos, Pessoas] as const) {
       const a = zerar((await lerTabela(mem, def as typeof Unidades)).todos());
@@ -20,7 +20,7 @@ describe('Núcleo no banco: mesmo resultado que a planilha', () => {
   });
 
   it('guarda datas, números e sim/não com tipo próprio e devolve igual', async () => {
-    const p = await planilhasDeTeste({ noBanco: true });
+    const p = await dadosDeTeste({ noBanco: true });
     const s = await inserir(p, Servicos, { codigo: 'oficina', nome: 'Oficina', eixo: null, unidade: 'sede', area: null, vagas: 12, inicio: '2026-02-01', fim: null }, autor);
     const lido = (await lerTabela(p, Servicos)).porId(s.id)!;
     expect(lido).toMatchObject({ vagas: 12, inicio: '2026-02-01', fim: null, criado_em: '2026-03-04T10:00:00.000Z', versao: 1, ativo: true });
@@ -31,21 +31,21 @@ describe('Núcleo no banco: mesmo resultado que a planilha', () => {
   });
 
   it('data de feriado fora do formato é recusada pelo banco', async () => {
-    const p = await planilhasDeTeste({ noBanco: true });
+    const p = await dadosDeTeste({ noBanco: true });
     await expect(inserir(p, Feriados, { data: 'ontem', nome: 'X' }, autor)).rejects.toThrow();
     await inserir(p, Feriados, { data: '2026-09-07', nome: 'Independência' }, autor);
     expect((await lerTabela(p, Feriados)).todos()[0].data).toBe('2026-09-07');
   });
 
   it('regra de integridade: vínculo de pessoa que não existe é recusado', async () => {
-    const p = await planilhasDeTeste({ noBanco: true });
+    const p = await dadosDeTeste({ noBanco: true });
     await expect(inserir(p, VinculosFamiliares, { pessoa_id: 'nao-existe', relacionado_id: 'nem-esta', parentesco: 'pai', responsavel_legal: false, cuidador_principal: false }, autor)).rejects.toThrow();
   });
 });
 
 describe('Núcleo no banco: gravação com a versão lida', () => {
   it('duas gravações com a mesma versão: só uma vale (a outra recebe o aviso de conflito)', async () => {
-    const p = await planilhasDeTeste({ noBanco: true });
+    const p = await dadosDeTeste({ noBanco: true });
     const pessoa = await inserir(p, Pessoas, { nome: 'Pessoa Um' }, autor);
     const resultados = await Promise.allSettled([
       atualizar(p, Pessoas, pessoa.id, 1, { cidade: 'A' }, autor),
@@ -59,7 +59,7 @@ describe('Núcleo no banco: gravação com a versão lida', () => {
   });
 
   it('encerrar usa ativo = FALSE e informa só as colunas alteradas', async () => {
-    const p = await planilhasDeTeste({ noBanco: true });
+    const p = await dadosDeTeste({ noBanco: true });
     const pessoa = await inserir(p, Pessoas, { nome: 'Pessoa Um' }, autor);
     const r = await atualizar(p, Pessoas, pessoa.id, 1, { ativo: false }, autor);
     expect(r.colunasAlteradas).toEqual(['ativo']);
@@ -70,7 +70,7 @@ describe('Núcleo no banco: gravação com a versão lida', () => {
 describe('Núcleo no banco: nada é apagado e a auditoria só aceita inclusão', () => {
   it('o papel da aplicação não consegue apagar registros nem mexer na auditoria', async () => {
     const banco = await criarBancoPglite();
-    const p = { armazenamento: new ArmazenamentoNucleoBanco(banco), idDe: (c: string) => c };
+    const p = { armazenamento: new ArmazenamentoNucleoBanco(banco) };
     await inserir(p, Pessoas, { nome: 'Pessoa Um' }, autor);
     await inserir(p, RegistrosAuditoria, { ocorrido_em: '2026-03-04T10:00:00.000Z', usuario: 'a@b.org', acao: 'leitura', entidade: 'Pessoas', registro_id: 'x', detalhes: '{"colunas":["cpf"]}' }, autor);
     await expect(banco.consultar('DELETE FROM nucleo.pessoas')).rejects.toThrow();
@@ -92,7 +92,7 @@ describe('Núcleo no banco: nada é apagado e a auditoria só aceita inclusão',
   });
 
   it('atribuições aceitam só os tipos de escopo conhecidos', async () => {
-    const p = await planilhasDeTeste({ noBanco: true });
+    const p = await dadosDeTeste({ noBanco: true });
     await inserir(p, Atribuicoes, { usuario_email: 'a@b.org', perfil: 'administrador', escopo_tipo: 'global' }, autor);
     expect((await lerTabela(p, Atribuicoes)).todos()).toHaveLength(1);
   });

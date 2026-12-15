@@ -6,7 +6,7 @@ import ExcelJS from 'exceljs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Autorizador, ErroPermissao } from '@/nucleo/acesso/autorizador';
 import { armazenamentoOrcamentoNoBanco } from './apoio-banco';
-import { lerTabela, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { lerTabela, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { popularDadosFicticios } from '@/nucleo/estrutura/dados-ficticios';
 import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
 import { Atribuicoes, PerfilPermissoes, RegistrosAuditoria, Servicos, Usuarios } from '@/nucleo/estrutura/tabelas';
@@ -16,7 +16,7 @@ import { Postos, Rateios, TABELAS_ORCAMENTO } from '../dados/tabelas';
 import { conferirMapeamento, lerPlanilhaFolha, mapeamentoSugerido, paraData, paraNumero, type Mapeamento } from '../dominio/importacao';
 import { manifesto } from '../manifesto';
 
-let p: Planilhas;
+let p: Dados;
 
 async function como(email: string) {
   const [usuarios, atribuicoes, perfilPermissoes, servicos] = await lerTabelas(p, [Usuarios, Atribuicoes, PerfilPermissoes, Servicos] as const);
@@ -200,7 +200,7 @@ async function arquivoFicticio(opcoes: { abaRateio?: boolean } = {}): Promise<Ar
 beforeEach(async () => {
   p = {
     armazenamento: await armazenamentoOrcamentoNoBanco(),
-    idDe: (c) => c,
+
   };
   await prepararEstrutura(p, {
     tabelas: [...TABELAS_ORCAMENTO] as never,

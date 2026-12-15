@@ -7,7 +7,7 @@
  * e dos termos de Parcerias, que a plataforma entrega por `CatalogoParcerias` (ADR-022).
  */
 import { ErroPermissao, type Autorizador } from '@/nucleo/acesso/autorizador';
-import { atualizar, inserir, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, inserir, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { contarAtendidos } from '@/nucleo/pessoas/contagem';
 import { MINIMO_DE_PESSOAS } from '@/nucleo/ligacoes/numero-agregado';
@@ -64,12 +64,12 @@ function exigirVer(quem: Autorizador) {
 const hojeBrasilia = (agora: Date) => new Date(agora.getTime() - 3 * 3600_000).toISOString().slice(0, 10);
 
 /** Limites ativos: um da instituição e, opcional, um por serviço. */
-async function limitesAtivos(p: Planilhas): Promise<LimiteDefinido[]> {
+async function limitesAtivos(p: Dados): Promise<LimiteDefinido[]> {
   const [t] = await lerTabelas(p, [LimitesSustentabilidade] as const);
   return t.ativos().map((l) => ({ indicador: l.indicador, servico: l.servico ?? null, valor: l.valor }));
 }
 
-async function atendidosMedios(p: Planilhas, servicos: string[], ano: number, hoje: string): Promise<Map<string, number | null>> {
+async function atendidosMedios(p: Dados, servicos: string[], ano: number, hoje: string): Promise<Map<string, number | null>> {
   const ate = hoje.startsWith(`${ano}-`) ? Number(hoje.slice(5, 7)) : ano < Number(hoje.slice(0, 4)) ? 12 : 0;
   const r = new Map<string, number | null>();
   if (ate === 0 || servicos.length === 0) return r;
@@ -85,7 +85,7 @@ async function atendidosMedios(p: Planilhas, servicos: string[], ano: number, ho
 }
 
 /** Calcula um ano inteiro (custo pela Análise por área + repasse dos termos). */
-async function calcularAno(p: Planilhas, quem: Autorizador, termos: TermoDoPainel[] | null, ano: number, limites: LimiteDefinido[], hoje: string): Promise<{ servicos: ServicoDoPainel[]; peso: PesoDoAporte }> {
+async function calcularAno(p: Dados, quem: Autorizador, termos: TermoDoPainel[] | null, ano: number, limites: LimiteDefinido[], hoje: string): Promise<{ servicos: ServicoDoPainel[]; peso: PesoDoAporte }> {
   const [prev, centros, [centrosT]] = await Promise.all([lerPrevisao(p, quem, ano), listarCentros(p, quem), lerTabelas(p, [CentrosCusto] as const)]);
   const origemDe = new Map(centrosT.ativos().map((c) => [c.servico, c.origem ?? null]));
   const diretos = centros.filter((c) => c.tipo === 'direto' && c.area);
@@ -118,7 +118,7 @@ async function calcularAno(p: Planilhas, quem: Autorizador, termos: TermoDoPaine
 }
 
 export async function painelSustentabilidade(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   catalogo: CatalogoParcerias | null,
   opcoes: { ano?: number; agora?: Date } = {},
@@ -147,7 +147,7 @@ export async function painelSustentabilidade(
 }
 
 /** Altera a origem de um serviço (vazio = voltar a usar a sugestão do termo). Auditado, com a versão lida. */
-export async function alterarOrigem(p: Planilhas, quem: Autorizador, dados: { servico: string; origem: Origem | null }): Promise<void> {
+export async function alterarOrigem(p: Dados, quem: Autorizador, dados: { servico: string; origem: Origem | null }): Promise<void> {
   if (!quem.temPermissao(PERMISSAO_EDITAR)) throw new ErroPermissao();
   if (dados.origem !== null && !ORIGENS.includes(dados.origem)) throw new ErroSustentabilidade('Escolha uma origem da lista.');
   const [centros] = await lerTabelas(p, [CentrosCusto] as const);
@@ -175,7 +175,7 @@ export interface LinhaLimite {
   valor: number;
 }
 
-export async function listarLimites(p: Planilhas, quem: Autorizador): Promise<{ limites: LinhaLimite[]; servicos: { codigo: string; nome: string }[]; podeEditar: boolean }> {
+export async function listarLimites(p: Dados, quem: Autorizador): Promise<{ limites: LinhaLimite[]; servicos: { codigo: string; nome: string }[]; podeEditar: boolean }> {
   exigirVer(quem);
   const [t] = await lerTabelas(p, [LimitesSustentabilidade] as const);
   const centros = (await listarCentros(p, quem)).filter((c) => c.tipo === 'direto');
@@ -188,7 +188,7 @@ export async function listarLimites(p: Planilhas, quem: Autorizador): Promise<{ 
 }
 
 /** Define (ou troca) o limite de um indicador; uma linha ativa por indicador e serviço. */
-export async function salvarLimite(p: Planilhas, quem: Autorizador, dados: { indicador: string; servico: string | null; valor: number }): Promise<void> {
+export async function salvarLimite(p: Dados, quem: Autorizador, dados: { indicador: string; servico: string | null; valor: number }): Promise<void> {
   if (!quem.temPermissao(PERMISSAO_EDITAR)) throw new ErroPermissao();
   if (!(INDICADORES_COM_LIMITE as readonly string[]).includes(dados.indicador)) throw new ErroSustentabilidade('Escolha um indicador da lista.');
   const valor = conferirLimite(dados.valor);
@@ -206,7 +206,7 @@ export async function salvarLimite(p: Planilhas, quem: Autorizador, dados: { ind
 }
 
 /** Remover = encerrar a linha (`ativo = FALSE`); pode ser adicionado de novo. */
-export async function removerLimite(p: Planilhas, quem: Autorizador, id: string): Promise<void> {
+export async function removerLimite(p: Dados, quem: Autorizador, id: string): Promise<void> {
   if (!quem.temPermissao(PERMISSAO_EDITAR)) throw new ErroPermissao();
   const [t] = await lerTabelas(p, [LimitesSustentabilidade] as const);
   const atual = t.ativos().find((l) => l.id === id);

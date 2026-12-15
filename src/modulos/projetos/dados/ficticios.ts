@@ -3,7 +3,7 @@
  * em situações diferentes. Passam pelos casos de uso, então seguem as mesmas regras de quem usa o app.
  */
 import { Autorizador } from '@/nucleo/acesso/autorizador';
-import { atualizar, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { Atribuicoes, PerfilPermissoes, Servicos, Usuarios } from '@/nucleo/estrutura/tabelas';
 import { salvarConfig } from '../aplicacao/configuracoes';
 import { assumirIdeia, cadastrarIdeia } from '../aplicacao/ideias';
@@ -24,14 +24,14 @@ const FINANCEIRO = 'financeiro@exemplo.local';
 const JURIDICO = 'dp@exemplo.local';
 const ALCADA = 'admin@exemplo.local';
 
-async function como(p: Planilhas, email: string): Promise<Autorizador> {
+async function como(p: Dados, email: string): Promise<Autorizador> {
   const [usuarios, atribuicoes, perfilPermissoes, servicos] = await lerTabelas(p, [Usuarios, Atribuicoes, PerfilPermissoes, Servicos] as const);
   return new Autorizador(email, { usuarios: usuarios.ativos(), atribuicoes: atribuicoes.ativos(), perfilPermissoes: perfilPermissoes.ativos(), servicos: servicos.todos() });
 }
 
 const dia = (n: number) => new Date(`2026-10-${String(n).padStart(2, '0')}T12:00:00Z`);
 
-export async function popularProjetosFicticios(p: Planilhas): Promise<void> {
+export async function popularProjetosFicticios(p: Dados): Promise<void> {
   const diretoria = await como(p, DIRETORIA);
   await salvarConfig(
     p,

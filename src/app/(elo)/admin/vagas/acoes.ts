@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { ErroConflito } from '@/nucleo/armazenamento/tabela';
+import { ErroConflito } from '@/nucleo/dados/tabela';
 import { abrirVaga, avancarEtapa, decidirCandidatura, encerrarVaga, voltarEtapa } from '@/modulos/talentos/aplicacao/vagas';
 import { ErroTalentos } from '@/modulos/talentos/dominio/regras';
 import { obterAplicacao } from '@/plataforma/aplicacao';

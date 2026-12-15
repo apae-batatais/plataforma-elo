@@ -4,7 +4,7 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { atualizar, ErroConflito, lerTabela, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, ErroConflito, lerTabela, type Dados } from '@/nucleo/dados/tabela';
 import { Areas, PerfilPermissoes, RegistrosAuditoria } from '@/nucleo/estrutura/tabelas';
 import { mudarSituacaoItemCalendario, salvarItemCalendario } from '../aplicacao/calendario';
 import { salvarAntecedencia } from '../aplicacao/configuracoes';
@@ -26,7 +26,7 @@ import { CalendarioComunicacao, HistoricoComunicacao, PedidosComunicacao } from 
 import { ErroComunicacao } from '../dominio/pedido';
 import { auditoriaDe, COMUNICACAO, COORDENACAO, como, DIRETORIA, emAprovacao as emAprovacaoEm, emRevisao as emRevisaoEm, FUNCIONARIO, item, OUTRO_FUNCIONARIO, planilhasDeComunicacao } from './apoio';
 
-let p: Planilhas;
+let p: Dados;
 let temaId: string;
 const SEXTA = { agora: new Date('2026-11-06T15:00:00Z') };
 

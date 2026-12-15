@@ -3,7 +3,7 @@
  * Confere `orcamento.execucao.ver` no escopo do serviço. Só números do serviço; nenhum dado pessoal.
  */
 import type { Autorizador } from '@/nucleo/acesso/autorizador';
-import { lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { ligacaoOk, ligacaoSemPermissao, type Ligacao } from '@/nucleo/ligacoes/ligacao';
 import { Ajustes, Despesas, Exercicios, Fontes, GruposGasto, Realizado } from '../dados/tabelas';
 import { deltasDosAjustes, mesesComAjuste } from '../dominio/ajustes';
@@ -36,7 +36,7 @@ const arred = (v: number) => Math.round(v * 100) / 100;
 export const podeVerCustoDoServico = (quem: Autorizador, servico: string) =>
   quem.temPermissao('orcamento.realizado.editar') || quem.temPermissao('orcamento.execucao.ver', { tipo: 'servico', codigo: servico });
 
-export async function custoDoServico(p: Planilhas, quem: Autorizador, servico: string, opcoes: { ano?: number } = {}): Promise<Ligacao<CustoDoServico>> {
+export async function custoDoServico(p: Dados, quem: Autorizador, servico: string, opcoes: { ano?: number } = {}): Promise<Ligacao<CustoDoServico>> {
   if (!podeVerCustoDoServico(quem, servico)) return ligacaoSemPermissao();
   const ano = opcoes.ano ?? Number(mesAtualBrasilia().slice(0, 4));
   const [exercicios, despesas, ajustes, realizado, fontes] = await lerTabelas(p, [Exercicios, Despesas, Ajustes, Realizado, Fontes] as const);
@@ -101,7 +101,7 @@ export interface SaldoParaConferencia {
 }
 
 export async function saldoParaConferencia(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   servico: string,
   opcoes: { grupoId?: string | null; ano?: number } = {},

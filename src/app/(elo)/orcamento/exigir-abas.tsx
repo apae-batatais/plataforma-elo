@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import type { DefinicaoTabela } from '@/nucleo/armazenamento/tabela';
-import { lerTabelas } from '@/nucleo/armazenamento/tabela';
+import type { DefinicaoTabela } from '@/nucleo/dados/tabela';
+import { lerTabelas } from '@/nucleo/dados/tabela';
 import { ErroArmazenamento, ErroEstruturaAusente } from '@/nucleo/armazenamento/armazenamento';
 import { obterAplicacao } from '@/plataforma/aplicacao';
 import { EstadoVazio } from '@/ui/pagina';

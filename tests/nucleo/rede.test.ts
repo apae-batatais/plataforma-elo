@@ -5,7 +5,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
 import { bancoDaInstituicaoDeTeste, redeDeTeste } from '../apoio/rede-teste';
-import { lerTabela, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { lerTabela, type Dados } from '@/nucleo/dados/tabela';
 import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
 import { RegistrosAuditoria, Unidades } from '@/nucleo/estrutura/tabelas';
 import {
@@ -23,7 +23,7 @@ import {
 import { ESTRUTURA_DOS_MODULOS } from '@/plataforma/registro-modulos';
 
 const PASTA = (n: string) => `pasta${n.repeat(20)}`;
-let rede: Planilhas;
+let rede: Dados;
 const operadora = () => autorizadorDaRede(rede, 'rede@operadora.org', ['rede@operadora.org']);
 
 const franca = (extra: Partial<DadosInstituicao> = {}): DadosInstituicao => ({

@@ -8,7 +8,7 @@
  * O plano orienta, nunca bloqueia (os lançamentos usam o plano só na entrega 2).
  */
 import { ErroPermissao, type Autorizador } from '@/nucleo/acesso/autorizador';
-import { atualizar, inserir, inserirRegistros, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, inserir, inserirRegistros, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { AreasPlano, Exercicios, GruposGasto, ItensContabeis, Parametros, PlanoContas, type RegAreaPlano, type RegItemContabil } from '../dados/tabelas';
 import { chaveCodigoConta, ErroCodigoConta, limparCodigoConta } from '../dominio/codigo-conta';
@@ -68,7 +68,7 @@ export interface CadastrosDoPlano {
 }
 
 /** Quantas versões de plano usam cada área e cada item. */
-async function usoNosPlanos(p: Planilhas) {
+async function usoNosPlanos(p: Dados) {
   const [plano] = await lerTabelas(p, [PlanoContas] as const);
   const areas = new Map<string, Set<string>>();
   const itens = new Map<string, Set<string>>();
@@ -80,7 +80,7 @@ async function usoNosPlanos(p: Planilhas) {
   return { areas: conta(areas), itens: conta(itens) };
 }
 
-export async function listarCadastrosDoPlano(p: Planilhas, quem: Autorizador): Promise<CadastrosDoPlano> {
+export async function listarCadastrosDoPlano(p: Dados, quem: Autorizador): Promise<CadastrosDoPlano> {
   exigirVer(quem);
   const [areas, itens, grupos] = await lerTabelas(p, [AreasPlano, ItensContabeis, GruposGasto] as const);
   const uso = await usoNosPlanos(p);
@@ -109,14 +109,14 @@ export interface PlanoLido {
   cadastros: CadastrosDoPlano;
 }
 
-async function lerGravadas(p: Planilhas) {
+async function lerGravadas(p: Dados) {
   const [plano] = await lerTabelas(p, [PlanoContas] as const);
   const registros = plano.ativos();
   const gravadas: LinhaGravada[] = registros.map((r) => ({ exercicio: r.exercicio, lote: r.lote, vigencia: r.vigencia, area_id: r.area_id, grupo_id: r.grupo_id, item_id: r.item_id }));
   return { registros, gravadas };
 }
 
-export async function lerPlano(p: Planilhas, quem: Autorizador, anoEscolhido?: number, agora: Date = new Date()): Promise<PlanoLido> {
+export async function lerPlano(p: Dados, quem: Autorizador, anoEscolhido?: number, agora: Date = new Date()): Promise<PlanoLido> {
   exigirVer(quem);
   const [exercicios, parametros] = await lerTabelas(p, [Exercicios, Parametros] as const);
   const { registros, gravadas } = await lerGravadas(p);
@@ -146,7 +146,7 @@ export async function lerPlano(p: Planilhas, quem: Autorizador, anoEscolhido?: n
 // Áreas do plano
 // ---------------------------------------------------------------------------
 
-export async function salvarAreaPlano(p: Planilhas, quem: Autorizador, dados: { id?: string; versao?: number; nome: string; codigo?: string | null }): Promise<void> {
+export async function salvarAreaPlano(p: Dados, quem: Autorizador, dados: { id?: string; versao?: number; nome: string; codigo?: string | null }): Promise<void> {
   exigirEditar(quem);
   const nome = limparNome(dados.nome);
   const [areas] = await lerTabelas(p, [AreasPlano] as const);
@@ -164,7 +164,7 @@ export async function salvarAreaPlano(p: Planilhas, quem: Autorizador, dados: { 
   if (colunasAlteradas.length) await registrarAuditoria(p, { usuario: quem.email, acao: 'alteracao', entidade: 'AreasPlano', registroId: alvo.id, detalhes: { colunas: colunasAlteradas } });
 }
 
-async function alternarAreaPlano(p: Planilhas, quem: Autorizador, id: string, versao: number, ativo: boolean): Promise<void> {
+async function alternarAreaPlano(p: Dados, quem: Autorizador, id: string, versao: number, ativo: boolean): Promise<void> {
   exigirEditar(quem);
   const [areas] = await lerTabelas(p, [AreasPlano] as const);
   const alvo = areas.porId(id);
@@ -178,14 +178,14 @@ async function alternarAreaPlano(p: Planilhas, quem: Autorizador, id: string, ve
   await atualizar(p, AreasPlano, id, versao, { ativo } as never, { email: quem.email });
   await registrarAuditoria(p, { usuario: quem.email, acao: ativo ? 'alteracao' : 'encerramento', entidade: 'AreasPlano', registroId: id, detalhes: { colunas: ['ativo'] } });
 }
-export const excluirAreaPlano = (p: Planilhas, q: Autorizador, id: string, v: number) => alternarAreaPlano(p, q, id, v, false);
-export const reativarAreaPlano = (p: Planilhas, q: Autorizador, id: string, v: number) => alternarAreaPlano(p, q, id, v, true);
+export const excluirAreaPlano = (p: Dados, q: Autorizador, id: string, v: number) => alternarAreaPlano(p, q, id, v, false);
+export const reativarAreaPlano = (p: Dados, q: Autorizador, id: string, v: number) => alternarAreaPlano(p, q, id, v, true);
 
 // ---------------------------------------------------------------------------
 // Itens contábeis
 // ---------------------------------------------------------------------------
 
-export async function salvarItemContabil(p: Planilhas, quem: Autorizador, dados: { id?: string; versao?: number; grupo_id: string; nome: string; codigo?: string | null }): Promise<void> {
+export async function salvarItemContabil(p: Dados, quem: Autorizador, dados: { id?: string; versao?: number; grupo_id: string; nome: string; codigo?: string | null }): Promise<void> {
   exigirEditar(quem);
   const nome = limparNome(dados.nome);
   const [itens, grupos] = await lerTabelas(p, [ItensContabeis, GruposGasto] as const);
@@ -206,7 +206,7 @@ export async function salvarItemContabil(p: Planilhas, quem: Autorizador, dados:
   if (colunasAlteradas.length) await registrarAuditoria(p, { usuario: quem.email, acao: 'alteracao', entidade: 'ItensContabeis', registroId: alvo.id, detalhes: { colunas: colunasAlteradas } });
 }
 
-async function alternarItem(p: Planilhas, quem: Autorizador, id: string, versao: number, ativo: boolean): Promise<void> {
+async function alternarItem(p: Dados, quem: Autorizador, id: string, versao: number, ativo: boolean): Promise<void> {
   exigirEditar(quem);
   const [itens, grupos] = await lerTabelas(p, [ItensContabeis, GruposGasto] as const);
   const alvo = itens.porId(id);
@@ -221,8 +221,8 @@ async function alternarItem(p: Planilhas, quem: Autorizador, id: string, versao:
   await atualizar(p, ItensContabeis, id, versao, { ativo } as never, { email: quem.email });
   await registrarAuditoria(p, { usuario: quem.email, acao: ativo ? 'alteracao' : 'encerramento', entidade: 'ItensContabeis', registroId: id, detalhes: { colunas: ['ativo'] } });
 }
-export const excluirItemContabil = (p: Planilhas, q: Autorizador, id: string, v: number) => alternarItem(p, q, id, v, false);
-export const reativarItemContabil = (p: Planilhas, q: Autorizador, id: string, v: number) => alternarItem(p, q, id, v, true);
+export const excluirItemContabil = (p: Dados, q: Autorizador, id: string, v: number) => alternarItem(p, q, id, v, false);
+export const reativarItemContabil = (p: Dados, q: Autorizador, id: string, v: number) => alternarItem(p, q, id, v, true);
 
 // ---------------------------------------------------------------------------
 // Gravar o plano
@@ -237,7 +237,7 @@ export interface DadosPlano {
 }
 
 /** Grava um lote novo com o plano completo do exercício (tudo ou nada). Nunca altera nem apaga lotes anteriores. */
-export async function salvarPlano(p: Planilhas, quem: Autorizador, dados: DadosPlano): Promise<{ lote: string }> {
+export async function salvarPlano(p: Dados, quem: Autorizador, dados: DadosPlano): Promise<{ lote: string }> {
   exigirEditar(quem);
   if (!Number.isInteger(dados.ano) || dados.ano < 2020 || dados.ano > 2100) throw new ErroPrevisao('Ano inválido.');
   const [exercicios, areas, grupos, itens] = await lerTabelas(p, [Exercicios, AreasPlano, GruposGasto, ItensContabeis] as const);

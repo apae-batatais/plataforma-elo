@@ -4,7 +4,7 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { armazenamentoNoBanco } from './apoio';
-import { lerTabela, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { lerTabela, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { popularDadosFicticios } from '@/nucleo/estrutura/dados-ficticios';
 import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
 import {
@@ -22,10 +22,10 @@ import { diaEmBrasilia, ehUrgente } from '../dominio/prazos';
 import { conferirTransicao, SITUACOES, type Acao } from '../dominio/pedido';
 import { manifesto } from '../manifesto';
 
-let p: Planilhas;
+let p: Dados;
 
 beforeEach(async () => {
-  p = { armazenamento: await armazenamentoNoBanco(), idDe: (c) => c };
+  p = { armazenamento: await armazenamentoNoBanco() };
   const permissoes = Object.entries(manifesto.permissoesPorPerfil).flatMap(([perfil, l]) => l.map((permissao) => ({ perfil, permissao })));
   await prepararEstrutura(p, { tabelas: [...TABELAS_COMUNICACAO] as never, perfis: manifesto.perfis, permissoes });
   await popularDadosFicticios(p);

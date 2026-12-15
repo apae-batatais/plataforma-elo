@@ -4,7 +4,7 @@
  * Só são gravados em armazenamento em memória (ver aplicacao.ts).
  */
 import { Faker, base, pt_BR } from '@faker-js/faker';
-import { inserir, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { inserir, type Dados } from '@/nucleo/dados/tabela';
 import { Areas, Atribuicoes, Papeis, Pessoas, Servicos, Usuarios, VinculosFamiliares, VinculosServico } from './tabelas';
 
 /** Unidades das instituições fictícias (demonstração e testes). */
@@ -51,7 +51,7 @@ export const USUARIOS_FICTICIOS = [
 
 const PARENTESCOS = ['mãe', 'pai', 'avó', 'avô', 'tia', 'irmã'];
 
-export async function popularDadosFicticios(p: Planilhas): Promise<{ atendidos: number }> {
+export async function popularDadosFicticios(p: Dados): Promise<{ atendidos: number }> {
   const f = new Faker({ locale: [pt_BR, base], seed: 2027 });
   const autor = { email: 'demonstracao', agora: () => new Date('2026-10-01T12:00:00Z') };
   const data = (d: Date) => d.toISOString().slice(0, 10);

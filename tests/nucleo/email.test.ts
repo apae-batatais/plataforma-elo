@@ -5,7 +5,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
 import { redeDeTeste } from '../apoio/rede-teste';
-import { lerTabela, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { lerTabela, type Dados } from '@/nucleo/dados/tabela';
 import { conferirMensagem, EnviadorGmail, EnviadorMemoria, ErroEmail, emailDoDominio, LIMITE_ANEXOS_BYTES, montarMime } from '@/nucleo/email/email';
 import { RegistrosAuditoria } from '@/nucleo/estrutura/tabelas';
 import {
@@ -19,7 +19,7 @@ import {
 
 vi.mock('server-only', () => ({}));
 
-let rede: Planilhas;
+let rede: Dados;
 const operadora = () => autorizadorDaRede(rede, 'rede@operadora.org', ['rede@operadora.org']);
 const dados = (extra: Partial<DadosInstituicao> = {}): DadosInstituicao => ({
   codigo: 'inst-a',

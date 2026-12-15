@@ -5,7 +5,7 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
 import { ErroArquivo } from '@/nucleo/armazenamento/arquivos';
-import { ErroConflito } from '@/nucleo/armazenamento/tabela';
+import { ErroConflito } from '@/nucleo/dados/tabela';
 import { iniciarEnvioAnexo } from '@/modulos/conhecimento/aplicacao/anexos';
 import { criarCategoria, mudarSituacaoCategoria } from '@/modulos/conhecimento/aplicacao/categorias';
 import { darCiencia, mudarArquivamento, salvarPublicacao } from '@/modulos/conhecimento/aplicacao/publicacoes';

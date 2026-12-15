@@ -5,12 +5,12 @@
  */
 import type { Autorizador } from '@/nucleo/acesso/autorizador';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
-import type { Planilhas } from '@/nucleo/armazenamento/tabela';
+import type { Dados } from '@/nucleo/dados/tabela';
 import { contem, MAX_RESULTADOS_POR_APP, type ResultadoDaBusca } from '@/nucleo/modulos/agenda-busca';
 import { listarPessoasVisiveis } from './servico';
 
 /** `termo` já vem normalizado (`termoDeBusca`). */
-export async function buscarPessoas(p: Planilhas, quem: Autorizador, termo: string, agora = new Date()): Promise<ResultadoDaBusca[]> {
+export async function buscarPessoas(p: Dados, quem: Autorizador, termo: string, agora = new Date()): Promise<ResultadoDaBusca[]> {
   if (!quem.temPermissaoAlgumEscopo('core.pessoas.ver')) return [];
   const achadas = (await listarPessoasVisiveis(p, quem)).filter((x) => contem(x.nome, termo)).slice(0, MAX_RESULTADOS_POR_APP);
   if (achadas.length)

@@ -11,7 +11,7 @@
  * - Parametros: ajustes da Comunicação (ex.: antecedência mínima, em dias úteis).
  */
 import { z } from 'zod';
-import { booleano, definirTabela, numeroOpcional, texto, textoOpcional, type Registro } from '@/nucleo/armazenamento/tabela';
+import { booleano, definirTabela, numeroOpcional, texto, textoOpcional, type Registro } from '@/nucleo/dados/tabela';
 import type { TipoData } from '../dominio/calendario';
 import { SITUACOES_ENVIO, TIPOS_ENVIO } from '../dominio/envio';
 import { SITUACOES, TIPOS_PECA } from '../dominio/pedido';

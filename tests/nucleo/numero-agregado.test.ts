@@ -1,7 +1,7 @@
 /** Número agregado protegido (ADR-023): mínimo de 5 pessoas, aplicado na origem. */
 import { describe, expect, it } from 'vitest';
-import { armazenamentoDeTeste } from '../apoio/planilhas-teste';
-import { inserir, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { armazenamentoDeTeste } from '../apoio/dados-teste';
+import { inserir, type Dados } from '@/nucleo/dados/tabela';
 import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
 import { Pessoas, Servicos, VinculosServico } from '@/nucleo/estrutura/tabelas';
 import { MINIMO_DE_PESSOAS, numeroAgregado } from '@/nucleo/ligacoes/numero-agregado';
@@ -36,7 +36,7 @@ describe('numeroAgregado', () => {
 
 describe('vinculosAtivosProtegido', () => {
   async function planilhaCom(qtd: number, extra?: { saida: string }) {
-    const p: Planilhas = { armazenamento: await armazenamentoDeTeste(), idDe: (c) => c };
+    const p: Dados = { armazenamento: await armazenamentoDeTeste() };
     await prepararEstrutura(p, { tabelas: [], perfis: [], permissoes: [] });
     const autor = { email: 'teste' };
     // No banco, vínculo exige pessoa e serviço cadastrados (chave estrangeira).

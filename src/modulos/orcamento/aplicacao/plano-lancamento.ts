@@ -5,7 +5,7 @@
  * O plano só orienta: aqui só se confere erro de dado (item de outro grupo, cadastro inexistente);
  * "fora do plano" vira aviso na tela, nunca recusa.
  */
-import { lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { AreasPlano, ItensContabeis, PlanoContas } from '../dados/tabelas';
 import { conferirItemEArea, versaoParaLancar, type LinhaPlano } from '../dominio/plano-contas';
 
@@ -19,7 +19,7 @@ export interface OpcoesPlano {
 const hojeBrasilia = (agora: Date) => new Date(agora.getTime() - 3 * 3600_000).toISOString().slice(0, 10);
 
 /** Opções do plano para os formulários de despesa e de realizado. `data` (AAAA-MM-DD) é a do lançamento; padrão: hoje. */
-export async function opcoesDoPlano(p: Planilhas, ano: number, data?: string, agora: Date = new Date()): Promise<OpcoesPlano> {
+export async function opcoesDoPlano(p: Dados, ano: number, data?: string, agora: Date = new Date()): Promise<OpcoesPlano> {
   const [areas, itens, plano] = await lerTabelas(p, [AreasPlano, ItensContabeis, PlanoContas] as const);
   const gravadas = plano.ativos().map((r) => ({ exercicio: r.exercicio, lote: r.lote, vigencia: r.vigencia, area_id: r.area_id, grupo_id: r.grupo_id, item_id: r.item_id }));
   const versao = versaoParaLancar(gravadas, ano, data ?? hojeBrasilia(agora));
@@ -33,7 +33,7 @@ export async function opcoesDoPlano(p: Planilhas, ano: number, data?: string, ag
 
 /** Erros de dado do item e da área escolhidos (vazio = pode gravar). */
 export async function errosDoItemEDaArea(
-  p: Planilhas,
+  p: Dados,
   dados: { grupo_id: string | null; item_id: string | null; area_plano_id: string | null },
   atual?: { item_id: string | null; area_plano_id: string | null },
 ): Promise<string[]> {

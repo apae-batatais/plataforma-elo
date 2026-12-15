@@ -6,7 +6,7 @@
  * O nº de profissionais vem da lotação da folha (só totais).
  */
 import { ErroPermissao, type Autorizador } from '@/nucleo/acesso/autorizador';
-import { atualizar, inserir, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, inserir, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { Areas, Servicos } from '@/nucleo/estrutura/tabelas';
 import { analisarArea, type AnaliseArea, type BaseRateio, type CentroAnalise, type TipoCentro } from '../dominio/analise-area';
@@ -35,7 +35,7 @@ export interface LinhaCentro extends CentroAnalise {
   classificado: boolean;
 }
 
-export async function listarCentros(p: Planilhas, quem: Autorizador): Promise<LinhaCentro[]> {
+export async function listarCentros(p: Dados, quem: Autorizador): Promise<LinhaCentro[]> {
   exigirVer(quem);
   const [servicos, areas, centros] = await lerTabelas(p, [Servicos, Areas, CentrosCusto] as const);
   const prof = quem.temPermissao('orcamento.folha.ver') ? await profissionaisPorServico(p) : new Map<string, number>();
@@ -66,7 +66,7 @@ export async function listarCentros(p: Planilhas, quem: Autorizador): Promise<Li
 }
 
 export async function salvarCentro(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   dados: { servico: string; tipo: TipoCentro; atendidos: number | null; sessoes: number | null; area_m2: number | null; vagas?: number | null; regra_rateio_id?: string | null },
 ): Promise<void> {
@@ -132,7 +132,7 @@ export interface PainelArea {
 }
 
 export async function painelPorArea(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   filtro: { ano?: number; area?: string; categorias?: Categoria[]; base?: BaseRateio; incluirCedidos?: boolean },
 ): Promise<PainelArea> {

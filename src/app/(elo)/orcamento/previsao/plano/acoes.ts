@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { ErroConflito } from '@/nucleo/armazenamento/tabela';
+import { ErroConflito } from '@/nucleo/dados/tabela';
 import { ErroValidacaoFolha } from '@/modulos/orcamento/aplicacao/folha';
 import {
   excluirAreaPlano, excluirItemContabil, reativarAreaPlano, reativarItemContabil, salvarAreaPlano, salvarItemContabil, salvarPlano,

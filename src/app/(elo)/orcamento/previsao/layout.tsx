@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 import { Exercicios } from '@/modulos/orcamento/dados/tabelas';
 import { ErroArmazenamento, ErroEstruturaAusente } from '@/nucleo/armazenamento/armazenamento';
-import { lerTabelas } from '@/nucleo/armazenamento/tabela';
+import { lerTabelas } from '@/nucleo/dados/tabela';
 import { obterAplicacao } from '@/plataforma/aplicacao';
 import { usuarioLogado } from '@/plataforma/sessao';
 import { ConfiguracaoInvalida } from '../../configuracao-invalida';

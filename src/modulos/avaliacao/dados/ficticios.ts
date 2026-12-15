@@ -6,7 +6,7 @@
  * O sorteio usa semente fixa: a demonstração mostra sempre os mesmos números.
  */
 import { Autorizador } from '@/nucleo/acesso/autorizador';
-import { lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { Atribuicoes, PerfilPermissoes, Servicos, Usuarios } from '@/nucleo/estrutura/tabelas';
 import { cadastrarInstrumento, pessoasParaAplicar, salvarAplicacao } from '../aplicacao/aplicacoes';
 import { salvarAvaliacao } from '../aplicacao/avaliacoes';
@@ -39,7 +39,7 @@ const SERVICOS = [
 ];
 const LETRAS = 'ABCDEFGIJLMNOPRSTV';
 
-export async function popularAvaliacoesFicticias(p: Planilhas): Promise<void> {
+export async function popularAvaliacoesFicticias(p: Dados): Promise<void> {
   const [usuarios, atribuicoes, perfilPermissoes, servicos] = await lerTabelas(p, [Usuarios, Atribuicoes, PerfilPermissoes, Servicos] as const);
   const existentes = new Set(servicos.ativos().map((s) => s.codigo));
   const diretoria = new Autorizador('diretoria@exemplo.local', {
@@ -149,7 +149,7 @@ export const INSTRUMENTO_DEMONSTRACAO = {
 };
 
 /** Cadastra o instrumento fictício e uma pessoa da UR com duas aplicações concluídas (para ver o comparativo). */
-export async function popularAplicacoesFicticias(p: Planilhas): Promise<void> {
+export async function popularAplicacoesFicticias(p: Dados): Promise<void> {
   const [usuarios, atribuicoes, perfilPermissoes, servicos] = await lerTabelas(p, [Usuarios, Atribuicoes, PerfilPermissoes, Servicos] as const);
   const diretoria = new Autorizador('diretoria@exemplo.local', {
     usuarios: usuarios.ativos(),

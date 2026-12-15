@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { atualizar, ErroConflito, inserir, lerTabela } from '@/nucleo/armazenamento/tabela';
+import { atualizar, ErroConflito, inserir, lerTabela } from '@/nucleo/dados/tabela';
 import { ArmazenamentoNucleoBanco } from '@/nucleo/banco/armazenamento-banco';
 import { criarBancoPglite } from '@/nucleo/banco/pglite';
 import { TABELAS_DO_NUCLEO } from '@/nucleo/estrutura/tabelas';
@@ -9,7 +9,7 @@ const autor = { email: 'admin@exemplo.org.br', agora: () => new Date('2026-03-04
 
 async function abrir() {
   const banco = await criarBancoPglite();
-  return { banco, p: { armazenamento: new ArmazenamentoNucleoBanco(banco, [...TABELAS_DO_NUCLEO, ...TABELAS_EDUCACAO]), idDe: (c: string) => c } };
+  return { banco, p: { armazenamento: new ArmazenamentoNucleoBanco(banco, [...TABELAS_DO_NUCLEO, ...TABELAS_EDUCACAO]) } };
 }
 
 describe('Educação no banco', () => {

@@ -5,7 +5,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Autorizador, ErroPermissao } from '@/nucleo/acesso/autorizador';
 import { armazenamentoNoBanco } from './apoio';
-import { inserir, lerTabela, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { inserir, lerTabela, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { popularDadosFicticios } from '@/nucleo/estrutura/dados-ficticios';
 import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
 import { Atribuicoes, PerfilPermissoes, RegistrosAuditoria, Servicos, Usuarios } from '@/nucleo/estrutura/tabelas';
@@ -33,7 +33,7 @@ import { EspacoIndisponibilidades, Espacos, RequisicaoCentros, RequisicaoHistori
 import { conferirFechamento, horariosSeCruzam, reservasEmConflito } from '../dominio/espaco';
 import { manifesto } from '../manifesto';
 
-let p: Planilhas;
+let p: Dados;
 let tipoId: string;
 let salao: string;
 let sala: string;
@@ -66,7 +66,7 @@ const decidir = async (email: string, id: string, acao: 'aprovar' | 'devolver' |
   decidirRequisicao(p, await como(email), id, await versao(id), acao, comentario, { agora: AGORA, confirmarConflito: confirmar });
 
 beforeEach(async () => {
-  p = { armazenamento: await armazenamentoNoBanco(), idDe: (c) => c };
+  p = { armazenamento: await armazenamentoNoBanco() };
   const permissoes = Object.entries(manifesto.permissoesPorPerfil).flatMap(([perfil, l]) => l.map((permissao) => ({ perfil, permissao })));
   await prepararEstrutura(p, { tabelas: [...TABELAS_REQUISICOES] as never, perfis: manifesto.perfis, permissoes });
   await popularDadosFicticios(p);

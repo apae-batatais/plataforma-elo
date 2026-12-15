@@ -8,7 +8,7 @@
  */
 import type { Autorizador } from '@/nucleo/acesso/autorizador';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { atualizar, inserir, lerTabela, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, inserir, lerTabela, type Dados } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { Credenciais, type RegCredencial, type SERVICOS_DE_CREDENCIAL } from '@/nucleo/estrutura/tabelas';
 import { cifrar, decifrar } from './cifra';
@@ -42,7 +42,7 @@ function situacaoEfetiva(c: RegCredencial, agora: Date): SituacaoDaCredencial['s
 
 /** Estado da conta, sem o segredo. Só quem tem a permissão informada vê. */
 export async function situacaoDaCredencial(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   permissao: string,
   instituicao: string,
@@ -60,7 +60,7 @@ export async function situacaoDaCredencial(
  * (ex.: a Comunicação decide se oferece "Publicar pelo Elo").
  */
 export async function situacaoPublicaDaCredencial(
-  p: Planilhas,
+  p: Dados,
   instituicao: string,
   servico: ServicoDeCredencial,
   agora = new Date(),
@@ -80,7 +80,7 @@ export interface DadosDaConexao {
 
 /** Conecta (ou reconecta a mesma conta). Outra conta, com uma já ativa, exige desconectar antes. */
 export async function conectarCredencial(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   permissao: string,
   d: DadosDaConexao,
@@ -113,7 +113,7 @@ export async function conectarCredencial(
 
 /** Encerra a conexão: zera o valor cifrado e marca "desconectada". A linha fica. */
 export async function desconectarCredencial(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   permissao: string,
   instituicao: string,
@@ -138,7 +138,7 @@ export interface SegredoLido {
  * se não há conta conectada ou se venceu. O valor nunca deve ser repassado a telas, rotas, logs nem erros.
  */
 export async function segredoDaCredencial(
-  p: Planilhas,
+  p: Dados,
   instituicao: string,
   servico: ServicoDeCredencial,
   opcoes: { agora?: Date; segredo?: string } = {},
@@ -157,7 +157,7 @@ export type ResultadoDaRenovacao = 'nenhuma' | 'em_dia' | 'renovada' | 'expirand
  * Idempotente: sem nada a fazer, não grava.
  */
 export async function renovarCredencial(
-  p: Planilhas,
+  p: Dados,
   instituicao: string,
   servico: ServicoDeCredencial,
   renovar: (valor: string) => Promise<{ valor: string; venceEm: Date }>,

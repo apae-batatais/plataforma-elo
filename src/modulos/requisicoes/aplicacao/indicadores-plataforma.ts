@@ -3,7 +3,7 @@
  * Usa o mesmo cálculo do Painel de prazos (`painelDePrazos`): os números nunca divergem.
  */
 import type { Autorizador } from '@/nucleo/acesso/autorizador';
-import type { Planilhas } from '@/nucleo/armazenamento/tabela';
+import type { Dados } from '@/nucleo/dados/tabela';
 import { mesAtualEmBrasilia, type DefinicaoDeIndicador, type IndicadorCalculado, type PeriodoDoPainel } from '@/capacidades/indicadores';
 import type { Contagem } from '../dominio/painel';
 import { painelDePrazos } from './requisicoes';
@@ -23,7 +23,7 @@ export const DEFINICOES_REQUISICOES = {
 };
 
 /** Lança `ErroPermissao` se a pessoa não tem o painel de prazos em nenhum escopo. */
-export async function indicadoresDaPlataforma(p: Planilhas, quem: Autorizador, periodo: PeriodoDoPainel): Promise<IndicadorCalculado[]> {
+export async function indicadoresDaPlataforma(p: Dados, quem: Autorizador, periodo: PeriodoDoPainel): Promise<IndicadorCalculado[]> {
   const agora = periodo.agora ?? new Date();
   const painel = await painelDePrazos(p, quem, { de: `${periodo.ano}-01`, ate: `${periodo.ano}-12` }, { agora });
   const corrente = mesAtualEmBrasilia(agora);

@@ -1,4 +1,4 @@
-import { ErroConflito, lerTabela, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { ErroConflito, lerTabela, type Dados } from '@/nucleo/dados/tabela';
 import { ArmazenamentoNucleoBanco } from '@/nucleo/banco/armazenamento-banco';
 import { criarBancoPglite } from '@/nucleo/banco/pglite';
 import { EnviadorMemoria } from '@/nucleo/email/email';
@@ -13,7 +13,7 @@ export const AGORA = new Date('2026-12-01T12:00:00Z');
 /** Banco de uma instituição de teste (PGlite com as mesmas migrações do Neon). */
 export async function abrir() {
   const banco = await criarBancoPglite();
-  const p: Planilhas = { armazenamento: new ArmazenamentoNucleoBanco(banco, [...TABELAS_DO_NUCLEO, ...TABELAS_TALENTOS]), idDe: (c) => c };
+  const p: Dados = { armazenamento: new ArmazenamentoNucleoBanco(banco, [...TABELAS_DO_NUCLEO, ...TABELAS_TALENTOS]) };
   const email = new EnviadorMemoria('nao-responda@exemplo.local');
   const ctx: ContextoConta = { email, enderecoBase: 'https://inst.exemplo.local', agora: AGORA, limite: new LimiteDeTentativas() };
   return { banco, p, email, ctx };
@@ -31,4 +31,4 @@ export async function candidatoConfirmado(a: Awaited<ReturnType<typeof abrir>>, 
   return { id, email, senha, sessao: { tipo: 'candidato' as const, candidatoId: id } };
 }
 
-export const candidatos = async (p: Planilhas) => (await lerTabela(p, Candidatos)).todos();
+export const candidatos = async (p: Dados) => (await lerTabela(p, Candidatos)).todos();

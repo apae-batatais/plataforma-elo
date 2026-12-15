@@ -7,8 +7,8 @@
  * Nada é apagado: tirar uma origem encerra a linha (ativo = FALSE). Auditoria registra colunas, nunca valores.
  */
 import { ErroPermissao, type Autorizador } from '@/nucleo/acesso/autorizador';
-import { atualizarVarios, inserir, inserirRegistros, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
-import { atualizar } from '@/nucleo/armazenamento/tabela';
+import { atualizarVarios, inserir, inserirRegistros, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
+import { atualizar } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { CategoriasPlanoOrigens, Contas, Fontes, FontesTermo, GruposGasto } from '../dados/tabelas';
 import {
@@ -68,7 +68,7 @@ const ordemTexto = (a: string, b: string) => a.localeCompare(b, 'pt-BR');
 const rotuloConta = (c: { banco: string; agencia: string | null; conta: string | null }) =>
   [c.banco, c.agencia && `ag. ${c.agencia}`, c.conta && `conta ${c.conta}`].filter(Boolean).join(' · ');
 
-export async function listarFontesDosTermos(p: Planilhas, quem: Autorizador, catalogo: CatalogoParcerias): Promise<FontesDosTermos> {
+export async function listarFontesDosTermos(p: Dados, quem: Autorizador, catalogo: CatalogoParcerias): Promise<FontesDosTermos> {
   exigirVer(quem);
   const [termos, [ligacoes, origens, contas, fontes, grupos]] = await Promise.all([
     catalogo(),
@@ -127,7 +127,7 @@ async function exigirFonteDoCatalogo(catalogo: CatalogoParcerias, fonteTermoId: 
 
 /** Liga (ou troca a ligação de) uma fonte de termo. `versao` é a lida na tela (0 = ainda sem ligação). */
 export async function salvarLigacao(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   catalogo: CatalogoParcerias,
   dados: { fonteTermoId: string; fonteId: string; contaId: string | null; versao: number },
@@ -158,7 +158,7 @@ export async function salvarLigacao(
  * Categoria que não está no plano da fonte (em Parcerias) é ignorada.
  */
 export async function salvarOrigensDoPlano(
-  p: Planilhas,
+  p: Dados,
   quem: Autorizador,
   catalogo: CatalogoParcerias,
   fonteTermoId: string,

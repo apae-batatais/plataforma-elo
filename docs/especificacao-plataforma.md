@@ -571,7 +571,7 @@ anterior (`fim`, `ativo = FALSE`) e cria outro.
    `documento`, para quem não tem a permissão (testar que o documento não vaza).
 9. Sem encarregado cadastrado, a Ajuda mostra o aviso da seção Telas; nada quebra.
 10. A demonstração começa **sem** encarregado (para a Diretoria ver o estado vazio); os testes usam
-    dados de `tests/apoio/planilhas-teste.ts`, com CPF e CNPJ de teste válidos gerados no próprio teste.
+    dados de `tests/apoio/dados-teste.ts`, com CPF e CNPJ de teste válidos gerados no próprio teste.
 
 ### Telas
 **Administração › Encarregado de dados** (`/admin/encarregado`), no menu Administração para quem

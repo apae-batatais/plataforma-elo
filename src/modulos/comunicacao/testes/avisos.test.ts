@@ -1,7 +1,7 @@
 /** Avisos e lembrete por e-mail (ADR-027, entrega 3), com dados FICTÍCIOS e e-mail em memória. */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { lerTabela, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { lerTabela, type Dados } from '@/nucleo/dados/tabela';
 import { EnviadorMemoria } from '@/nucleo/email/email';
 import { contarAvisosFalhos, rodarAvisos } from '../aplicacao/avisos';
 import { lerAvisosPorEmail, salvarAvisosPorEmail } from '../aplicacao/configuracoes';
@@ -11,7 +11,7 @@ import { agendarPedido, contadoresComunicacao, decidirPedido, enviarPedido, publ
 import { EnviosComunicacao, HistoricoComunicacao, PedidosComunicacao } from '../dados/tabelas';
 import { auditoriaDe, COMUNICACAO, COORDENACAO, como, DIRETORIA, FUNCIONARIO, planilhasDeComunicacao } from './apoio';
 
-let p: Planilhas;
+let p: Dados;
 let email: EnviadorMemoria;
 const SEXTA = new Date('2026-11-06T15:00:00Z');
 const COM_EMAIL: { agora: Date; emailDisponivel?: boolean } = { agora: SEXTA, emailDisponivel: true };
@@ -154,7 +154,7 @@ describe('rotina dos avisos', () => {
     await revisar(id, 'iniciar_revisao');
     await revisar(id, 'devolver');
     const { Usuarios } = await import('@/nucleo/estrutura/tabelas');
-    const { atualizar } = await import('@/nucleo/armazenamento/tabela');
+    const { atualizar } = await import('@/nucleo/dados/tabela');
     const u = (await lerTabela(p, Usuarios)).ativos().find((x) => x.email === FUNCIONARIO)!;
     await atualizar(p, Usuarios, u.id, u.versao, { ativo: false } as never, { email: DIRETORIA, agora: () => SEXTA });
     await rodarAvisos(p, meios(), SEXTA);

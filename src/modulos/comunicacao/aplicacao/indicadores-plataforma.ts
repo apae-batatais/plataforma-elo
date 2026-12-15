@@ -4,7 +4,7 @@
  */
 import type { Autorizador } from '@/nucleo/acesso/autorizador';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { feriadosAtivos } from '@/nucleo/feriados/feriados';
 import { mesAtualEmBrasilia, MESES_DO_ANO, type DefinicaoDeIndicador, type IndicadorCalculado, type PeriodoDoPainel, type PontoDeIndicador } from '@/capacidades/indicadores';
 import { CalendarioComunicacao, HistoricoComunicacao, PedidosComunicacao } from '../dados/tabelas';
@@ -34,7 +34,7 @@ const EXTRATORES: Record<string, Extrator> = {
 };
 
 /** Lança `ErroPermissao` sem `comunicacao.indicadores`. */
-export async function indicadoresDaPlataforma(p: Planilhas, quem: Autorizador, periodo: PeriodoDoPainel): Promise<IndicadorCalculado[]> {
+export async function indicadoresDaPlataforma(p: Dados, quem: Autorizador, periodo: PeriodoDoPainel): Promise<IndicadorCalculado[]> {
   if (!quem.temPermissao('comunicacao.indicadores')) throw new ErroPermissao();
   const corrente = mesAtualEmBrasilia(periodo.agora ?? new Date());
   const [pedidos, historico, calendario] = await lerTabelas(p, [PedidosComunicacao, HistoricoComunicacao, CalendarioComunicacao] as const);

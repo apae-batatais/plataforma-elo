@@ -6,7 +6,7 @@
  * - Nunca sai número de aderência, senha, token nem o código do arquivo no Drive.
  */
 import { ErroPermissao, type Autorizador } from '@/nucleo/acesso/autorizador';
-import { atualizar, atualizarVarios, inserir, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, atualizarVarios, inserir, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { Areas, Servicos } from '@/nucleo/estrutura/tabelas';
 import {
@@ -23,7 +23,7 @@ export interface Opcoes {
 }
 
 const autoriaDe = (quem: Autorizador, agora: Date) => ({ email: quem.email, agora: () => agora });
-const auditar = (p: Planilhas, quem: Autorizador, acao: 'inclusao' | 'alteracao' | 'encerramento' | 'leitura', entidade: string, registroId: string, colunas: string[], agora: Date) =>
+const auditar = (p: Dados, quem: Autorizador, acao: 'inclusao' | 'alteracao' | 'encerramento' | 'leitura', entidade: string, registroId: string, colunas: string[], agora: Date) =>
   registrarAuditoria(p, { usuario: quem.email, acao, entidade, registroId, detalhes: { colunas } }, agora);
 
 const limpar = (s: string) => s.trim().replace(/\s+/g, ' ');
@@ -47,7 +47,7 @@ export interface VagaDaTela {
 }
 
 /** As vagas que a pessoa pode ver: RH/Diretoria, todas; coordenador, só as da própria área ou serviço. */
-export async function listarVagas(p: Planilhas, quem: Autorizador): Promise<VagaDaTela[]> {
+export async function listarVagas(p: Dados, quem: Autorizador): Promise<VagaDaTela[]> {
   const [vagas, cargos, modelos, candidaturas, areas, servicos] = await lerTabelas(p, [Vagas, Cargos, ModelosEtapas, Candidaturas, Areas, Servicos] as const);
   if (!quem.temPermissao(PERMISSAO_VAGAS) && !quem.temPermissao(PERMISSAO_VER_TODAS) && !quem.temPermissaoAlgumEscopo(PERMISSAO_AVANCAR)) throw new ErroPermissao();
   const visiveis = vagas.ativos().filter((v) => quem.temPermissao(PERMISSAO_VAGAS) || podeVerCandidatosDaVaga(quem, v));
@@ -84,7 +84,7 @@ export interface DadosDaVaga {
   descricao?: string;
 }
 
-export async function abrirVaga(p: Planilhas, quem: Autorizador, dados: DadosDaVaga, opcoes: Opcoes = {}): Promise<{ id: string }> {
+export async function abrirVaga(p: Dados, quem: Autorizador, dados: DadosDaVaga, opcoes: Opcoes = {}): Promise<{ id: string }> {
   if (!quem.temPermissao(PERMISSAO_VAGAS)) throw new ErroPermissao();
   const agora = opcoes.agora ?? new Date();
   const titulo = limpar(dados.titulo);
@@ -117,7 +117,7 @@ export async function abrirVaga(p: Planilhas, quem: Autorizador, dados: DadosDaV
 }
 
 /** Encerra a vaga e marca as candidaturas em andamento como "desistiu" (motivo "Vaga encerrada"). Nada é apagado. */
-export async function encerrarVaga(p: Planilhas, quem: Autorizador, id: string, versao: number, opcoes: Opcoes = {}): Promise<{ candidaturasEncerradas: number }> {
+export async function encerrarVaga(p: Dados, quem: Autorizador, id: string, versao: number, opcoes: Opcoes = {}): Promise<{ candidaturasEncerradas: number }> {
   if (!quem.temPermissao(PERMISSAO_VAGAS)) throw new ErroPermissao();
   const agora = opcoes.agora ?? new Date();
   const [vagas, candidaturas, historico] = await lerTabelas(p, [Vagas, Candidaturas, HistoricoEtapaCandidatura] as const);
@@ -160,7 +160,7 @@ function aderenciaDe(lista: { caracteristica_id: string; faixa: Faixa; candidatu
     .map((a) => ({ caracteristica: caracteristicas.porId(a.caracteristica_id)?.nome ?? 'Característica', faixa: a.faixa, rotulo: ROTULO_FAIXA[a.faixa] }));
 }
 
-async function vagaVisivel(p: Planilhas, quem: Autorizador, vagaId: string): Promise<RegVaga> {
+async function vagaVisivel(p: Dados, quem: Autorizador, vagaId: string): Promise<RegVaga> {
   const [vagas] = await lerTabelas(p, [Vagas] as const);
   const vaga = vagas.porId(vagaId);
   // Quem não pode ver recebe o mesmo erro de "não existe": não revela vaga de outra área.
@@ -168,7 +168,7 @@ async function vagaVisivel(p: Planilhas, quem: Autorizador, vagaId: string): Pro
   return vaga;
 }
 
-export async function vagaDaGestao(p: Planilhas, quem: Autorizador, vagaId: string): Promise<{ vaga: VagaDaTela; etapas: EtapaDaVaga[]; podeAvancar: boolean; podeGerenciar: boolean }> {
+export async function vagaDaGestao(p: Dados, quem: Autorizador, vagaId: string): Promise<{ vaga: VagaDaTela; etapas: EtapaDaVaga[]; podeAvancar: boolean; podeGerenciar: boolean }> {
   const vaga = await vagaVisivel(p, quem, vagaId);
   const vaga2 = (await listarVagas(p, quem)).find((v) => v.id === vagaId);
   if (!vaga2) throw new ErroTalentos('Vaga não encontrada.');
@@ -176,7 +176,7 @@ export async function vagaDaGestao(p: Planilhas, quem: Autorizador, vagaId: stri
 }
 
 /** Candidatos da vaga, com a fase e a aderência (só a faixa). Registra a leitura. */
-export async function candidatosDaVaga(p: Planilhas, quem: Autorizador, vagaId: string, opcoes: Opcoes = {}): Promise<CandidatoDaVaga[]> {
+export async function candidatosDaVaga(p: Dados, quem: Autorizador, vagaId: string, opcoes: Opcoes = {}): Promise<CandidatoDaVaga[]> {
   const agora = opcoes.agora ?? new Date();
   const vaga = await vagaVisivel(p, quem, vagaId);
   const [candidaturas, candidatos, aderencias, caracteristicas, respostas] = await lerTabelas(p, [Candidaturas, Candidatos, CandidaturasAderencia, Caracteristicas, RespostasFit] as const);
@@ -221,7 +221,7 @@ export interface DetalheDoCandidato {
   historico: { etapa: string; entrouEm: string; saiuEm: string | null; movidoPor: string; motivo: string | null }[];
 }
 
-export async function detalheDaCandidatura(p: Planilhas, quem: Autorizador, candidaturaId: string, opcoes: Opcoes = {}): Promise<DetalheDoCandidato> {
+export async function detalheDaCandidatura(p: Dados, quem: Autorizador, candidaturaId: string, opcoes: Opcoes = {}): Promise<DetalheDoCandidato> {
   const agora = opcoes.agora ?? new Date();
   const [candidaturas, vagas] = await lerTabelas(p, [Candidaturas, Vagas] as const);
   const c = candidaturas.porId(candidaturaId);
@@ -268,7 +268,7 @@ export async function detalheDaCandidatura(p: Planilhas, quem: Autorizador, cand
 
 type Movimento = { tipo: 'avancar' } | { tipo: 'voltar' } | { tipo: 'decidir'; resultado: 'aprovado' | 'reprovado' };
 
-async function mover(p: Planilhas, quem: Autorizador, candidaturaId: string, versao: number, movimento: Movimento, motivoBruto: string | undefined, agora: Date): Promise<void> {
+async function mover(p: Dados, quem: Autorizador, candidaturaId: string, versao: number, movimento: Movimento, motivoBruto: string | undefined, agora: Date): Promise<void> {
   const [candidaturas, vagas, historico, respostas] = await lerTabelas(p, [Candidaturas, Vagas, HistoricoEtapaCandidatura, RespostasFit] as const);
   const c = candidaturas.porId(candidaturaId);
   const vaga = c && vagas.porId(c.vaga_id);
@@ -318,18 +318,18 @@ async function mover(p: Planilhas, quem: Autorizador, candidaturaId: string, ver
   }
 }
 
-export const avancarEtapa = (p: Planilhas, quem: Autorizador, candidaturaId: string, versao: number, dados: { motivo?: string } = {}, o: Opcoes = {}) =>
+export const avancarEtapa = (p: Dados, quem: Autorizador, candidaturaId: string, versao: number, dados: { motivo?: string } = {}, o: Opcoes = {}) =>
   mover(p, quem, candidaturaId, versao, { tipo: 'avancar' }, dados.motivo, o.agora ?? new Date());
 
-export const voltarEtapa = (p: Planilhas, quem: Autorizador, candidaturaId: string, versao: number, dados: { motivo?: string } = {}, o: Opcoes = {}) =>
+export const voltarEtapa = (p: Dados, quem: Autorizador, candidaturaId: string, versao: number, dados: { motivo?: string } = {}, o: Opcoes = {}) =>
   mover(p, quem, candidaturaId, versao, { tipo: 'voltar' }, dados.motivo, o.agora ?? new Date());
 
-export const decidirCandidatura = (p: Planilhas, quem: Autorizador, candidaturaId: string, versao: number, resultado: 'aprovado' | 'reprovado', dados: { motivo?: string } = {}, o: Opcoes = {}) =>
+export const decidirCandidatura = (p: Dados, quem: Autorizador, candidaturaId: string, versao: number, resultado: 'aprovado' | 'reprovado', dados: { motivo?: string } = {}, o: Opcoes = {}) =>
   mover(p, quem, candidaturaId, versao, { tipo: 'decidir', resultado }, dados.motivo, o.agora ?? new Date());
 
 
 /** O que a tela "Abrir vaga" oferece: cargos, modelos, áreas e serviços ativos. */
-export async function opcoesParaAbrirVaga(p: Planilhas, quem: Autorizador) {
+export async function opcoesParaAbrirVaga(p: Dados, quem: Autorizador) {
   if (!quem.temPermissao(PERMISSAO_VAGAS)) throw new ErroPermissao();
   const [cargos, modelos, areas, servicos] = await lerTabelas(p, [Cargos, ModelosEtapas, Areas, Servicos] as const);
   return {

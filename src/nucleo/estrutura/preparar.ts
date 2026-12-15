@@ -4,7 +4,7 @@
  * quantas vezes for preciso: nunca apaga nem altera o que já existe.
  */
 import type { z } from 'zod';
-import { atualizarVarios, inserirVarios, lerTabelas, type DefinicaoTabela, type Entrada, type Planilhas, type TabelaLida } from '@/nucleo/armazenamento/tabela';
+import { atualizarVarios, inserirVarios, lerTabelas, type DefinicaoTabela, type Entrada, type Dados, type TabelaLida } from '@/nucleo/dados/tabela';
 import { copiarFeriados } from '@/nucleo/feriados/feriados';
 import { AREAS_INICIAIS, PERFIS_INICIAIS, PERMISSOES_INICIAIS, UNIDADES_PADRAO } from './dados-iniciais';
 import { Areas, PerfilPermissoes, Perfis, TABELAS_DO_NUCLEO, Unidades } from './tabelas';
@@ -26,11 +26,11 @@ export interface EstruturaDosModulos {
   /** Permissões que uma versão anterior deu e que deixaram de valer: "Aplicar atualização" desativa. */
   permissoesRetiradas?: readonly { perfil: string; permissao: string }[];
   /** Feriados que um módulo guardava por conta própria; "Aplicar atualização" copia para o Núcleo (sem repetir data). */
-  feriadosAntigos?: { planilha: string; ler: (p: Planilhas) => Promise<readonly { data: string; nome: string }[]> };
+  feriadosAntigos?: { planilha: string; ler: (p: Dados) => Promise<readonly { data: string; nome: string }[]> };
 }
 
 export async function prepararEstrutura(
-  p: Planilhas,
+  p: Dados,
   modulos: EstruturaDosModulos = {},
   autor = 'sistema',
   /** Unidades da instituição (do cadastro dela); gravadas só se a aba estiver vazia. */
@@ -89,7 +89,7 @@ export interface ConferenciaEstrutura {
  * atualização que traz permissões novas, elas só valem após "Aplicar atualização":
  * até lá, itens de menu somem para os perfis afetados.
  */
-export async function conferirEstrutura(p: Planilhas, modulos: EstruturaDosModulos = {}): Promise<ConferenciaEstrutura> {
+export async function conferirEstrutura(p: Dados, modulos: EstruturaDosModulos = {}): Promise<ConferenciaEstrutura> {
   const [perfis, permissoes] = await lerTabelas(p, [Perfis, PerfilPermissoes] as const);
   const temPerfil = new Set(perfis.todos().map((x) => x.codigo));
   const temPermissao = new Set(permissoes.todos().map((x) => `${x.perfil}|${x.permissao}`));

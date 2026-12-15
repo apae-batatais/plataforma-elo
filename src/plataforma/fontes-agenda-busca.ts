@@ -4,7 +4,7 @@
  * Para um app novo entrar, exporte as funções no `index.ts` dele e liste aqui.
  */
 import type { Autorizador } from '@/nucleo/acesso/autorizador';
-import type { Planilhas } from '@/nucleo/armazenamento/tabela';
+import type { Dados } from '@/nucleo/dados/tabela';
 import type { ItemDaAgenda, OpcoesDaAgenda, ResultadoDaBusca } from '@/nucleo/modulos/agenda-busca';
 import { itensDaAgenda as agendaAvaliacao } from '@/modulos/avaliacao';
 import { buscar as buscaComunicacao, itensDaAgenda as agendaComunicacao } from '@/modulos/comunicacao';
@@ -15,9 +15,9 @@ import { buscar as buscaRequisicoes, itensDaAgenda as agendaRequisicoes } from '
 export interface FonteAgendaBusca {
   /** Id do módulo (o mesmo do manifesto). */
   id: string;
-  agenda?: (p: Planilhas, quem: Autorizador, o: OpcoesDaAgenda) => Promise<ItemDaAgenda[]>;
+  agenda?: (p: Dados, quem: Autorizador, o: OpcoesDaAgenda) => Promise<ItemDaAgenda[]>;
   /** Recebe o termo já normalizado (sem acento, minúsculo). */
-  busca?: (p: Planilhas, quem: Autorizador, termo: string) => Promise<ResultadoDaBusca[]>;
+  busca?: (p: Dados, quem: Autorizador, termo: string) => Promise<ResultadoDaBusca[]>;
 }
 
 /** Na ordem do menu. O Orçamento não entra: hoje não tem data de entrega (especificação da agenda e busca). */

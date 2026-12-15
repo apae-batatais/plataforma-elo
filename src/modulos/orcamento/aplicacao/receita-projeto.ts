@@ -6,7 +6,7 @@
  * Nada é apagado: cancelar ou parar o projeto encerra o item (`ativo = FALSE`).
  */
 import type { Autorizador } from '@/nucleo/acesso/autorizador';
-import { atualizar, inserir, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, inserir, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { ligacaoOk, ligacaoSemPermissao, type Ligacao } from '@/nucleo/ligacoes/ligacao';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { Exercicios, Fontes, Receitas } from '../dados/tabelas';
@@ -22,7 +22,7 @@ export interface FonteParaEvento {
  * Fontes de natureza própria que o evento pode escolher. Só nomes; nenhum valor. Quem propõe projeto não tem
  * acesso ao Orçamento, então a lista também vale para quem tem `projetos.propor`.
  */
-export async function fontesParaEvento(p: Planilhas, quem: Autorizador): Promise<Ligacao<FonteParaEvento[]>> {
+export async function fontesParaEvento(p: Dados, quem: Autorizador): Promise<Ligacao<FonteParaEvento[]>> {
   if (!quem.temPermissao('orcamento.painel.ver') && !quem.temPermissaoAlgumEscopo('projetos.propor')) return ligacaoSemPermissao();
   const [fontes] = await lerTabelas(p, [Fontes] as const);
   return ligacaoOk(
@@ -46,7 +46,7 @@ export interface PedidoReceitaDoProjeto {
 }
 
 /** Idempotente por projeto: chamar de novo com os mesmos dados não duplica nem altera. */
-export async function registrarReceitaDoProjeto(p: Planilhas, quem: { email: string }, pedido: PedidoReceitaDoProjeto): Promise<{ receitaId: string; criada: boolean }> {
+export async function registrarReceitaDoProjeto(p: Dados, quem: { email: string }, pedido: PedidoReceitaDoProjeto): Promise<{ receitaId: string; criada: boolean }> {
   const dia = /^(\d{4})-(\d{2})-\d{2}$/.exec(pedido.dataEvento);
   if (!dia) throw new ErroPrevisao('O evento precisa de uma data para a receita entrar no Orçamento.');
   const ano = Number(dia[1]);
@@ -91,7 +91,7 @@ export async function registrarReceitaDoProjeto(p: Planilhas, quem: { email: str
 }
 
 /** Cancelado ou parado: o item sai do orçamento, mas fica na planilha. Devolve se havia item ativo. */
-export async function encerrarReceitaDoProjeto(p: Planilhas, quem: { email: string }, projetoId: string): Promise<boolean> {
+export async function encerrarReceitaDoProjeto(p: Dados, quem: { email: string }, projetoId: string): Promise<boolean> {
   const [exercicios, receitas] = await lerTabelas(p, [Exercicios, Receitas] as const);
   const atual = receitas.ativos().find((r) => r.projeto_id === projetoId);
   if (!atual) return false;

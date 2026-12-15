@@ -9,7 +9,7 @@
  *   que leu; se outra pessoa gravou antes, a gravação é recusada (ErroConflito).
  */
 import { z } from 'zod';
-import { ErroArmazenamento, ErroEstruturaAusente, type Armazenamento, type Celula, type Linha } from './armazenamento';
+import { ErroArmazenamento, ErroEstruturaAusente, type Armazenamento, type Celula, type Linha } from '../armazenamento/armazenamento';
 
 export const COLUNAS_CONTROLE = ['id', 'versao', 'ativo', 'criado_em', 'criado_por', 'atualizado_em', 'atualizado_por'] as const;
 
@@ -180,10 +180,9 @@ export interface Autoria {
   agora?: () => Date;
 }
 
-export interface Planilhas {
+export interface Dados {
   armazenamento: Armazenamento;
-  /** Converte a chave do catálogo no identificador da planilha no Drive. */
-  idDe(chave: string): string;
+
   /**
    * Gera o id de um registro novo. Só a demonstração usa (ids previsíveis, iguais em todas as
    * cópias do servidor); sem ele, o id é sorteado.
@@ -191,12 +190,12 @@ export interface Planilhas {
   novoId?: (aba: string) => string;
 }
 
-function novoIdDe(p: Planilhas, aba: string): string {
+function novoIdDe(p: Dados, aba: string): string {
   return p.novoId?.(aba) ?? crypto.randomUUID();
 }
 
-export async function lerTabela<E extends z.ZodObject>(p: Planilhas, def: DefinicaoTabela<E>): Promise<TabelaLida<E>> {
-  const abas = await p.armazenamento.lerAbas(p.idDe(def.planilha), [def.aba]);
+export async function lerTabela<E extends z.ZodObject>(p: Dados, def: DefinicaoTabela<E>): Promise<TabelaLida<E>> {
+  const abas = await p.armazenamento.lerAbas(def.planilha, [def.aba]);
   return TabelaLida.de(def, abas[def.aba] ?? []);
 }
 
@@ -205,7 +204,7 @@ export async function lerTabela<E extends z.ZodObject>(p: Planilhas, def: Defini
  * Devolve as tabelas na mesma ordem pedida.
  */
 export async function lerTabelas<const D extends readonly DefinicaoTabela<z.ZodObject>[]>(
-  p: Planilhas,
+  p: Dados,
   defs: D,
 ): Promise<{ [K in keyof D]: D[K] extends DefinicaoTabela<infer E> ? TabelaLida<E> : never }> {
   const porPlanilha = new Map<string, string[]>();
@@ -213,14 +212,14 @@ export async function lerTabelas<const D extends readonly DefinicaoTabela<z.ZodO
   const lidas = new Map<string, Record<string, Linha[]>>();
   await Promise.all(
     [...porPlanilha].map(async ([chave, abas]) => {
-      lidas.set(chave, await p.armazenamento.lerAbas(p.idDe(chave), [...new Set(abas)]));
+      lidas.set(chave, await p.armazenamento.lerAbas(chave, [...new Set(abas)]));
     }),
   );
   return defs.map((d) => TabelaLida.de(d, lidas.get(d.planilha)?.[d.aba] ?? [])) as never;
 }
 
 export async function inserir<E extends z.ZodObject>(
-  p: Planilhas,
+  p: Dados,
   def: DefinicaoTabela<E>,
   dados: Entrada<E>,
   autoria: Autoria,
@@ -242,7 +241,7 @@ export async function inserir<E extends z.ZodObject>(
           ...campos,
         }
   ) as Registro<E>;
-  await p.armazenamento.acrescentar(p.idDe(def.planilha), def.aba, [tabela.paraLinha(registro)]);
+  await p.armazenamento.acrescentar(def.planilha, def.aba, [tabela.paraLinha(registro)]);
   return registro;
 }
 
@@ -251,7 +250,7 @@ export async function inserir<E extends z.ZodObject>(
  * (para não reler a aba). Usado na configuração inicial.
  */
 export async function inserirVarios<E extends z.ZodObject>(
-  p: Planilhas,
+  p: Dados,
   tabela: TabelaLida<E>,
   lista: Entrada<E>[],
   autoria: Autoria,
@@ -261,7 +260,7 @@ export async function inserirVarios<E extends z.ZodObject>(
 
 /** Como `inserirVarios`, mas devolve os registros gravados (com id). */
 export async function inserirRegistros<E extends z.ZodObject>(
-  p: Planilhas,
+  p: Dados,
   tabela: TabelaLida<E>,
   lista: Entrada<E>[],
   autoria: Autoria,
@@ -277,7 +276,7 @@ export async function inserirRegistros<E extends z.ZodObject>(
         : { id: novoIdDe(p, def.aba), versao: 1, ativo: true, criado_em: agora, criado_por: autoria.email, atualizado_em: agora, atualizado_por: autoria.email, ...campos }
     ) as Registro<E>;
   });
-  await p.armazenamento.acrescentar(p.idDe(def.planilha), def.aba, registros.map((r) => tabela.paraLinha(r)));
+  await p.armazenamento.acrescentar(def.planilha, def.aba, registros.map((r) => tabela.paraLinha(r)));
   return registros;
 }
 
@@ -286,7 +285,7 @@ export async function inserirRegistros<E extends z.ZodObject>(
  * conferir a versão, para não sobrescrever a alteração de outra pessoa.
  */
 export async function atualizar<E extends z.ZodObject>(
-  p: Planilhas,
+  p: Dados,
   def: DefinicaoTabela<E>,
   id: string,
   versaoLida: number,
@@ -314,7 +313,7 @@ export async function atualizar<E extends z.ZodObject>(
     (c) => !['versao', 'atualizado_em', 'atualizado_por'].includes(c) &&
       (novo as Record<string, unknown>)[c] !== (atual as Record<string, unknown>)[c],
   );
-  await p.armazenamento.gravarLinha(p.idDe(def.planilha), def.aba, numero, tabela.paraLinha(novo));
+  await p.armazenamento.gravarLinha(def.planilha, def.aba, numero, tabela.paraLinha(novo));
   return { registro: novo, colunasAlteradas };
 }
 
@@ -323,7 +322,7 @@ export async function atualizar<E extends z.ZodObject>(
  * gravação só. Confere a versão de todos antes de gravar: se um mudou, nada é gravado.
  */
 export async function atualizarVarios<E extends z.ZodObject>(
-  p: Planilhas,
+  p: Dados,
   def: DefinicaoTabela<E>,
   lista: readonly { id: string; versao: number; mudancas: Partial<z.infer<E>> & { ativo?: boolean } }[],
   autoria: Autoria,
@@ -357,6 +356,6 @@ export async function atualizarVarios<E extends z.ZodObject>(
     });
     gravar.push({ numero, valores: tabela.paraLinha(novo) });
   }
-  await p.armazenamento.gravarLinhas(p.idDe(def.planilha), def.aba, gravar);
+  await p.armazenamento.gravarLinhas(def.planilha, def.aba, gravar);
   return resultado;
 }

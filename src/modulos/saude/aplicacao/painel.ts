@@ -5,7 +5,7 @@
  */
 import { calcularEscore, type Escore } from '@/capacidades/motor-avaliacao';
 import { ErroPermissao, type Autorizador } from '@/nucleo/acesso/autorizador';
-import { lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { numeroAgregado, type NumeroAgregado } from '@/nucleo/ligacoes/numero-agregado';
 import { Aplicacoes, Instrumentos, Respostas } from '../dados/tabelas';
 import { CODIGO_CER, INSTRUMENTO_CER } from '../dominio/cer';
@@ -102,7 +102,7 @@ export function resumirPainel(
  * Números agregados dos serviços de Saúde que a pessoa acompanha (`saude.painel`).
  * Não depende de ver cada pessoa: o painel nunca identifica ninguém.
  */
-export async function painelDeSaude(p: Planilhas, quem: Autorizador, filtro: FiltroPainelSaude = {}): Promise<PainelDeSaude> {
+export async function painelDeSaude(p: Dados, quem: Autorizador, filtro: FiltroPainelSaude = {}): Promise<PainelDeSaude> {
   if (!quem.temPermissaoAlgumEscopo(PERM.painel)) throw new ErroPermissao();
   const [aplicacoes, respostas] = await lerTabelas(p, [Aplicacoes, Respostas, Instrumentos] as const);
   const { porVersao } = await instrumentosDoCer(p);

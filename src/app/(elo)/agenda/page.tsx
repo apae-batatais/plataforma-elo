@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { lerTabelas } from '@/nucleo/armazenamento/tabela';
+import { lerTabelas } from '@/nucleo/dados/tabela';
 import type { ItemDaAgenda } from '@/nucleo/modulos/agenda-busca';
 import { Servicos } from '@/nucleo/estrutura/tabelas';
 import { diaValido, diasDoMes, lerAgenda, mesValido, montarAgenda, nomeDoApp, somarMeses } from '@/plataforma/agenda';

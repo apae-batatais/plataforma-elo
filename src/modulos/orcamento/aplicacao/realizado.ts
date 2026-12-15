@@ -11,7 +11,7 @@
  * A auditoria guarda as colunas alteradas, nunca os valores.
  */
 import { ErroPermissao, type Autorizador } from '@/nucleo/acesso/autorizador';
-import { atualizarVarios, ErroConflito, inserirRegistros, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizarVarios, ErroConflito, inserirRegistros, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { Servicos } from '@/nucleo/estrutura/tabelas';
 import { Ajustes, Despesas, Exercicios, Fontes, GruposGasto, Realizado, Receitas, type RegRealizado } from '../dados/tabelas';
@@ -114,7 +114,7 @@ export interface OpcoesProjetosRealizado {
   projetos?: readonly ProjetoParaRealizado[] | null;
 }
 
-export async function lerGradeDoMes(p: Planilhas, quem: Autorizador, mes: string, opcoesProjetos: OpcoesProjetosRealizado = {}): Promise<GradeDoMes> {
+export async function lerGradeDoMes(p: Dados, quem: Autorizador, mes: string, opcoesProjetos: OpcoesProjetosRealizado = {}): Promise<GradeDoMes> {
   exigirVerLinhas(quem);
   exigirMes(mes);
   const ano = anoDoMes(mes);
@@ -240,7 +240,7 @@ export interface EntradaLinha {
   versao?: number;
 }
 
-export async function salvarRealizadoDoMes(p: Planilhas, quem: Autorizador, mes: string, linhas: EntradaLinha[], opcoesProjetos: OpcoesProjetosRealizado = {}): Promise<{ gravados: number }> {
+export async function salvarRealizadoDoMes(p: Dados, quem: Autorizador, mes: string, linhas: EntradaLinha[], opcoesProjetos: OpcoesProjetosRealizado = {}): Promise<{ gravados: number }> {
   if (!quem.temPermissao(PERM.editar)) throw new ErroPermissao();
   exigirMes(mes);
   const ano = anoDoMes(mes);
@@ -362,7 +362,7 @@ export interface RealizadoDoAno {
   escopoParcial: boolean;
 }
 
-export async function lerRealizadoDoAno(p: Planilhas, quem: Autorizador, anoEscolhido?: number): Promise<RealizadoDoAno> {
+export async function lerRealizadoDoAno(p: Dados, quem: Autorizador, anoEscolhido?: number): Promise<RealizadoDoAno> {
   const comLinhas = quem.temPermissao(PERM.editar) || quem.temPermissaoAlgumEscopo(PERM.ver);
   if (!comLinhas && !quem.temPermissao(PERM.painel)) throw new ErroPermissao();
   const [realizadoT] = await lerTabelas(p, [Realizado] as const);
@@ -381,7 +381,7 @@ export async function lerRealizadoDoAno(p: Planilhas, quem: Autorizador, anoEsco
 }
 
 /** R11: "Falta informar o realizado de <mês>": só para quem informa, quando o último mês fechado está vazio. */
-export async function pendenciaDeRealizado(p: Planilhas, quem: Autorizador): Promise<string | null> {
+export async function pendenciaDeRealizado(p: Dados, quem: Autorizador): Promise<string | null> {
   if (!quem.temPermissao(PERM.editar)) return null;
   const [realizadoT] = await lerTabelas(p, [Realizado] as const);
   const atual = mesAtualBrasilia();

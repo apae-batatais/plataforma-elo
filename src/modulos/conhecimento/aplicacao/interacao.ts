@@ -4,14 +4,14 @@
  * A auditoria guarda só os nomes das colunas.
  */
 import { ErroPermissao, type Autorizador } from '@/nucleo/acesso/autorizador';
-import { atualizar, inserir, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, inserir, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { ComentariosConhecimento, CurtidasConhecimento } from '../dados/tabelas';
 import { conferirComentario, ErroConhecimento } from '../dominio/publicacao';
 import { auditar, autoriaDe, PERM, type Opcoes } from './base';
 import { lerPublicacao, nomeDoUsuario } from './publicacoes';
 
 /** Confirma que a pessoa vê a publicação (regra 4) e, se for gravar, que ela aceita interação (regra 17). */
-async function publicacaoParaInteragir(p: Planilhas, quem: Autorizador, id: string, agora: Date, gravar: boolean) {
+async function publicacaoParaInteragir(p: Dados, quem: Autorizador, id: string, agora: Date, gravar: boolean) {
   const x = await lerPublicacao(p, quem, id, { agora });
   if (gravar && x.situacao !== 'publicada') throw new ErroConhecimento('Esta publicação não recebe curtidas nem comentários.');
   return x;
@@ -36,7 +36,7 @@ export interface InteracaoDaPublicacao {
 }
 
 /** Total de curtidas, se a pessoa curtiu e os comentários (do mais antigo ao mais novo). */
-export async function lerInteracao(p: Planilhas, quem: Autorizador, id: string, opcoes: Opcoes = {}): Promise<InteracaoDaPublicacao> {
+export async function lerInteracao(p: Dados, quem: Autorizador, id: string, opcoes: Opcoes = {}): Promise<InteracaoDaPublicacao> {
   const agora = opcoes.agora ?? new Date();
   const x = await publicacaoParaInteragir(p, quem, id, agora, false);
   const [curtidas, comentarios] = await lerTabelas(p, [CurtidasConhecimento, ComentariosConhecimento] as const);
@@ -55,7 +55,7 @@ export async function lerInteracao(p: Planilhas, quem: Autorizador, id: string, 
 }
 
 /** Regra 15: uma curtida por pessoa; alternar reativa a mesma linha. Devolve se agora está curtida. */
-export async function alternarCurtida(p: Planilhas, quem: Autorizador, id: string, opcoes: Opcoes = {}): Promise<{ curtida: boolean }> {
+export async function alternarCurtida(p: Dados, quem: Autorizador, id: string, opcoes: Opcoes = {}): Promise<{ curtida: boolean }> {
   if (!quem.temPermissaoAlgumEscopo(PERM.ler)) throw new ErroPermissao();
   const agora = opcoes.agora ?? new Date();
   await publicacaoParaInteragir(p, quem, id, agora, true);
@@ -74,7 +74,7 @@ export async function alternarCurtida(p: Planilhas, quem: Autorizador, id: strin
 }
 
 /** Regra 16: comentário de 1 a 1.000 caracteres, com nome (do cadastro), data e hora do servidor. */
-export async function comentar(p: Planilhas, quem: Autorizador, id: string, texto: string, opcoes: Opcoes = {}): Promise<{ id: string }> {
+export async function comentar(p: Dados, quem: Autorizador, id: string, texto: string, opcoes: Opcoes = {}): Promise<{ id: string }> {
   if (!quem.temPermissaoAlgumEscopo(PERM.ler)) throw new ErroPermissao();
   const agora = opcoes.agora ?? new Date();
   await publicacaoParaInteragir(p, quem, id, agora, true);
@@ -91,7 +91,7 @@ export async function comentar(p: Planilhas, quem: Autorizador, id: string, text
 }
 
 /** Regra 16: quem publica esconde (ou reativa) qualquer comentário; fica registrado quem e quando. */
-export async function mudarVisibilidadeComentario(p: Planilhas, quem: Autorizador, id: string, versao: number, esconder: boolean, opcoes: Opcoes = {}): Promise<void> {
+export async function mudarVisibilidadeComentario(p: Dados, quem: Autorizador, id: string, versao: number, esconder: boolean, opcoes: Opcoes = {}): Promise<void> {
   if (!quem.temPermissao(PERM.publicar)) throw new ErroPermissao();
   const agora = opcoes.agora ?? new Date();
   const [comentarios] = await lerTabelas(p, [ComentariosConhecimento] as const);

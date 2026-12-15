@@ -3,7 +3,7 @@
 import { redirect } from 'next/navigation';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
 import { ErroValidacao } from '@/nucleo/acesso/gestao';
-import { ErroConflito } from '@/nucleo/armazenamento/tabela';
+import { ErroConflito } from '@/nucleo/dados/tabela';
 import { cadastrarEncarregado, corrigirEncarregado, trocarEncarregado, type DadosEncarregado } from '@/nucleo/encarregado/encarregado';
 import { obterAplicacao } from '@/plataforma/aplicacao';
 import { usuarioLogado } from '@/plataforma/sessao';

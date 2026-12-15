@@ -5,7 +5,7 @@
  */
 import type { Autorizador } from '@/nucleo/acesso/autorizador';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { Portas, Problemas, Projetos, type RegProjeto } from '../dados/tabelas';
 import { problemaAberto } from '../dominio/acompanhamento';
 import { encerramentoAtrasado } from '../dominio/encerramento';
@@ -38,7 +38,7 @@ export interface Carteira {
  * Quem tem `projetos.carteira` (global) vê todos os projetos que já saíram do rascunho; os demais, só os que já
  * podiam ver. Quem não tem a permissão não acessa a carteira.
  */
-export async function lerCarteira(p: Planilhas, quem: Autorizador, opcoes: Opcoes = {}): Promise<Carteira> {
+export async function lerCarteira(p: Dados, quem: Autorizador, opcoes: Opcoes = {}): Promise<Carteira> {
   if (!quem.temPermissaoAlgumEscopo('projetos.carteira')) throw new ErroPermissao();
   const hoje = hojeEmBrasilia(opcoes.agora ?? new Date());
   const global = quem.temPermissao('projetos.carteira');

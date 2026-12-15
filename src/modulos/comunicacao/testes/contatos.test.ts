@@ -1,7 +1,7 @@
 /** Contatos e grupos da imprensa, com dados FICTÍCIOS: validação, grupos, destinatários e permissões. */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { lerTabela, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { lerTabela, type Dados } from '@/nucleo/dados/tabela';
 import {
   destinatariosDe,
   listarContatos,
@@ -14,7 +14,7 @@ import { ContatoGruposComunicacao, ContatosComunicacao } from '../dados/tabelas'
 import { conferirContato } from '../dominio/contatos';
 import { auditoriaDe, COMUNICACAO, COORDENACAO, como, DIRETORIA, FUNCIONARIO, planilhasDeComunicacao } from './apoio';
 
-let p: Planilhas;
+let p: Dados;
 beforeEach(async () => {
   p = await planilhasDeComunicacao();
 });

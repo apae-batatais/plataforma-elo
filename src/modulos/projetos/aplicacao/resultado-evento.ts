@@ -5,7 +5,7 @@
  */
 import type { Autorizador } from '@/nucleo/acesso/autorizador';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { atualizar, inserir, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { atualizar, inserir, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { Encerramento, Projetos } from '../dados/tabelas';
 import { ITEM_RESULTADO_EVENTO } from '../dominio/encerramento';
 import { compararEdicoes, fotografiaDoTexto, fotografiaEmTexto, mesmaSerie, resultadoDoEvento, rotularEdicoes, type EdicaoDaSerie } from '../dominio/evento';
@@ -19,7 +19,7 @@ const ETAPAS_COM_RESULTADO = new Set(['implementacao', 'encerramento', 'em_porta
  * Grava (ou atualiza, até o projeto ser encerrado) a fotografia do resultado do evento. Nunca lança por causa do
  * Orçamento: sem leitor, sem permissão ou com falha, a fotografia que já existia continua. Devolve se gravou.
  */
-export async function fotografarResultadoDoEvento(p: Planilhas, quem: Autorizador, projetoId: string, leitor: LeitorResultado | null | undefined, opcoes: Opcoes = {}): Promise<boolean> {
+export async function fotografarResultadoDoEvento(p: Dados, quem: Autorizador, projetoId: string, leitor: LeitorResultado | null | undefined, opcoes: Opcoes = {}): Promise<boolean> {
   const agora = opcoes.agora ?? new Date();
   const [projetos, linhas] = await lerTabelas(p, [Projetos, Encerramento] as const);
   const r = projetos.porId(projetoId);
@@ -83,7 +83,7 @@ const VAZIO: ResultadoDoEvento = {
 };
 
 /** Lê o cartão "Resultado do evento". `null` se a pessoa não vê o projeto. */
-export async function lerResultadoDoEvento(p: Planilhas, quem: Autorizador, projetoId: string, leitor: LeitorResultado | null | undefined): Promise<ResultadoDoEvento | null> {
+export async function lerResultadoDoEvento(p: Dados, quem: Autorizador, projetoId: string, leitor: LeitorResultado | null | undefined): Promise<ResultadoDoEvento | null> {
   if (!quem.temPermissaoAlgumEscopo('projetos.acessar')) throw new ErroPermissao();
   const [[projetos, linhas], config, equipes] = await Promise.all([lerTabelas(p, [Projetos, Encerramento] as const), lerConfig(p), equipesAtivas(p)]);
   const r = projetos.porId(projetoId);

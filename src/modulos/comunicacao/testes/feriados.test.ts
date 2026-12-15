@@ -1,12 +1,12 @@
 /** Feriados do Núcleo na urgência dos pedidos da Comunicação. */
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { Planilhas } from '@/nucleo/armazenamento/tabela';
+import type { Dados } from '@/nucleo/dados/tabela';
 import { incluirFeriado } from '@/nucleo/feriados/feriados';
 import { detalharPedido, enviarPedido, opcoesDoPedido, type DadosPedido } from '../aplicacao/pedidos';
 import { FUNCIONARIO, como, planilhasDeComunicacao } from './apoio';
 
 const SEXTA = { agora: new Date('2026-11-06T15:00:00Z') };
-let p: Planilhas;
+let p: Dados;
 beforeEach(async () => {
   p = await planilhasDeComunicacao();
 });

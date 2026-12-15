@@ -1,20 +1,20 @@
 /** "Conferir conexão com o banco": quem faz, resultados em português, nada sensível e auditoria. Neon simulado, sem chave real. */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Autorizador, ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { lerTabela, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { lerTabela, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { codigoDaConferencia, conferenciaDoCodigo, conferirConexaoDoBanco } from '@/nucleo/banco/conferir-conexao';
 import { fabricaDeDemonstracao } from '@/nucleo/banco/fabrica-demonstracao';
 import { ErroNeon, projetosNeon } from '@/nucleo/banco/neon-api';
 import { criarBancoDaInstituicao, type FabricaDeBancos } from '@/nucleo/banco/provisionar';
 import { Atribuicoes, PerfilPermissoes, RegistrosAuditoria, Servicos, Usuarios } from '@/nucleo/estrutura/tabelas';
 import { PERMISSOES_INICIAIS } from '@/nucleo/estrutura/dados-iniciais';
-import { planilhasDeTeste } from '../apoio/planilhas-teste';
+import { dadosDeTeste } from '../apoio/dados-teste';
 
 const SEGREDO = 'segredo-de-teste-com-mais-de-32-caracteres-ok';
 const REGIAO = 'aws-sa-east-1';
 const CHAVE = 'napi_chave_secreta_de_teste';
 
-let p: Planilhas;
+let p: Dados;
 async function comPerfil(email: string, perfil: string) {
   const [usuarios, atribuicoes, perfilPermissoes, servicos] = await lerTabelas(p, [Usuarios, Atribuicoes, PerfilPermissoes, Servicos] as const);
   const u = [...usuarios.ativos(), { email, pessoa_id: null, ativo: true } as never];
@@ -24,7 +24,7 @@ async function comPerfil(email: string, perfil: string) {
 }
 
 beforeEach(async () => {
-  p = await planilhasDeTeste();
+  p = await dadosDeTeste();
   process.env.SEGREDO_CREDENCIAIS ??= SEGREDO;
 });
 

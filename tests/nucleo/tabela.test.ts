@@ -14,8 +14,8 @@ import {
   numeroOpcional,
   texto,
   textoOpcional,
-  type Planilhas,
-} from '@/nucleo/armazenamento/tabela';
+  type Dados,
+} from '@/nucleo/dados/tabela';
 
 const Itens = definirTabela({
   planilha: 'teste',
@@ -44,9 +44,9 @@ GRANT SELECT, INSERT, UPDATE ON teste.itens TO elo_app;
 GRANT SELECT, INSERT ON teste.eventos TO elo_app;`,
 };
 
-async function novas(): Promise<Planilhas> {
+async function novas(): Promise<Dados> {
   const banco = await bancoDeTeste({ migracoesExtras: [MIGRACAO_TESTE] });
-  return { armazenamento: new ArmazenamentoNucleoBanco(banco, [Itens, Log]), idDe: (c) => c };
+  return { armazenamento: new ArmazenamentoNucleoBanco(banco, [Itens, Log]) };
 }
 
 const ana = { email: 'ana@exemplo.local' };

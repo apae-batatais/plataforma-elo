@@ -1,4 +1,4 @@
-import type { Planilhas } from '@/nucleo/armazenamento/tabela';
+import type { Dados } from '@/nucleo/dados/tabela';
 import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
 import { popularDadosFicticios, UNIDADES_FICTICIAS } from '@/nucleo/estrutura/dados-ficticios';
 import { ArmazenamentoNucleoBanco } from '@/nucleo/banco/armazenamento-banco';
@@ -11,9 +11,9 @@ import { bancoSeparadoDeTeste, novoBancoMigrado } from './banco-migrado';
  * `separado`: banco independente, para o teste que usa dois ao mesmo tempo (o padrão reaproveita o do arquivo).
  * `extras` e `noBanco` são aceitos só para não quebrar quem já os passa; não têm mais efeito.
  */
-export async function planilhasDeTeste(opcoes: { comDadosFicticios?: boolean; extras?: string[]; noBanco?: boolean; separado?: boolean } = {}): Promise<Planilhas> {
+export async function dadosDeTeste(opcoes: { comDadosFicticios?: boolean; extras?: string[]; noBanco?: boolean; separado?: boolean } = {}): Promise<Dados> {
   const armazenamento = new ArmazenamentoNucleoBanco(opcoes.separado ? await bancoSeparadoDeTeste() : await novoBancoMigrado(), TABELAS_NO_BANCO);
-  const p: Planilhas = { armazenamento, idDe: (c) => c };
+  const p: Dados = { armazenamento };
   await prepararEstrutura(p, {}, 'sistema', UNIDADES_FICTICIAS);
   if (opcoes.comDadosFicticios) await popularDadosFicticios(p);
   return p;

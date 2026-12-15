@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Autorizador, ErroPermissao } from '@/nucleo/acesso/autorizador';
 import { armazenamentoNoBanco } from './apoio';
-import { lerTabela, lerTabelas, type Planilhas } from '@/nucleo/armazenamento/tabela';
+import { lerTabela, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { popularDadosFicticios } from '@/nucleo/estrutura/dados-ficticios';
 import { prepararEstrutura } from '@/nucleo/estrutura/preparar';
 import { Atribuicoes, PerfilPermissoes, RegistrosAuditoria, Servicos, Usuarios } from '@/nucleo/estrutura/tabelas';
@@ -17,7 +17,7 @@ import { TABELAS_REQUISICOES, VeiculoManutencoes } from '../dados/tabelas';
 import { conferirVeiculo, dataValida, emManutencaoNoPeriodo, normalizarPlaca } from '../dominio/veiculo';
 import { manifesto } from '../manifesto';
 
-let p: Planilhas;
+let p: Dados;
 
 async function como(email: string) {
   const [usuarios, atribuicoes, perfilPermissoes, servicos] = await lerTabelas(p, [Usuarios, Atribuicoes, PerfilPermissoes, Servicos] as const);
@@ -31,7 +31,7 @@ async function como(email: string) {
 const hoje = new Date('2026-11-23T15:00:00Z'); // 12h em Brasília
 
 beforeEach(async () => {
-  p = { armazenamento: await armazenamentoNoBanco(), idDe: (c) => c };
+  p = { armazenamento: await armazenamentoNoBanco() };
   const permissoes = Object.entries(manifesto.permissoesPorPerfil).flatMap(([perfil, l]) => l.map((permissao) => ({ perfil, permissao })));
   await prepararEstrutura(p, { tabelas: [...TABELAS_REQUISICOES] as never, perfis: manifesto.perfis, permissoes });
   await popularDadosFicticios(p);
