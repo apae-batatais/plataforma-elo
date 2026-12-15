@@ -15,7 +15,7 @@ import { IconeBusca, IconeMais } from '@/ui/icones';
 import { JanelaFormulario } from '@/ui/janela';
 import { CabecalhoPagina, EstadoVazio, Etiqueta, tabela } from '@/ui/pagina';
 import { PiscaOndeMudou } from '@/ui/pisca-onde-mudou';
-import { acaoCorrigirPessoa, acaoEncerrarVinculo, acaoVincularPessoa } from './acoes';
+import { acaoAcrescentarPapel, acaoCorrigirPessoa, acaoEncerrarPapel, acaoEncerrarVinculo, acaoVincularPessoa } from './acoes';
 import { CamposPessoa } from './campos-pessoa';
 import { FormularioCadastro } from './formulario-cadastro';
 
@@ -197,6 +197,8 @@ function PessoaAbertaConteudo({ pessoa, servicos, erro }: { pessoa: PessoaAberta
     ['Bairro', d.bairro],
   ];
   const ativos = pessoa.vinculos.filter((v) => !v.saida).map((v) => v.servico);
+  const papeisAtivos = pessoa.papeis.filter((x) => !x.fim).map((x) => x.papel);
+  const papeisLivres = Object.entries(PAPEIS).filter(([valor]) => !papeisAtivos.includes(valor));
   const livres = servicos.filter((s) => !ativos.includes(s.codigo));
   return (
     <div className="space-y-6">
@@ -232,6 +234,71 @@ function PessoaAbertaConteudo({ pessoa, servicos, erro }: { pessoa: PessoaAberta
             </form>
           </details>
         )}
+      </section>
+
+      <section aria-labelledby="papeis-pessoa" className="space-y-3">
+        <h3 id="papeis-pessoa" className="font-bold">
+          Papéis
+        </h3>
+        {pessoa.papeis.length === 0 ? (
+          <p className="text-sm text-texto-suave">Esta pessoa ainda não tem papel registrado.</p>
+        ) : (
+          <ul className="divide-y divide-borda rounded-lg border border-borda">
+            {pessoa.papeis.map((x) => (
+              <PiscaOndeMudou key={x.id} chave={`papel:${x.id}:${x.versao}`} como="li" className="flex flex-wrap items-center justify-between gap-3 px-3 py-2.5 text-sm">
+                <div>
+                  <p className="font-semibold">
+                    {PAPEIS[x.papel] ?? x.papel} <Etiqueta tipo={x.fim ? 'neutro' : 'sucesso'}>{x.fim ? 'Encerrado' : 'Ativo'}</Etiqueta>
+                  </p>
+                  <p className="text-texto-suave">
+                    Desde {dataBR(x.inicio)}
+                    {x.fim && ` · até ${dataBR(x.fim)}`}
+                  </p>
+                </div>
+                {x.podeEncerrar && (
+                  <FormularioConfirmado
+                    acao={acaoEncerrarPapel}
+                    campos={{ papelId: x.id, versao: x.versao, pessoaId: pessoa.id }}
+                    rotulo="Encerrar papel"
+                    variante="secundario"
+                    pequeno
+                    titulo={`Encerrar o papel ${PAPEIS[x.papel] ?? x.papel}?`}
+                    mensagem={`A pessoa deixa de aparecer como ${PAPEIS[x.papel] ?? x.papel} nas listas e filtros a partir desta data. O histórico fica guardado e ela pode voltar a ter este papel com um novo início.`}
+                    confirmar="Encerrar papel"
+                  >
+                    <Campo rotulo="Data de fim">
+                      <input name="fim" type="date" min={x.inicio ?? undefined} max={hoje} defaultValue={hoje} className={estiloEntrada} />
+                    </Campo>
+                  </FormularioConfirmado>
+                )}
+              </PiscaOndeMudou>
+            ))}
+          </ul>
+        )}
+        {pessoa.podeCorrigir &&
+          (papeisLivres.length > 0 ? (
+            <form action={acaoAcrescentarPapel} className="space-y-3 rounded-lg border border-borda p-3">
+              <input type="hidden" name="pessoaId" value={pessoa.id} />
+              <h4 className="text-sm font-semibold">Acrescentar papel</h4>
+              <Campo rotulo="Papel" obrigatorio>
+                <select name="papel" required className={estiloEntrada}>
+                  {papeisLivres.map(([valor, rotulo]) => (
+                    <option key={valor} value={valor}>
+                      {rotulo}
+                    </option>
+                  ))}
+                </select>
+              </Campo>
+              <Campo rotulo="Início" dica="Pode ser uma data passada.">
+                <input name="inicio" type="date" max={hoje} defaultValue={hoje} className={estiloEntrada} />
+              </Campo>
+              <BotaoEnviar enviando="Salvando…" className="w-full">
+                Acrescentar
+              </BotaoEnviar>
+            </form>
+          ) : (
+            <p className="text-sm text-texto-suave">Esta pessoa já tem todos os papéis ativos.</p>
+          ))}
       </section>
 
       <section aria-labelledby="vinculos-pessoa" className="space-y-3">
