@@ -455,7 +455,7 @@ a regra 2 do `CLAUDE.md` só permite com pedido explícito: **este PR de especif
 | --- | --- |
 | `src/nucleo/armazenamento/tabela.ts` | `src/nucleo/dados/tabela.ts` (sai da pasta do contrato de armazenamento) |
 | `definirTabela` | mantém (já é nome de banco) |
-| campo `planilha` da definição | `esquema` (o schema Postgres onde a tabela mora) |
+| campo `planilha` da definição | `schema` (o schema Postgres onde a tabela mora). **Decisão da Diretoria, 15/12/2026:** não `esquema`, que já é o campo zod das colunas e continua como está |
 | campo `aba` da definição | `tabela` (nome da tabela no schema) |
 | interface `Planilhas` (com `idDe`) | `Dados` (sem `idDe`, que só traduzia chave em id de planilha) |
 | `tests/apoio/planilhas-teste.ts`, `planilhasDeTeste` | `tests/apoio/dados-teste.ts`, `dadosDeTeste` |

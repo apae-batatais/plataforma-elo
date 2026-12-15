@@ -14,8 +14,8 @@ const data = () => z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'data no formato AAAA
 const mes = () => z.string().regex(/^\d{4}-\d{2}$/, 'mês no formato AAAA-MM');
 
 export const Termos = definirTabela({
-  planilha: PLANILHA_PARCERIAS,
-  aba: 'Termos',
+  schema: PLANILHA_PARCERIAS,
+  tabela: 'Termos',
   esquema: z.object({
     parceiro: texto(),
     /** Opcionais só enquanto `rascunho` (vindo de um projeto, ADR-023): o Financeiro completa. */
@@ -36,8 +36,8 @@ export const Termos = definirTabela({
 });
 
 export const TermoServicos = definirTabela({
-  planilha: PLANILHA_PARCERIAS,
-  aba: 'TermoServicos',
+  schema: PLANILHA_PARCERIAS,
+  tabela: 'TermoServicos',
   esquema: z.object({
     termo_id: texto(),
     servico: texto(),
@@ -49,8 +49,8 @@ export const TermoServicos = definirTabela({
 });
 
 export const TermoFontes = definirTabela({
-  planilha: PLANILHA_PARCERIAS,
-  aba: 'TermoFontes',
+  schema: PLANILHA_PARCERIAS,
+  tabela: 'TermoFontes',
   esquema: z.object({
     termo_id: texto(),
     nome: texto(),
@@ -65,20 +65,20 @@ export const TermoFontes = definirTabela({
 });
 
 export const TermoFonteParcelas = definirTabela({
-  planilha: PLANILHA_PARCERIAS,
-  aba: 'TermoFonteParcelas',
+  schema: PLANILHA_PARCERIAS,
+  tabela: 'TermoFonteParcelas',
   esquema: z.object({ fonte_id: texto(), mes: mes(), valor: numero() }),
 });
 
 export const TermoFonteCategorias = definirTabela({
-  planilha: PLANILHA_PARCERIAS,
-  aba: 'TermoFonteCategorias',
+  schema: PLANILHA_PARCERIAS,
+  tabela: 'TermoFonteCategorias',
   esquema: z.object({ fonte_id: texto(), categoria: texto(), valor: numero() }),
 });
 
 export const Aportes = definirTabela({
-  planilha: PLANILHA_PARCERIAS,
-  aba: 'Aportes',
+  schema: PLANILHA_PARCERIAS,
+  tabela: 'Aportes',
   esquema: z.object({
     termo_id: texto(),
     fonte_id: texto(),
@@ -94,20 +94,20 @@ export const Aportes = definirTabela({
 });
 
 export const AporteParcelas = definirTabela({
-  planilha: PLANILHA_PARCERIAS,
-  aba: 'AporteParcelas',
+  schema: PLANILHA_PARCERIAS,
+  tabela: 'AporteParcelas',
   esquema: z.object({ aporte_id: texto(), mes: mes(), valor: numero() }),
 });
 
 export const TermoEquipe = definirTabela({
-  planilha: PLANILHA_PARCERIAS,
-  aba: 'TermoEquipe',
+  schema: PLANILHA_PARCERIAS,
+  tabela: 'TermoEquipe',
   esquema: z.object({ termo_id: texto(), funcao: texto(), pessoas: numero(), horas_semanais: numero() }),
 });
 
 export const Metas = definirTabela({
-  planilha: PLANILHA_PARCERIAS,
-  aba: 'Metas',
+  schema: PLANILHA_PARCERIAS,
+  tabela: 'Metas',
   esquema: z.object({
     termo_id: texto(),
     servico: textoOpcional(),

@@ -1336,6 +1336,14 @@ export function montarAssuntos(ctx: {
                   'Encerrar vínculo pede o motivo e a data de saída. Nada é apagado: o histórico fica e a pessoa pode voltar com um novo vínculo.',
                 ]}
               />
+              <Sub>Mais de um papel</Sub>
+              <Itens
+                itens={[
+                  'Na seção Papéis da janela da pessoa, escolha o papel em Acrescentar papel, ajuste o início (pode ser data passada) e clique em Acrescentar. A pessoa pode ter papéis de tipos diferentes ao mesmo tempo, como Atendido e Colaborador, mas só um ativo de cada tipo.',
+                  'Encerrar papel pede a data de fim. Nada é apagado: a pessoa pode voltar a ter o papel com um novo início. Para encerrar Atendido, encerre antes os vínculos com serviço.',
+                  'Ter um papel não dá acesso ao Elo: o acesso é dado em Acessos.',
+                ]}
+              />
             </>
           )}
           <p className="mt-3 text-texto-suave">Abrir os dados de uma pessoa fica registrado (quem abriu e quando), porque são dados pessoais.</p>

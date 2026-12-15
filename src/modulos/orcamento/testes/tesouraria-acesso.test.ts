@@ -62,7 +62,7 @@ describe('permissões da tesouraria', () => {
 describe('abas e dados fictícios', () => {
   it('prepararEstrutura cria as três abas na planilha orcamento_execucao', async () => {
     await expect(lerTabelas(p, [Contas, Saldos, AjustesConciliacao] as const)).resolves.toHaveLength(3);
-    expect([Contas, Saldos, AjustesConciliacao].every((t) => t.planilha === PLANILHA_EXECUCAO)).toBe(true);
+    expect([Contas, Saldos, AjustesConciliacao].every((t) => t.schema === PLANILHA_EXECUCAO)).toBe(true);
   });
 
   it('grava 6 contas e deixa exatamente uma conta ativa sem saldo no último mês', async () => {

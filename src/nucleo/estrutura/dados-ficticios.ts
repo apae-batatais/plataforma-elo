@@ -74,8 +74,8 @@ export async function popularDadosFicticios(p: Dados): Promise<{ atendidos: numb
           data_nascimento: data(f.date.birthdate({ min: 3, max: 80, mode: 'age', refDate: '2026-10-01' })),
           cidade: 'Cidade Exemplo',
           uf: 'SP',
+          cep: '00000-000',
           bairro: f.location.street(),
-          cep: `${f.string.numeric(5)}-${f.string.numeric(3)}`,
         },
         autor,
       );

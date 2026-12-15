@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { Autorizador, ErroPermissao } from '@/nucleo/acesso/autorizador';
 import { ErroConflito, inserir, lerTabela, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { Atribuicoes, Papeis, PerfilPermissoes, Pessoas, RegistrosAuditoria, Servicos, Usuarios, VinculosServico } from '@/nucleo/estrutura/tabelas';
-import { abrirPessoa, cadastrarPessoa, corrigirPessoa, encerrarVinculo, ErroDuplicidade, servicosParaVincular, vincularPessoa } from '@/nucleo/pessoas/gravacao';
+import { abrirPessoa, acrescentarPapel, cadastrarPessoa, encerrarPapel, corrigirPessoa, encerrarVinculo, ErroDuplicidade, servicosParaVincular, vincularPessoa } from '@/nucleo/pessoas/gravacao';
 import { contarAtendidos } from '@/nucleo/pessoas/contagem';
 import { dadosDeTeste } from '../apoio/dados-teste';
 
@@ -276,5 +276,117 @@ describe('abrir pessoa', () => {
     const r = await cadastrarPessoa(p, dir, { nome: 'Olga Reis', servico: 'cer' }, AGORA);
     await expect(abrirPessoa(p, await como('coord.ur@teste.org'), r.pessoa.id, AGORA)).rejects.toThrow(ErroPermissao);
     expect((await lerTabela(p, RegistrosAuditoria)).todos().filter((x) => x.acao === 'leitura')).toHaveLength(0);
+  });
+});
+
+describe('UF e CEP da pessoa', () => {
+  it('cadastra com UF (maiúscula) e CEP livre, e abre mostrando os dois', async () => {
+    const dir = await como('diretora@teste.org');
+    const r = await cadastrarPessoa(p, dir, { nome: 'Ana Endereço', uf: ' sp ', cep: ' 12345-6 7 ' }, AGORA);
+    const [pessoa] = await pessoasPorNome('Ana Endereço');
+    expect(pessoa.uf).toBe('SP');
+    expect(pessoa.cep).toBe('12345-6 7');
+    const aberta = await abrirPessoa(p, dir, r.pessoa.id, AGORA);
+    expect(aberta.dados).toMatchObject({ uf: 'SP', cep: '12345-6 7' });
+  });
+
+  it('recusa UF fora da lista e aceita pessoa sem UF e CEP', async () => {
+    const dir = await como('diretora@teste.org');
+    await expect(cadastrarPessoa(p, dir, { nome: 'Ana Errada', uf: 'XX' }, AGORA)).rejects.toThrow('UF inválida. Escolha uma das siglas da lista.');
+    await cadastrarPessoa(p, dir, { nome: 'Ana Sem Endereço', uf: '', cep: '  ' }, AGORA);
+    const [pessoa] = await pessoasPorNome('Ana Sem Endereço');
+    expect(pessoa.uf).toBeNull();
+    expect(pessoa.cep).toBeNull();
+  });
+
+  it('corrigir só UF e CEP audita apenas os nomes das colunas', async () => {
+    const dir = await como('diretora@teste.org');
+    const r = await cadastrarPessoa(p, dir, { nome: 'Bruno Endereço', cidade: 'Cidade Exemplo' }, AGORA);
+    const { colunasAlteradas } = await corrigirPessoa(p, dir, r.pessoa.id, r.pessoa.versao, { nome: 'Bruno Endereço', cidade: 'Cidade Exemplo', uf: 'rj', cep: '99999-999' }, AGORA);
+    expect(colunasAlteradas.sort()).toEqual(['cep', 'uf']);
+    const auditoria = JSON.stringify((await lerTabela(p, RegistrosAuditoria)).todos());
+    expect(auditoria).not.toContain('99999-999');
+  });
+
+  it('quem não pode ver a pessoa não lê UF nem CEP, e o sigilo é pessoal', async () => {
+    const r = await cadastrarPessoa(p, await como('diretora@teste.org'), { nome: 'Carla Endereço', uf: 'MG', cep: '11111-111' }, AGORA);
+    await expect(abrirPessoa(p, await como('coord.ur@teste.org'), r.pessoa.id, AGORA)).rejects.toThrow(ErroPermissao);
+    expect(Pessoas.sigilo).toMatchObject({ uf: 'pessoal', cep: 'pessoal' });
+  });
+});
+
+describe('mais de um papel por pessoa (#348)', () => {
+  async function pessoaAtendida() {
+    const r = await cadastrarPessoa(p, await como('coord.ur@teste.org'), { nome: 'Pessoa Dois Papéis', servico: 'ur' }, AGORA);
+    return r.pessoa.id;
+  }
+  const papeisAtivos = async (id: string) => (await lerTabela(p, Papeis)).ativos().filter((x) => x.pessoa_id === id && !x.fim).map((x) => x.papel);
+
+  it('acumula tipos diferentes, mantém o atendido e audita só as colunas', async () => {
+    const id = await pessoaAtendida();
+    await acrescentarPapel(p, await como('coord.ur@teste.org'), { pessoaId: id, papel: 'colaborador' }, AGORA);
+    expect((await papeisAtivos(id)).sort()).toEqual(['atendido', 'colaborador']);
+    const aud = (await lerTabela(p, RegistrosAuditoria)).todos().filter((a) => a.entidade === 'Papeis');
+    expect(JSON.stringify(aud)).not.toContain('Dois Papéis');
+    const aberta = await abrirPessoa(p, await como('coord.ur@teste.org'), id, AGORA);
+    expect(aberta.papeis.map((x) => x.papel).sort()).toEqual(['atendido', 'colaborador']);
+    expect(aberta.papeis.every((x) => x.podeEncerrar)).toBe(true);
+  });
+
+  it('recusa papel repetido ativo, papel inválido e data futura', async () => {
+    const id = await pessoaAtendida();
+    const q = await como('coord.ur@teste.org');
+    await expect(acrescentarPapel(p, q, { pessoaId: id, papel: 'atendido' }, AGORA)).rejects.toThrow('Esta pessoa já tem o papel Atendido. Encerre o anterior para abrir outro.');
+    await expect(acrescentarPapel(p, q, { pessoaId: id, papel: 'chefe' }, AGORA)).rejects.toThrow('Escolha o papel da pessoa.');
+    await expect(acrescentarPapel(p, q, { pessoaId: id, papel: 'doador', inicio: '2026-12-01' }, AGORA)).rejects.toThrow('A data de início não pode ser no futuro.');
+  });
+
+  it('só quem edita a pessoa acrescenta e encerra', async () => {
+    const id = await pessoaAtendida();
+    for (const e of ['tecnico@teste.org', 'leitura@teste.org', 'coord.cer@teste.org']) {
+      await expect(acrescentarPapel(p, await como(e), { pessoaId: id, papel: 'doador' }, AGORA)).rejects.toThrow(ErroPermissao);
+    }
+    await acrescentarPapel(p, await como('diretora@teste.org'), { pessoaId: id, papel: 'doador' }, AGORA);
+    const doador = (await lerTabela(p, Papeis)).ativos().find((x) => x.pessoa_id === id && x.papel === 'doador')!;
+    await expect(encerrarPapel(p, await como('leitura@teste.org'), { papelId: doador.id, versao: doador.versao }, AGORA)).rejects.toThrow(ErroPermissao);
+    const aberta = await abrirPessoa(p, await como('tecnico@teste.org'), id, AGORA);
+    expect(aberta.papeis.every((x) => !x.podeEncerrar)).toBe(true);
+  });
+
+  it('encerra com a versão lida, não repete e permite abrir outro depois', async () => {
+    const id = await pessoaAtendida();
+    const q = await como('coord.ur@teste.org');
+    await acrescentarPapel(p, q, { pessoaId: id, papel: 'voluntario', inicio: '2026-11-01' }, AGORA);
+    const v = (await lerTabela(p, Papeis)).ativos().find((x) => x.pessoa_id === id && x.papel === 'voluntario')!;
+    await expect(encerrarPapel(p, q, { papelId: v.id, versao: v.versao + 5 }, AGORA)).rejects.toThrow(ErroConflito);
+    await expect(encerrarPapel(p, q, { papelId: v.id, versao: v.versao, fim: '2026-10-01' }, AGORA)).rejects.toThrow('antes do início');
+    await expect(encerrarPapel(p, q, { papelId: v.id, versao: v.versao, fim: '2026-12-31' }, AGORA)).rejects.toThrow('no futuro');
+    await encerrarPapel(p, q, { papelId: v.id, versao: v.versao }, AGORA);
+    expect(await papeisAtivos(id)).toEqual(['atendido']);
+    const enc = (await lerTabela(p, Papeis)).ativos().find((x) => x.id === v.id)!;
+    await expect(encerrarPapel(p, q, { papelId: v.id, versao: enc.versao }, AGORA)).rejects.toThrow('já foi encerrado');
+    await acrescentarPapel(p, q, { pessoaId: id, papel: 'voluntario' }, AGORA);
+    expect((await papeisAtivos(id)).sort()).toEqual(['atendido', 'voluntario']);
+  });
+
+  it('não encerra atendido com vínculo de serviço ativo; depois de encerrar o vínculo, encerra', async () => {
+    const id = await pessoaAtendida();
+    const q = await como('coord.ur@teste.org');
+    const at = (await lerTabela(p, Papeis)).ativos().find((x) => x.pessoa_id === id && x.papel === 'atendido')!;
+    await expect(encerrarPapel(p, q, { papelId: at.id, versao: at.versao }, AGORA)).rejects.toThrow('Encerre antes os vínculos com serviço desta pessoa.');
+    const vin = (await lerTabela(p, VinculosServico)).ativos().find((x) => x.pessoa_id === id)!;
+    await encerrarVinculo(p, q, { vinculoId: vin.id, versao: vin.versao, motivo: 'Fim' }, AGORA);
+    await encerrarPapel(p, q, { papelId: at.id, versao: at.versao }, AGORA);
+    expect(await papeisAtivos(id)).toEqual([]);
+  });
+
+  it('vincular a serviço não duplica o atendido acrescentado à mão; ter papel não muda quem vê quem', async () => {
+    const r = await cadastrarPessoa(p, await como('diretora@teste.org'), { nome: 'Pessoa Sem Serviço', papel: 'doador' }, AGORA);
+    await acrescentarPapel(p, await como('diretora@teste.org'), { pessoaId: r.pessoa.id, papel: 'atendido' }, AGORA);
+    await vincularPessoa(p, await como('coord.ur@teste.org'), { pessoaId: r.pessoa.id, servico: 'ur' }, AGORA).catch(() => undefined);
+    await vincularPessoa(p, await como('diretora@teste.org'), { pessoaId: r.pessoa.id, servico: 'ur' }, AGORA);
+    const atendidos = (await lerTabela(p, Papeis)).ativos().filter((x) => x.pessoa_id === r.pessoa.id && x.papel === 'atendido');
+    expect(atendidos).toHaveLength(1);
+    await expect(abrirPessoa(p, await como('coord.cer@teste.org'), r.pessoa.id, AGORA)).rejects.toThrow(ErroPermissao);
   });
 });

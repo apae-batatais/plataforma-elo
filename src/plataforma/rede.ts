@@ -19,7 +19,8 @@ import { criarBancoPglite } from '@/nucleo/banco/pglite';
 import { criarBancoNeon } from '@/nucleo/banco/neon';
 import { ErroConfiguracao, INSTITUICOES_DEMONSTRACAO, type ConfigGeral, type Instituicao, type Rede } from '@/nucleo/config';
 import { instituicoesCadastradas, TABELAS_DA_REDE } from '@/nucleo/rede/rede';
-import { Instituicoes } from '@/nucleo/rede/tabelas';
+import { Assinaturas, Instituicoes } from '@/nucleo/rede/tabelas';
+import { hojeEmBrasilia, somarDias } from '@/nucleo/rede/assinatura';
 
 export interface AplicacaoDaRede {
   rede: Rede;
@@ -75,6 +76,27 @@ async function montarRede(geral: ConfigGeral): Promise<AplicacaoDaRede | null> {
           administradores_iniciais: null,
           remetente_email: `nao-responda@${dominioFicticio(i.codigo)}`,
           unidades: i.unidades.map((u) => `${u.codigo}=${u.nome}`).join('; '),
+        },
+        autor,
+      );
+    }
+    // Assinatura fictícia: a primeira instituição fica isenta; a segunda é Intermediário, mensal, vence em 3 dias, com Saúde.
+    const segunda = INSTITUICOES_DEMONSTRACAO[1];
+    if (segunda) {
+      await inserir(
+        planilhas,
+        Assinaturas,
+        {
+          instituicao: segunda.codigo,
+          plano: 'intermediario',
+          ciclo: 'mensal',
+          complementos: 'saude',
+          vencimento: somarDias(hojeEmBrasilia(), 3),
+          contato_cobranca: `cobranca@${dominioFicticio(segunda.codigo)}`,
+          suspensa_por_falta_de_pagamento: false,
+          aviso_vencimento_em: null,
+          aviso_suspensao_em: null,
+          observacao: null,
         },
         autor,
       );

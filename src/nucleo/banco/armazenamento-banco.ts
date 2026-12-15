@@ -44,6 +44,15 @@ const TIPOS: Record<string, Tipo> = {
   'feriados.data': 'data',
   'eventos.ocorrido_em': 'instante',
   'eventos.detalhes': 'json',
+  // Rede: assinaturas e pagamentos (ADR-048)
+  'assinaturas.vencimento': 'data',
+  'assinaturas.suspensa_por_falta_de_pagamento': 'booleano',
+  'assinaturas.aviso_vencimento_em': 'data',
+  'assinaturas.aviso_suspensao_em': 'data',
+  'pagamentos.recebido_em': 'data',
+  'pagamentos.valor_centavos': 'inteiro',
+  'pagamentos.vencimento_anterior': 'data',
+  'pagamentos.novo_vencimento': 'data',
   // Base de Conhecimento (entrega 4)
   'publicacoes.anexo_tamanho': 'inteiro',
   'publicacoes.exige_ciencia': 'booleano',
@@ -398,9 +407,9 @@ function emSnake(aba: string): string {
 
 function descrever(def: DefinicaoTabela<z.ZodObject>): [string, TabelaBanco] {
   const somenteInclusao = def.modo === 'somente_inclusao';
-  const nome = somenteInclusao ? 'eventos' : emSnake(def.aba);
-  const colunas = cabecalhoDe(def).map((c) => ({ nome: c, tipo: TIPOS[`${def.planilha}.${nome}.${c}`] ?? TIPOS[`${nome}.${c}`] ?? TIPOS[c] ?? ('texto' as Tipo) }));
-  return [`${def.planilha}/${def.aba}`, { aba: def.aba, tabela: `${def.planilha}.${nome}`, colunas, somenteInclusao, ordem: somenteInclusao ? 'id' : colunas.some((c) => c.nome === 'ordem') ? 'ordem_inclusao' : 'ordem' }];
+  const nome = somenteInclusao ? 'eventos' : emSnake(def.tabela);
+  const colunas = cabecalhoDe(def).map((c) => ({ nome: c, tipo: TIPOS[`${def.schema}.${nome}.${c}`] ?? TIPOS[`${nome}.${c}`] ?? TIPOS[c] ?? ('texto' as Tipo) }));
+  return [`${def.schema}/${def.tabela}`, { aba: def.tabela, tabela: `${def.schema}.${nome}`, colunas, somenteInclusao, ordem: somenteInclusao ? 'id' : colunas.some((c) => c.nome === 'ordem') ? 'ordem_inclusao' : 'ordem' }];
 }
 
 type Catalogo = Map<string, TabelaBanco>;
