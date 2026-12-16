@@ -764,3 +764,91 @@ Sem sub-issues; dois PRs de entrega na própria #380:
 - **`Carrossel` dentro do módulo Talentos.** Custo: se outro app precisar, move-se para `src/ui/`.
 - **Uma só linha de texto (missão e processo seletivo) por instituição.** Custo: histórico de versões
   do texto fica só na auditoria de colunas, sem o conteúdo anterior.
+
+## Correção: permissões do Talentos e "Aplicar atualização" (#378)
+
+Especificada em 15/12/2026. É uma correção de manutenção, sem tela nova e sem tabela nova.
+
+### O que a investigação do código mostrou (a issue partia de outra premissa)
+
+A issue #378 supunha que faltava o manifesto do Talentos em `MODULOS` e que, por isso, as permissões
+`talentos.*` nunca chegavam aos perfis. O código diz outra coisa:
+
+- As permissões do Talentos **já estão** em `PERMISSOES_INICIAIS` (`src/nucleo/estrutura/dados-iniciais.ts`,
+  entregas T2 e T3): `talentos.cargos.gerenciar`, `modelos_etapas.gerenciar`, `vagas.gerenciar`,
+  `candidaturas.ver_todas` e `candidaturas.avancar` para Departamento Pessoal e Diretoria, e
+  `candidaturas.avancar` para Coordenação de serviço. "Aplicar atualização" (`prepararEstrutura`) grava
+  tudo o que está em `PERMISSOES_INICIAIS`, e `conferirEstrutura` já avisa "Atualizar" quando falta.
+- Os itens "Cargos", "Modelos de etapas" e "Vagas e candidatos" de Administração **já estão** em
+  `src/plataforma/navegacao.ts`, ligados a essas permissões (o Talentos não tem tela de colaborador
+  dentro de um app, só páginas de Administração e as páginas públicas do candidato).
+- Portanto, em uma instituição em produção, quem tem Diretoria ou Departamento Pessoal passa a ver
+  os itens **depois de rodar "Aplicar atualização"** uma vez (Administração › Atualização do Elo). Esse
+  passo é o mesmo de qualquer entrega que traz permissão nova; o que faltou foi lembrar a Diretoria de
+  fazê-lo e ter teste que garanta isso.
+
+### Decisão: não criar manifesto para o Talentos
+
+Criar o manifesto, como a issue pedia, **não é o caminho certo**, por três motivos:
+
+1. O manifesto declara um app com `rota` própria e `menu` com ao menos um item, e `menuDoUsuario`
+   monta os links como `<rota>/<caminho>`. A rota `/talentos` já é a **porta pública do candidato**
+   (fora da casca do colaborador); um app com essa rota apareceria como cartão no portal levando a
+   uma página que não é de colaborador.
+2. Os itens de Administração ficam em `/admin/...`, fora de qualquer `rota` de módulo; o manifesto
+   não consegue expressá-los sem mudar o contrato do Núcleo (`src/nucleo/modulos/manifesto.ts`).
+3. O Talentos não traz perfil novo (usa `departamento_pessoal`, `diretoria` e `coordenacao_servico`,
+   que já existem), e as permissões já têm seu lugar. Um manifesto seria só duplicação.
+
+`src/modulos/talentos/manifesto.ts` continua só com `ID_TALENTOS`. Se a Diretoria um dia quiser o
+Talentos como app no portal (com cartão e menu próprio), é outra proposta, que exige decidir a rota
+do app separada da porta do candidato.
+
+### O que construir
+
+Frente: **regras e dados** (só testes e texto; nenhum código de produção muda de comportamento).
+
+1. **Teste de "Aplicar atualização" com o Talentos** (em `tests/nucleo/conferir-estrutura.test.ts` ou
+   arquivo novo ao lado): em banco de teste com o Núcleo preparado **sem** as permissões `talentos.*`,
+   `conferirEstrutura` devolve `desatualizada: true` e `permissoesFaltando` > 0; depois de
+   `prepararEstrutura` (com `ESTRUTURA_DOS_MODULOS`), as 5 permissões chegam a Departamento Pessoal e
+   Diretoria, `candidaturas.avancar` chega a Coordenação de serviço, e `conferirEstrutura` volta a
+   `desatualizada: false`. Rodar duas vezes não duplica nada.
+2. **Teste de quem vê o quê no menu** (`navegacaoDoUsuario`): com as permissões acima aplicadas, Diretoria
+   e Departamento Pessoal veem "Cargos", "Modelos de etapas" e "Vagas e candidatos"; Coordenação de
+   serviço vê só "Vagas e candidatos"; Funcionário e Leitura não veem nenhum dos três; com
+   `estruturaPendente`, nenhum aparece.
+3. **Guarda contra esquecimento**: teste que lê o código-fonte de `navegacao.ts` e do módulo e confere
+   que toda permissão `talentos.*` usada no código (`aplicacao/` e `navegacao.ts`) está em
+   `PERMISSOES_INICIAIS`. Assim, uma permissão nova do Talentos sem linha em `PERMISSOES_INICIAIS`
+   quebra o `npm run verificar`, em vez de sumir do menu em produção.
+4. **Texto de ajuda**: em `src/app/(elo)/ajuda/assuntos.tsx`, nos assuntos de Cargos, Modelos de etapas e
+   Vagas, dizer: "Se o item não aparece em Administração, peça a quem administra o Elo para clicar em
+   Aplicar atualização (Administração › Atualização do Elo)." Sem nome próprio de instituição.
+5. Não mexer em `registro-modulos.ts`, `manifesto.ts` nem no Núcleo.
+
+### Depois de publicado (ação da Diretoria, pelo navegador)
+
+Em cada instituição já em produção, quem tem acesso de Administração abre **Administração ›
+Atualização do Elo** e clica em **Aplicar atualização** uma vez. O menu mostra o aviso "Atualizar"
+enquanto faltar. Nenhum comando é necessário.
+
+### Fica de fora
+
+Manifesto e cartão do Talentos no portal; mudar o contrato de manifesto para aceitar itens de
+Administração; mudar rota pública do candidato.
+
+### Critérios de pronto
+
+- `npm run verificar` e `npm run build` verdes, com os testes 1 a 3.
+- Na prévia (demonstração): entrando como Diretoria, aparecem "Cargos", "Modelos de etapas" e "Vagas e
+  candidatos" em Administração, e a Ajuda traz a dica do item 4.
+
+### Decisões tomadas sozinho
+
+- **Não criar manifesto** (acima). Custo se estiver errado: a Diretoria querendo o Talentos como app no portal
+  precisa de uma proposta nova, com mudança no contrato de manifesto do Núcleo.
+- **Entrega só com testes e texto de ajuda**, porque o defeito descrito não existe no código; o que
+  existe é falta de teste e de aviso. Custo se estiver errado: se uma instituição real continuar sem os
+  itens depois de "Aplicar atualização", a causa é outra (por exemplo, perfil sem a permissão
+  desativada à mão em Acessos) e vira nova issue.
