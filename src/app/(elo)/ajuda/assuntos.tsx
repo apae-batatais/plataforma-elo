@@ -6,6 +6,7 @@ import { navegacaoDoUsuario } from '@/plataforma/navegacao';
 import { ESTRUTURA_DOS_MODULOS } from '@/plataforma/registro-modulos';
 import type { GrupoNavegacao, ItemNavegacao } from '@/ui/casca';
 import { NOME_PLATAFORMA, textoVersao } from '@/ui/marca';
+import { assuntoDaRede } from './assunto-rede';
 
 /**
  * Assuntos da Ajuda: fonte única do passo a passo (ADR-040). A Ajuda mostra só os do perfil de quem
@@ -19,6 +20,8 @@ export interface Assunto {
   atalhos?: { rotulo: string; href: string }[];
   /** Permissões (qualquer uma) que dão acesso à tela; vazio = vale para todos os perfis. */
   permissoes?: string[];
+  /** Só do manual completo e da página da Rede; nunca da Ajuda de uma instituição (proposta #383). */
+  somenteRede?: boolean;
 }
 
 function Passos({ itens }: { itens: ReactNode[] }) {
@@ -131,6 +134,7 @@ export function perfisPara(permissoes: string[] | undefined): string[] {
 }
 
 export function textoPara(a: Assunto): string {
+  if (a.somenteRede) return 'Administração da rede';
   const p = perfisPara(a.permissoes);
   return p.length ? p.join(', ') : 'todos os perfis';
 }
@@ -139,6 +143,8 @@ export function montarAssuntos(ctx: {
   pode: Pode;
   instituicao: { nome: string };
   encarregado: { nome: string; email: string } | null;
+  /** Manual completo: inclui o assunto da Administração da rede. */
+  incluirRede?: boolean;
 }): Assunto[] {
   const { pode, instituicao, encarregado } = ctx;
   const assuntos: Assunto[] = [
@@ -1594,6 +1600,7 @@ export function montarAssuntos(ctx: {
     ),
   });
 
+  if (ctx.incluirRede) assuntos.push(assuntoDaRede());
   return assuntos;
 }
 
