@@ -443,3 +443,10 @@ Especificação: `docs/especificacao-atualizacao-de-dependencias.md`.
 
 - [ ] Regra permanente: prazo máximo para corrigir alerta grave e atualização agrupada do Dependabot (a Diretoria limitou a #374 ao plano).
 - [ ] Next.js 16 e troca do `exceljs`: só se algum alerta futuro exigir.
+
+## Orçamento: vigência da folha ao mudar o início (#385, especificado em 16/12/2026)
+
+Ficou para depois:
+
+- [ ] Editar ou corrigir uma linha de vigência antiga pela tela.
+- [ ] Avisar também meses soltos sem valores vigentes (hoje só o ano inteiro).
