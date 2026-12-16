@@ -1118,6 +1118,116 @@ aplicação, com os mesmos testes, agora sobre o banco.
 4. Sem unicidade nova (nomes de grupo, fonte, chave de parâmetro): a aplicação já confere. Custo: duplicata passaria se a regra falhar.
 5. Produção: instituição com banco criado usa o Orçamento no Postgres; sem banco criado, segue na planilha, como hoje.
 
+## Abrir exercício de um ano escolhido, inclusive retroativo (proposta #384, 16/12/2026)
+
+### Objetivo e para quem
+
+Hoje a tela só abre o "Ano da folha" (quando não há exercício) ou "último ano + 1". Ano anterior só abre
+digitando `?ano=AAAA`. Esta entrega deixa o **Financeiro** abrir, pela tela, o exercício do ano anterior, do
+atual ou do seguinte, e deixa a **Ajuda** clara sobre quem faz o quê. Sem mudar a regra de `abrirExercicio`.
+
+### Usuários e permissões (sem mudança)
+
+- **Abrir exercício:** só quem tem `orcamento.previsao.editar` (hoje, o perfil **Financeiro**).
+- **Aprovar e encerrar:** só quem tem `orcamento.exercicio.aprovar` (hoje, **Diretoria**).
+- A Diretoria **não** abre exercício. Quem pode ver a Previsão mas não pode abrir não vê botão nenhum.
+
+### Entidades
+
+Nenhuma aba nova nem coluna nova. Parâmetros (Ano da folha) **não** mudam ao abrir um exercício.
+
+### Regras de negócio (com teste)
+
+1. `abrirExercicio` continua aceitando qualquer ano de 2020 a 2100, uma vez só por ano (teste: ano retroativo,
+   por exemplo o ano atual − 1, abre com situação "elaboracao" e registra auditoria de inclusão).
+2. Sem `orcamento.previsao.editar`, abrir falha, inclusive para o perfil Diretoria (teste novo de quem altera).
+3. Abrir um exercício **não altera o Ano da folha** dos Parâmetros nem o ano padrão da Previsão (teste).
+4. Novo cálculo de **anos oferecidos** (função pura em `dominio/previsao.ts`): dado o ano de hoje (Brasília)
+   e os exercícios já abertos, devolve ano − 1, ano e ano + 1 que ainda **não** estão abertos, em ordem
+   crescente, cada um marcado "retroativo" se for anterior ao ano de hoje (teste com os casos: nenhum aberto,
+   todos abertos, só o atual aberto, virada de ano).
+5. A rotina de fim do ano (`fim-do-ano.ts`) **não é afetada**: ela usa o ano do calendário e só lê a Previsão
+   já aprovada de cada ano; um exercício retroativo aberto ou aprovado não muda os cenários dela (teste de
+   regressão: abrir o ano anterior não altera o resultado de `lerFimDoAno`).
+
+### Telas (Orçamento › Previsão do ano)
+
+1. **Quem e o quê:** o Financeiro quer abrir um ano (por exemplo, para lançar o que já aconteceu em um ano
+   que passou). Caminho mais curto: 3 cliques (botão, escolher o ano, confirmar).
+2. **Primeira dobra:** no cabeçalho, ao lado do seletor de ano, o botão **"Abrir exercício…"** (variante
+   secundária pequena) substitui o atual "Abrir exercício [último + 1]". Só aparece com `orcamento.previsao.editar`
+   e quando ainda há ano a oferecer.
+3. **Componentes (`src/ui/`):** `FormularioConfirmado` com o campo visível dentro da janela (parâmetro
+   `children`), `Campo` com lista de seleção, `Aviso`, `EstadoVazio`. Nenhuma peça nova no Núcleo.
+4. **A janela de confirmação** tem o título "Abrir um exercício", o campo **Ano** (lista com os anos de
+   `anos oferecidos`; o retroativo vem escrito "2026 (ano que já passou)") e, no texto da janela, duas linhas
+   fixas: "O exercício abre em elaboração, vazio. Você poderá lançar despesas e receitas e depois a Diretoria
+   aprova." e "Se escolher um ano que já passou, ele serve para registrar o que já aconteceu; abrir não muda o
+   Ano da folha dos Parâmetros." Botão de confirmar: **"Abrir exercício"**. O ano escolhido aparece no texto do
+   botão de confirmar quando a pessoa o troca ("Abrir exercício 2026"): a pessoa sempre vê qual ano será aberto.
+   Padrão da lista: o ano da Previsão que está na tela, se ainda não estiver aberto; senão, o primeiro oferecido.
+5. **Estado vazio** ("O exercício [ano] ainda não foi aberto"): continua com o botão **"Abrir o exercício [ano]"**
+   para o ano que está na tela, e ganha o link "Abrir outro ano" que abre a mesma janela. Sem permissão, o texto
+   muda de "O Financeiro ainda não abriu o exercício." para **"O Financeiro ainda não abriu o exercício. Só o
+   Financeiro abre o exercício: peça a quem tem esse perfil."** e nenhum botão (decisão do acréscimo da Diretoria
+   em 16/12/2026).
+6. **Estados:** gravando ("Abrindo…"); gravou (mensagem "Exercício 2026 aberto." e a tela vai para o ano aberto);
+   erro ("O exercício 2026 já está aberto." ou "Ano inválido.", com a janela fechada e os dados mantidos na tela);
+   sem permissão (acima). Nenhum ano a oferecer: o botão some.
+7. **Ação sem volta:** exercício aberto não se desfaz pela tela (nada é apagado; fica "em elaboração" até a
+   Diretoria aprovar e depois encerrar). A janela diz isso em uma linha: "Um exercício aberto não pode ser
+   desfeito." Isso justifica a confirmação em todos os anos, não só nos retroativos.
+8. **Celular e teclado:** a janela já é a de `FormularioConfirmado` (foco no campo Ano, Esc fecha, Enter
+   confirma); o botão do cabeçalho passa para a linha de baixo em tela estreita.
+9. **Sugestão de melhoria (a Diretoria decide):** mostrar, no seletor de ano do cabeçalho, também os anos ainda
+   não abertos (esmaecidos, levando ao estado vazio daquele ano). Não entra nesta entrega.
+
+### Ajuda (Orçamento › Lançar)
+
+Trocar a linha única por um passo a passo, com quem faz cada coisa:
+
+1. "Quem abre o exercício é o **Financeiro**. A Diretoria aprova depois, mas não abre. Se você é da Diretoria e
+   o exercício ainda não foi aberto, peça ao Financeiro."
+2. "Antes de abrir, confira em Cadastros os Grupos de contas e as Fontes de recurso."
+3. "Em Previsão do ano, use **Abrir exercício…**, escolha o ano (o anterior, o atual ou o seguinte) e confirme."
+4. "Para registrar um ano que já passou, abra o ano anterior do mesmo jeito. Ele abre vazio, em elaboração, e
+   abrir não muda o Ano da folha dos Parâmetros."
+5. "Um exercício aberto não pode ser desfeito. Quando o ano acabar, a Diretoria o encerra."
+
+Essa parte da Ajuda aparece para quem pode abrir **e** para quem aprova (hoje, a seção "Lançar" só aparece para
+quem decide; o Desenvolvedor mostra o passo 1 a quem só vê a Previsão).
+
+### Fica de fora
+
+- Anos fora de anterior/atual/seguinte pela tela (a regra continua aceitando 2020 a 2100, mas só pelo endereço).
+- Desfazer a abertura de um exercício; reabrir exercício encerrado.
+- Copiar cadastros ou plano de contas do ano anterior ao abrir (o plano já tem "Começar do plano de").
+- Mudar o Ano da folha, a folha ou a rotina de fim do ano.
+
+### Frentes
+
+`telas` (botão, janela, estado vazio, Ajuda) e `regras e dados` (função de anos oferecidos e testes). Sem
+`infraestrutura`. Só a pasta `src/modulos/orcamento` e a tela `src/app/(elo)/orcamento/previsao`/Ajuda; sem mudança
+no Núcleo.
+
+### Decisões tomadas sozinho (custo se estiverem erradas)
+
+1. **Só anterior, atual e seguinte pela tela.** Se a Diretoria quiser toda a faixa 2020–2100, é trocar a lista por
+   um campo de ano; custo baixo (uma tela e um teste).
+2. **Confirmação sempre, com aviso extra para ano que já passou**, em vez de regra nova de bloqueio. Se a
+   Diretoria quiser exigir um motivo ou aprovação para retroativo, é regra e aba novas (custo médio).
+3. **Abrir não mexe nos Parâmetros.** Se a Diretoria quiser que o ano aberto vire o "Ano da folha", muda a folha
+   (custo alto: recalcula valores); por isso não foi feito.
+4. **Fim do ano não muda**, porque lê o calendário e só a Previsão aprovada. Se a Diretoria quiser que ano retroativo
+   entre nos cenários, é nova proposta.
+
+### Critérios de pronto
+
+Na prévia, com o perfil Financeiro: Previsão › **Abrir exercício…** lista os anos ainda não abertos entre o anterior
+e o seguinte; escolher o anterior e confirmar abre o exercício, sem mexer no endereço nem nos Parâmetros. Com o perfil
+Diretoria, e sem exercício aberto, a tela mostra o texto "Só o Financeiro abre o exercício…" e nenhum botão. A Ajuda
+traz o passo a passo. `npm run verificar` e `npm run build` verdes.
+
 ## Folha: vigência dos valores ao mudar o início (proposta #385, 16/12/2026)
 
 ### Objetivo e para quem
