@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { CopiarMensagem } from './copiar-mensagem';
-import type { Assunto } from './assuntos';
+import type { Assunto } from './tipo-assunto';
 
 /**
  * Assunto da Administração da rede (proposta #383). Fica na mesma fonte da Ajuda (ADR-040), mas só aparece no

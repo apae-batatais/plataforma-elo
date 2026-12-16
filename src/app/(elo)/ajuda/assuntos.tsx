@@ -7,22 +7,9 @@ import { ESTRUTURA_DOS_MODULOS } from '@/plataforma/registro-modulos';
 import type { GrupoNavegacao, ItemNavegacao } from '@/ui/casca';
 import { NOME_PLATAFORMA, textoVersao } from '@/ui/marca';
 import { assuntoDaRede } from './assunto-rede';
+import type { Assunto } from './tipo-assunto';
 
-/**
- * Assuntos da Ajuda: fonte única do passo a passo (ADR-040). A Ajuda mostra só os do perfil de quem
- * está vendo; o manual completo (`/ajuda/manual`) mostra todos, cada um com "Para: <perfis>".
- */
-export interface Assunto {
-  id: string;
-  titulo: string;
-  resumo: string;
-  conteudo: ReactNode;
-  atalhos?: { rotulo: string; href: string }[];
-  /** Permissões (qualquer uma) que dão acesso à tela; vazio = vale para todos os perfis. */
-  permissoes?: string[];
-  /** Só do manual completo e da página da Rede; nunca da Ajuda de uma instituição (proposta #383). */
-  somenteRede?: boolean;
-}
+export type { Assunto };
 
 function Passos({ itens }: { itens: ReactNode[] }) {
   return (
