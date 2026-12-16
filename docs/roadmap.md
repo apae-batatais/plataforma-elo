@@ -417,3 +417,9 @@ Especificada em 10/12/2026. Ficou para depois:
 - [ ] Corrigir início ou fim de um papel já gravado, pela tela.
 - [ ] Motivo ao encerrar papel (exige coluna nova em `Papeis`).
 - [ ] Etiquetas de todos os papéis ao lado do nome na lista de Pessoas (sugestão).
+
+## Plataforma: navegação da Administração (#382, especificado em 16/12/2026)
+
+- [ ] Link "Ver serviços desta área" / "Ver acessos" na janela de exclusão bloqueada (sugestão).
+- [ ] Ícones distintos para Cargos, Modelos de etapas e Vagas e candidatos no menu (sugestão).
+- [ ] Menu "Administração" recolhível como um todo, se passar de 12 itens.
