@@ -427,3 +427,19 @@ Especificada em 16/12/2026. Ficou para depois (decisão de 15/12/2026, a Diretor
 - [ ] Mensagem de cadastro indisponível ao candidato (falta de e-mail de envio) sem falar de problema interno.
 - [ ] A tela **Conferir** avisar quando falta o e-mail de envio.
 - [ ] Testar o envio com grupo no Google e registrar o resultado.
+
+## Núcleo: perfis de acesso editáveis (issue #375, especificação em `docs/especificacao-perfis-de-acesso.md`, ADR-049)
+
+Especificada em 15/12/2026. Ficou para depois:
+
+- [ ] Editar pela tela as permissões dos módulos (Orçamento, Avaliação, Talentos etc.).
+- [ ] Tela de cadastro de Unidades (as permissões de escrever e excluir já existem).
+- [ ] Desativar pessoa (hoje "excluir" em Pessoas só encerra papel).
+- [ ] Duplicar perfil e mostrar o que cada pessoa pode fazer na linha de Acessos (sugestões).
+
+## Plataforma: atualização de dependências e alertas do Dependabot (#374, especificado em 15/12/2026)
+
+Especificação: `docs/especificacao-atualizacao-de-dependencias.md`.
+
+- [ ] Regra permanente: prazo máximo para corrigir alerta grave e atualização agrupada do Dependabot (a Diretoria limitou a #374 ao plano).
+- [ ] Next.js 16 e troca do `exceljs`: só se algum alerta futuro exigir.
