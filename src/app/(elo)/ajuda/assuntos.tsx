@@ -1446,6 +1446,7 @@ export function montarAssuntos(ctx: {
           'Perguntas: em "Características e perguntas", cadastre a característica e escreva frases para a pessoa concordar ou discordar (de 1 a 5). Característica sem pergunta não entra no questionário.',
           'Aderência: por característica, comparamos a média das respostas com o nível do cargo. Diferença de até 1 ponto é aderência alta, até 2 é média, acima disso é baixa. A tela mostra só a faixa, nunca o número.',
           'Desativar: cargo, característica ou pergunta desativados ficam guardados e podem ser reativados. Deixam de aparecer em questionários novos, mas quem já respondeu mantém a resposta e a aderência da época.',
+          'Se o item não aparece em Administração, peça a quem administra o Elo para clicar em Aplicar atualização (Administração › Atualização do Elo).',
         ]}
       />
     ),
@@ -1464,6 +1465,7 @@ export function montarAssuntos(ctx: {
           'Toda vaga começa pela etapa "Questionário" (as perguntas do fit cultural do cargo). Ela é fixa e não entra no modelo.',
           'Modelo usado por uma vaga aberta não pode mudar nem ser desativado. Use "Copiar para um modelo novo" e edite a cópia.',
           'Etapa retirada de um modelo fica guardada; nada é apagado.',
+          'Se o item não aparece em Administração, peça a quem administra o Elo para clicar em Aplicar atualização (Administração › Atualização do Elo).',
         ]}
       />
     ),
@@ -1495,7 +1497,11 @@ export function montarAssuntos(ctx: {
           ]}
         />
         <Sub>Cuidados</Sub>
-        <Itens itens={['Candidato não é funcionário: abrir a lista ou o currículo dele fica registrado na auditoria (só o fato de ter lido, nunca o conteúdo).', 'Duas pessoas movendo a mesma candidatura ao mesmo tempo: só a primeira vale; a outra vê um aviso para conferir e tentar de novo.']} />
+        <Itens itens={[
+          'Candidato não é funcionário: abrir a lista ou o currículo dele fica registrado na auditoria (só o fato de ter lido, nunca o conteúdo).',
+          'Duas pessoas movendo a mesma candidatura ao mesmo tempo: só a primeira vale; a outra vê um aviso para conferir e tentar de novo.',
+          'Se o item não aparece em Administração, peça a quem administra o Elo para clicar em Aplicar atualização (Administração › Atualização do Elo).',
+        ]} />
       </>
     ),
   });
