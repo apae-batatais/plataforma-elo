@@ -117,3 +117,10 @@ export function calcularIndicadores(t: {
     receitaGarantida: pct(t.receitaGarantida),
   };
 }
+
+/** Anos que a tela oferece ao abrir um exercício: anterior, atual e seguinte ainda não abertos (#384). */
+export function anosOferecidos(anoDeHoje: number, abertos: number[]): { ano: number; retroativo: boolean }[] {
+  return [anoDeHoje - 1, anoDeHoje, anoDeHoje + 1]
+    .filter((a) => !abertos.includes(a))
+    .map((ano) => ({ ano, retroativo: ano < anoDeHoje }));
+}
