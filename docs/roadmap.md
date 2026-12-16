@@ -418,6 +418,16 @@ Especificada em 10/12/2026. Ficou para depois:
 - [ ] Motivo ao encerrar papel (exige coluna nova em `Papeis`).
 - [ ] Etiquetas de todos os papéis ao lado do nome na lista de Pessoas (sugestão).
 
+## Manual: área da Rede e e-mail de envio (issue #383, especificação em `docs/especificacao-rede.md`)
+
+Especificada em 16/12/2026. Ficou para depois (decisão de 15/12/2026, a Diretoria não registrou agora):
+
+- [ ] Mensagem "O Elo está sendo atualizado" dizer que só **Atualizar banco** resolve.
+- [ ] A publicação atualizar o banco das instituições sozinha.
+- [ ] Mensagem de cadastro indisponível ao candidato (falta de e-mail de envio) sem falar de problema interno.
+- [ ] A tela **Conferir** avisar quando falta o e-mail de envio.
+- [ ] Testar o envio com grupo no Google e registrar o resultado.
+
 ## Núcleo: perfis de acesso editáveis (issue #375, especificação em `docs/especificacao-perfis-de-acesso.md`, ADR-049)
 
 Especificada em 15/12/2026. Ficou para depois:
