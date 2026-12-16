@@ -71,7 +71,7 @@ export default async function ServicosAdmin({ searchParams }: { searchParams: Pr
   const usuario = await usuarioLogado();
   if (!usuario) redirect('/entrar');
   if (usuario.estruturaPendente) redirect('/admin/estrutura');
-  if (!usuario.autorizador.temPermissao('core.organizacao.gerenciar')) redirect('/');
+  if (!usuario.autorizador.temPermissao('core.servicos.ler')) redirect('/');
   const app = await obterAplicacao();
   const [servicos, unidades, areas] = await lerTabelas(app.planilhas, [Servicos, Unidades, Areas] as const);
   const nomeUnidade = new Map(unidades.todos().map((u) => [u.codigo, u.nome]));

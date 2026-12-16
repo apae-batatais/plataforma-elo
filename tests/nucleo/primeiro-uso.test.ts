@@ -23,7 +23,7 @@ describe('primeiro uso com planilhas em branco', () => {
     const u = await carregarUsuario(p, ADMIN, { administradorInicial: true });
     expect(u?.estruturaPendente).toBe(false); // as tabelas já vêm das migrações, nunca faltam
     expect(u?.autorizador.temPermissao('core.organizacao.gerenciar')).toBe(true);
-    expect(u?.autorizador.temPermissao('core.pessoas.ver')).toBe(false);
+    expect(u?.autorizador.temPermissao('core.pessoas.ler')).toBe(false);
   });
 
   it('qualquer outra pessoa não entra', async () => {
@@ -46,7 +46,7 @@ describe('primeiro uso com planilhas em branco', () => {
     await prepararEstrutura(p);
     const u = await carregarUsuario(p, ADMIN, { administradorInicial: true });
     expect(u?.estruturaPendente).toBe(false);
-    expect(u?.autorizador.temPermissao('core.acessos.gerenciar')).toBe(true);
+    expect(u?.autorizador.temPermissao('core.acessos.escrever')).toBe(true);
   });
 
   it('"Aplicar atualização" usa poucas operações (cabe no limite de tempo da hospedagem)', async () => {
@@ -62,7 +62,7 @@ describe('primeiro uso com planilhas em branco', () => {
     }
     const r = await prepararEstrutura(p);
     expect(r.abasCriadas).toHaveLength(0); // as tabelas já vêm das migrações (ADR-042)
-    expect(r.registrosIniciais).toBe(46); // 1 unidade (padrão) + 7 áreas + 7 perfis + 31 permissões
+    expect(r.registrosIniciais).toBe(60); // 1 unidade (padrão) + 7 áreas + 7 perfis + 45 permissões (níveis dos cadastros do Núcleo, ADR-049)
     // 1 (leitura) + 4 (gravações) = 5; o limite antigo (7) continua valendo
     expect(operacoes).toBeLessThanOrEqual(7);
   });

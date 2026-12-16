@@ -7,7 +7,29 @@ import type { z } from 'zod';
 import { atualizarVarios, inserirVarios, lerTabelas, type DefinicaoTabela, type Entrada, type Dados, type TabelaLida } from '@/nucleo/dados/tabela';
 import { copiarFeriados } from '@/nucleo/feriados/feriados';
 import { AREAS_INICIAIS, PERFIS_INICIAIS, PERMISSOES_INICIAIS, UNIDADES_PADRAO } from './dados-iniciais';
+import { MIGRACAO_DE_PERMISSOES } from '@/nucleo/acesso/permissoes';
 import { Areas, PerfilPermissoes, Perfis, TABELAS_DO_NUCLEO, Unidades } from './tabelas';
+
+/**
+ * Migração das permissões antigas dos cadastros do Núcleo para os três níveis (ADR-049).
+ * Repetível: só age em perfil que tem a antiga ativa e ainda não tem linha (ativa ou encerrada) da nova,
+ * então nunca devolve o que a tela retirou nem duplica.
+ */
+export function planejarMigracaoDePermissoes(todas: readonly { perfil: string; permissao: string; ativo: boolean; id: string; versao: number }[]) {
+  const existe = new Set(todas.map((x) => `${x.perfil}|${x.permissao}`));
+  const aInserir: { perfil: string; permissao: string }[] = [];
+  const aEncerrar: { id: string; versao: number; perfil: string; permissao: string }[] = [];
+  for (const m of MIGRACAO_DE_PERMISSOES) {
+    for (const x of todas.filter((y) => y.ativo && y.permissao === m.antiga)) {
+      for (const nova of m.novas) {
+        const k = `${x.perfil}|${nova}`;
+        if (!existe.has(k)) { existe.add(k); aInserir.push({ perfil: x.perfil, permissao: nova }); }
+      }
+      if (!m.manter) aEncerrar.push(x);
+    }
+  }
+  return { aInserir, aEncerrar };
+}
 
 export interface ResultadoPreparacao {
   /** Sempre vazio: as tabelas vêm das migrações (ADR-042), não de "Aplicar atualização". */
@@ -65,6 +87,17 @@ export async function prepararEstrutura(
     ajustes.push(...aRetirar.map((x) => `permissão retirada: ${x.perfil} › ${x.permissao}`));
   }
 
+  const migracao = planejarMigracaoDePermissoes(
+    (await lerTabelas(p, [PerfilPermissoes] as const))[0].todos() as { perfil: string; permissao: string; ativo: boolean; id: string; versao: number }[],
+  );
+  if (migracao.aInserir.length) {
+    await inserirVarios(p, permissoes, migracao.aInserir as Entrada<typeof PerfilPermissoes.esquema>[], { email: autor });
+    ajustes.push(`${migracao.aInserir.length} permissões novas dos cadastros do Núcleo (ler, escrever, excluir)`);
+  }
+  if (migracao.aEncerrar.length) {
+    await atualizarVarios(p, PerfilPermissoes, migracao.aEncerrar.map((x) => ({ id: x.id, versao: x.versao, mudancas: { ativo: false } })), { email: autor });
+  }
+
   // Só quando a planilha do módulo está entre as preparadas (módulo ativo e planilha informada).
   if (modulos.feriadosAntigos && porPlanilha.has(modulos.feriadosAntigos.planilha)) {
     const copiados = await copiarFeriados(p, await modulos.feriadosAntigos.ler(p), autor);
@@ -99,5 +132,7 @@ export async function conferirEstrutura(p: Dados, modulos: EstruturaDosModulos =
   ).size;
   const retirar = new Set((modulos.permissoesRetiradas ?? []).map((x) => `${x.perfil}|${x.permissao}`));
   const aRetirar = permissoes.ativos().filter((x) => retirar.has(`${x.perfil}|${x.permissao}`)).length;
-  return { perfisFaltando, permissoesFaltando, desatualizada: perfisFaltando.length > 0 || permissoesFaltando > 0 || aRetirar > 0 };
+  const migracao = planejarMigracaoDePermissoes(permissoes.todos() as { perfil: string; permissao: string; ativo: boolean; id: string; versao: number }[]);
+  const aMigrar = migracao.aInserir.length + migracao.aEncerrar.length;
+  return { perfisFaltando, permissoesFaltando, desatualizada: perfisFaltando.length > 0 || permissoesFaltando > 0 || aRetirar > 0 || aMigrar > 0 };
 }

@@ -1,6 +1,6 @@
 # ADR-049 · Perfis de acesso editáveis e níveis de permissão nos cadastros do Núcleo
 
-- Situação: proposta (aprovação junto com a especificação da #375)
+- Situação: aceita (especificação aprovada no PR #377; construída na entrega #375)
 - Data: 2026-12-15
 - Relaciona-se com: ADR-011 (camada de aplicação), ADR-035 (cadastro de pessoa), ADR-042 (banco por instituição)
 

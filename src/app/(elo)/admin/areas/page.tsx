@@ -22,7 +22,7 @@ export default async function AreasAdmin({ searchParams }: { searchParams: Promi
   const usuario = await usuarioLogado();
   if (!usuario) redirect('/entrar');
   if (usuario.estruturaPendente) redirect('/admin/estrutura');
-  if (!usuario.autorizador.temPermissao('core.organizacao.gerenciar')) redirect('/');
+  if (!usuario.autorizador.temPermissao('core.areas.ler')) redirect('/');
   const app = await obterAplicacao();
   const [areas, servicos] = await lerTabelas(app.planilhas, [Areas, Servicos] as const);
   const ativas = areas.ativos();

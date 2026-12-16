@@ -31,7 +31,7 @@ export default async function Acessos({ searchParams }: { searchParams: Promise<
   const usuario = await usuarioLogado();
   if (!usuario) redirect('/entrar');
   if (usuario.estruturaPendente) redirect('/admin/estrutura');
-  if (!usuario.autorizador.temPermissao('core.acessos.gerenciar')) redirect('/');
+  if (!usuario.autorizador.temPermissao('core.acessos.ler')) redirect('/');
   const app = await obterAplicacao();
   const [painel, est] = await Promise.all([painelDeAcessos(app.planilhas, usuario.autorizador), situacaoDaEstrutura()]);
   const dominio = app.config.modo === 'producao' ? app.config.dominio : null;
