@@ -426,3 +426,10 @@ Especificada em 15/12/2026. Ficou para depois:
 - [ ] Tela de cadastro de Unidades (as permissões de escrever e excluir já existem).
 - [ ] Desativar pessoa (hoje "excluir" em Pessoas só encerra papel).
 - [ ] Duplicar perfil e mostrar o que cada pessoa pode fazer na linha de Acessos (sugestões).
+
+## Plataforma: atualização de dependências e alertas do Dependabot (#374, especificado em 15/12/2026)
+
+Especificação: `docs/especificacao-atualizacao-de-dependencias.md`.
+
+- [ ] Regra permanente: prazo máximo para corrigir alerta grave e atualização agrupada do Dependabot (a Diretoria limitou a #374 ao plano).
+- [ ] Next.js 16 e troca do `exceljs`: só se algum alerta futuro exigir.
