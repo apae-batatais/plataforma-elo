@@ -1227,3 +1227,87 @@ Na prévia, com o perfil Financeiro: Previsão › **Abrir exercício…** lista
 e o seguinte; escolher o anterior e confirmar abre o exercício, sem mexer no endereço nem nos Parâmetros. Com o perfil
 Diretoria, e sem exercício aberto, a tela mostra o texto "Só o Financeiro abre o exercício…" e nenhum botão. A Ajuda
 traz o passo a passo. `npm run verificar` e `npm run build` verdes.
+
+## Folha: vigência dos valores ao mudar o início (proposta #385, 16/12/2026)
+
+### Objetivo e para quem
+
+Corrigir o defeito em que um funcionário ou vaga fica com custo zero no Resumo da folha, nas
+Despesas e na Previsão (RH automático) depois de mudar o início ou o "Ano da folha". Para o
+Departamento Pessoal e Financeiro (cadastram) e a Diretoria (confere o orçamento).
+
+### Causa (conferida no código)
+
+`salvarPosto` (`aplicacao/folha.ts`) só grava nova linha de valores (`Componentes`) ou de lotação
+(`Rateios`) se algum valor mudou. Mudar só o início, ou só a data "valem a partir de", não grava nada;
+a vigência antiga (por exemplo 01/2027) continua e os meses anteriores ficam sem valor vigente
+(`vigenteNoMes` só olha vigências que já começaram). A ficha também não mostra a vigência gravada.
+
+### Regras de negócio (com teste)
+
+1. **Mudar a data vale sozinha.** Ao salvar um funcionário existente, se a data "valem a partir de"
+   for diferente da vigência hoje gravada (a mais recente de valores/lotação do funcionário), o Elo grava
+   uma nova linha de valores e outra de lotação com a data informada, mesmo sem outra alteração. As
+   linhas antigas ficam (nada é apagado, regra 6) e continuam valendo a partir das suas datas.
+2. **Início nunca fica sem valores.** Se o início salvo (mês) for anterior à primeira vigência gravada
+   do funcionário, o Elo grava uma linha ancorada no mês do início com os valores e a lotação
+   informados, mesmo que o campo "valem a partir de" esteja mais tarde. Assim o caso do passo 1 a 3 da
+   proposta (vaga criada em 2027, início editado para 2026) passa a mostrar custo no Resumo de 2026.
+3. **Sem mudança nenhuma, não grava.** Se início, valores, lotação e data não mudaram, nada é gravado
+   e não há auditoria (comportamento de hoje).
+4. **Valores gravados com vigência posterior continuam.** Uma linha com vigência depois da data
+   informada (por exemplo, um reajuste já programado) não é alterada; vale a partir da sua data,
+   como hoje.
+5. **Ficha mostra a verdade.** `fichaDoPosto` devolve a vigência gravada (a mais recente que já
+   começou no mês atual ou, se nenhuma começou, a mais antiga) e o formulário a usa como valor inicial do
+   campo "valem a partir de", em vez de janeiro do "Ano da folha". No cadastro novo, continua o início
+   da vaga.
+6. **Folha completa avisa.** Na lista de funcionários, quem não tem valores vigentes em nenhum mês do "Ano
+   da folha" mostra o aviso "Valores a partir de MM/AAAA: fora de AAAA" (a data é a primeira vigência).
+   O custo continua zero, mas agora explicado.
+7. Permissões e auditoria não mudam: só quem tem `folha.editar` altera; a auditoria lista as colunas
+   (`componentes`, `rateio`), nunca os valores. A lotação gravada recalcula os lançamentos por rateio, como
+   hoje (ADR-038).
+
+### Telas
+
+- **Ficha do funcionário (`formulario-posto.tsx`).** Campo "Os valores e a lotação valem a partir de"
+  vem preenchido com a vigência gravada. A dica passa a ser: "Os meses anteriores a essa data continuam
+  com os valores antigos; se não houver valores antigos, ficam sem custo." Se o início digitado for
+  anterior a essa data, aparece abaixo do campo o aviso "O início é anterior à data dos valores. Ao salvar,
+  os valores passam a valer desde o mês do início." (é a regra 2, explicada antes de salvar). O botão
+  continua "Salvar alterações". Em celular e teclado, nada muda na ordem dos campos.
+- **Folha completa (`Aviso`/etiqueta na linha):** texto da regra 6, com componente de `src/ui/` já usado
+  na lista (etiqueta); sem mudança no Núcleo. Sem gráficos.
+- Estados de erro, gravando e gravou: os de hoje.
+
+### Fica de fora
+
+- Corrigir os dados já gravados: quem já cadastrou vaga assim resolve abrindo a ficha e salvando (a regra 2
+  ancora a vigência no início). Não há migração nem correção em massa.
+- A importação de folha (`importacao.ts`) já ancora a vigência em `max(início, 01/01 do ano da proposta)`.
+  Mantém-se assim; não é alterada nesta entrega.
+- Editar ou apagar uma linha de vigência antiga.
+
+### Frentes
+
+`regras e dados` (regras 1 a 5 e 7, `aplicacao/folha.ts`, testes) e `telas` (regra 5 na ficha, regra 6 na
+lista). Sem infraestrutura.
+
+### Decisões tomadas sozinho
+
+- **Valores posteriores não são movidos** (a proposta pedia decidir). Mover ou reescrever linhas
+  violaria "nada é apagado" e a auditoria. Custo se errada: quem queria "trocar" a vigência antiga
+  precisa salvar de novo com a data certa; as linhas extras são inofensivas porque têm os mesmos valores.
+- **Ancoragem automática no início (regra 2)** em vez de só avisar. Custo se errada: valores de um
+  funcionário passam a valer desde o início mesmo que a pessoa quisesse deixar os meses anteriores
+  sem custo; basta ela encerrar com desligamento ou não editar o início.
+- **Aviso na Folha completa só quando o ano inteiro está sem valores**; meses soltos sem valor não
+  são avisados. Custo se errada: um ajuste pequeno na tela depois.
+
+### Critérios de pronto
+
+Refazendo na prévia: cadastrar vaga com "Ano da folha" 2027; mudar para 2026 e editar o início para 2026;
+salvar. O custo da vaga aparece no Resumo da folha e nas Despesas de 2026, a ficha mostra a vigência
+gravada, e uma vaga só com valores a partir de 2027 mostra o aviso na Folha completa de 2026.
+`npm run verificar` e `npm run build` verdes.
