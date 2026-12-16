@@ -6,4 +6,4 @@ Especificação: `src/modulos/talentos/especificacao.md`, seção "Correção: p
 - [x] 2. Teste de quem vê o quê no menu de Administração
 - [x] 3. Guarda: toda permissão `talentos.*` usada no código está em `PERMISSOES_INICIAIS`
 - [x] 4. Dica na Ajuda (cargos, modelos de etapas, vagas)
-- [ ] 5. `npm run verificar` e `npm run build`; PR de entrega
+- [x] 5. `npm run verificar` e `npm run build`; PR de entrega
