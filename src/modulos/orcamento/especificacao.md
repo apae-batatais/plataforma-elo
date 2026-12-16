@@ -1311,3 +1311,197 @@ Refazendo na prévia: cadastrar vaga com "Ano da folha" 2027; mudar para 2026 e 
 salvar. O custo da vaga aparece no Resumo da folha e nas Despesas de 2026, a ficha mostra a vigência
 gravada, e uma vaga só com valores a partir de 2027 mostra o aviso na Folha completa de 2026.
 `npm run verificar` e `npm run build` verdes.
+
+## Resultado por plano de contas: painel navegável, Previsto × Realizado (proposta #396, 16/12/2026)
+
+### Objetivo e para quem
+
+Um painel de **leitura** em que a pessoa navega o resultado financeiro linha a linha pelo plano de contas
+(Grupo de Contas → Item) e vê, em cada célula, o **Previsto ao lado do Realizado**, por Área e por Serviço.
+Para a Diretoria, o Financeiro e as coordenações, em reuniões, sem abrir a planilha. Cumpre a pendência do
+roadmap "Agrupar e somar painéis pelo plano de contas" (#221, regra 12 daquela seção). **Não é a DRE contábil
+clássica** (decisão da Diretoria): é uma tabela expansível pela estrutura que já existe. Nenhum dado, aba ou
+cálculo existente muda; nenhum total dos outros painéis muda.
+
+### Usuários e permissões (sem permissão nova)
+
+Reaproveita os níveis do Painel de execução (`nivelDe` em `aplicacao/execucao.ts`), porque o Realizado já tem
+essas regras. **O filtro de escopo vem antes de somar.**
+
+| Perfil | O que vê |
+| --- | --- |
+| Diretoria e Financeiro (`orcamento.execucao.ver` / `realizado.editar`) | Tudo: Despesas, Receitas, Resultado, todas as Áreas e Serviços |
+| Coordenação (`execucao.ver` só no escopo) | Só Despesas dos seus Serviços; sem Receitas e sem Resultado; só as suas Áreas e Serviços como colunas |
+| Leitura (`orcamento.painel.ver`) | Só a coluna **Total geral** (sem Área nem Serviço), com as linhas de Grupo e Item; Receitas e Resultado incluídos |
+| Sem nenhuma | Sem acesso (a tela não aparece no menu) |
+
+Ninguém altera nada aqui. Sem dado pessoal (sem `sigilo`): a folha entra só pelo valor do Grupo/Item, nunca por
+pessoa. Cada abertura do painel **não** gera auditoria de leitura (não é leitura individual de dado sensível).
+
+### Entidades
+
+Nenhuma aba nova, nenhuma coluna nova, nenhuma migração. Lê `Despesas`, `Receitas`, `Realizado`, `Fontes`,
+`GruposGasto`, `ItensContabeis`, `Servicos`/`Areas` (Núcleo, pelo caso de uso que o Orçamento já usa) e
+`Ajustes` aprovados. Casos de uso novos: `aplicacao/resultado-plano.ts` (`lerResultadoPorPlano`) e regras puras
+em `dominio/resultado-plano.ts`, ambos reaproveitando o carregamento de `aplicacao/execucao.ts` (previsto,
+realizado, período padrão e escopo), sem duplicar regra.
+
+### Regras de negócio (com teste)
+
+1. **Mesmos números dos outros painéis.** Previsto = Despesas aceitas e Receitas do exercício com os
+   remanejamentos aprovados, **só em exercício aprovado ou encerrado** (igual ao Painel de execução);
+   Realizado = linhas ativas de `Realizado`. O total do painel é igual ao total do Painel de execução para o
+   mesmo ano, período e perfil, em centavos (teste de igualdade).
+2. **Linhas.** Dois blocos: **Despesas** e **Receitas**, e ao final a linha **Resultado** (Receitas − Despesas).
+   Em Despesas: Grupo de Contas (`grupo_id`) → Item contábil (`item_id`). Lançamento sem item cai na linha
+   **"Sem item contábil"** do próprio grupo (nunca é descartado nem vira zero); lançamento sem grupo, em
+   **"Sem grupo"**. O total do grupo é sempre a soma dos seus itens, em centavos. Grupo ou item encerrado que
+   tem lançamento aparece com a marca "encerrado"; grupo ou item sem previsto e sem realizado no filtro não
+   aparece.
+3. **Receitas por Fonte.** Receita não tem Grupo nem Item no Elo (só Fonte): o bloco Receitas lista **uma linha
+   por Fonte** (sem segundo nível). *Decisão tomada sozinho; ver abaixo.*
+4. **Colunas.** Uma coluna por **Área do Serviço** (a Área do Núcleo, a mesma da Análise por área e do Painel de
+   execução), com **sub-colunas por Serviço** dentro dela, uma coluna **Total** por Área e a coluna **Total
+   geral**. Despesa sem Serviço ("Comum") fica numa coluna **Comum** própria (dentro de "Sem área"); Serviço sem
+   Área, em **Sem área**. A Área do plano (`area_plano_id`) **não** é usada aqui: ela serve à tela de
+   divergências da #221.
+5. **Receita só no Total geral.** Receita não tem Serviço e o Realizado de receita não tem Área; por isso as
+   colunas de Área e de Serviço mostram "—" nas linhas de Receita e de Resultado, e Receitas e Resultado
+   aparecem só em **Total geral**. Uma nota abaixo da tabela explica isso em uma frase.
+6. **Célula = Previsto × Realizado.** Cada célula mostra o **Realizado** (em destaque) e, abaixo, "de R$ X"
+   (Previsto). Nas colunas Total e Total geral mostra também **% executado** (Realizado ÷ Previsto). Previsto
+   zero ou ausente → "sem previsto" (nunca 0% nem infinito; mesma regra de `execucaoPercentual`). Realizado
+   sem lançamento no período e com previsto → R$ 0 realizado (é fato: nada foi gasto); sem previsto **e** sem
+   realizado → célula vazia ("—"). Exercício ainda em elaboração: só o Realizado, com `Aviso` "O previsto
+   aparece quando a Diretoria aprovar a Previsão de <ano>" (igual ao Painel de execução).
+7. **Resultado** = Receitas − Despesas, para Previsto e para Realizado separadamente, só em Total geral; vazio
+   para Coordenação. Previsto do Resultado fica "sem previsto" se faltar o previsto de um dos lados.
+8. **Período.** Filtro de mês inicial e mês final dentro do exercício (um mês = inicial igual ao final).
+   Padrão: janeiro até o último mês com realizado informado (`periodoDaExecucao`). Previsto e Realizado
+   usam exatamente os mesmos meses. Mês final antes do inicial é recusado com texto; mês fora do ano, ignorado.
+9. **Fonte de recurso.** Dois filtros combinados: **Origem** (Todas, Pública, Própria = `natureza` da Fonte) e
+   **Uso** (Todos, Livre, Restrita = `uso`). Valem para Despesas e Receitas, antes de somar. Lançamento sem
+   fonte (Previsto "a definir", só em elaboração) fica fora quando o filtro não é "Todas/Todos" e entra num
+   aviso "N lançamentos sem fonte ficaram de fora".
+10. **Esconder Áreas e Serviços.** Cada Área e cada Serviço pode ser escondido pela janela "Colunas". Esconder
+    **não muda nenhum total** (Total da Área e Total geral continuam somando tudo o que o filtro de
+    período e fonte deixou); só tira a coluna da vista e da impressão. Esconder uma Área esconde seus
+    Serviços. Pelo menos o Total geral fica sempre visível.
+11. **Estado na tela guardado no endereço** (ano, meses, origem, uso, colunas escondidas, linhas abertas), para
+    o link e a impressão saírem iguais ao que a pessoa vê; nada é gravado no banco nem por pessoa.
+12. **Soma em centavos**, arredondada uma vez por célula; Total ≡ soma das células visíveis e escondidas.
+13. **Demonstração:** `popularFicticio` e `popularRealizadoFicticio` já cobrem itens, áreas e fontes; a
+    entrega acrescenta, se faltar, algumas despesas sem item e um serviço sem área, para a Diretoria ver
+    "Sem item contábil" e "Sem área" na prévia. Sem nome de instituição.
+
+### Telas (Orçamento › Execução › Resultado por plano de contas, `/orcamento/execucao/resultado`)
+
+1. **Quem usa e o que quer:** a Diretoria, em reunião, quer ver "quanto já executamos do previsto, por Área e
+   Grupo". Caminho mais curto: abrir pelo menu (1 clique); para ver um Grupo por Serviço, clicar na seta do
+   Grupo (2 cliques); imprimir é 1 clique. Nada precisa ser salvo.
+2. **Primeira dobra:** `CabecalhoPagina` com `SeletorAno`, descrição ("Realizado de janeiro a <mês> de 2027
+   comparado com o previsto aprovado") e a ação principal **Imprimir**. Abaixo, três números de destaque
+   (`NumeroQueConta` com a frase que explica): **Resultado realizado** ("R$ X de R$ Y previstos"), **Receitas**
+   e **Despesas** (cada uma com % executado); depois a barra de filtros e a tabela. Coordenação vê só o de
+   Despesas.
+3. **Filtros (uma faixa só, em pílulas, a escolhida na cor do app):** **Período** (dois campos de mês, "De" e
+   "Até", com dica "Dentro de 2027"; atalhos "Ano todo" e "Último mês"), **Origem** (Todas · Pública · Própria),
+   **Uso** (Todos · Livre · Restrita), e o botão secundário **Colunas** que abre a `Janela` "Áreas e
+   serviços que aparecem" (caixas de seleção por Área, com os Serviços dentro, "Marcar todos" e "Mostrar só o
+   Total geral"). Os filtros aplicam sozinhos (`SelecaoAutomatica`/envio por GET), sem botão "Filtrar".
+4. **A tabela** (componente do módulo em `telas/`, não do Núcleo; ver 8): primeira coluna fixa com o nome da
+   linha e a seta de expandir; cabeçalho em dois níveis (Área acima, Serviço abaixo, "Total" no fim de cada
+   Área) que fica visível ao rolar. Grupos começam **fechados**; os botões **Abrir todos** e **Fechar todos**
+   ficam acima da tabela; Grupo e Receitas/Despesas expandem com clique ou Enter/Espaço
+   (`aria-expanded`), e a seta tem nome ("Abrir Grupo X"). Linhas de total e Resultado em negrito, com
+   o texto "Resultado" escrito (nunca só cor). Valores em reais inteiros na tela, centavos na dica
+   (`title`) e na versão para leitor de tela. Resultado negativo vem com sinal e a palavra "Falta"/"Sobra" ao
+   lado do valor (sem depender de cor; usa `--positivo` e `--negativo`).
+5. **Impressão (botão "Imprimir"):** abre a impressão do navegador com folha **paisagem** (`@page`), sem menu,
+   sem barra, sem filtros e sem botões (`print:hidden`). Imprime o que está na tela: colunas escondidas
+   ficam fora e os Grupos abertos saem abertos (fechados, só o Grupo). Primeira coluna e cabeçalho repetem
+   a cada página; linha não quebra no meio; fonte reduzida para caber (mínimo 9 pt) e, se mesmo assim
+   passar da largura da folha, a tabela continua na página seguinte **por blocos de Áreas inteiras**
+   (nunca corta uma coluna ao meio), sempre com a primeira coluna repetida. O topo impresso traz o título,
+   o ano, o período, os filtros ativos escritos ("Origem: Pública · Uso: Livre") e a data da impressão; o
+   rodapé, "Página X de Y" quando o navegador permite. Sem texto de cor: tudo legível em preto e branco.
+6. **Estados:**
+   - Vazio (sem realizado no ano): `EstadoVazio` "Ainda não há realizado em <ano>", com **Informar realizado**
+     para quem pode, e a pessoa ainda vê o previsto se houver Previsão aprovada (mesma lógica do Painel de
+     execução: sem realizado a tela mostra o aviso e o previsto, não uma tabela de zeros).
+   - Exercício em elaboração: `Aviso` (regra 6).
+   - Filtro sem resultado: `EstadoVazio` "Nada com esses filtros" e o botão **Limpar filtros**.
+   - Erro de período: texto "O mês final precisa ser igual ou depois do inicial" no campo, mantendo o que a
+     pessoa digitou.
+   - Sem permissão: `ErroPermissao` do Núcleo (a tela não aparece no menu).
+   - Carregando e gravando: não há gravação; a navegação mostra o estado do Next normalmente.
+7. **Ação sem volta:** não há. Nada grava; Imprimir não muda dado.
+8. **Componentes de `src/ui/`:** `CabecalhoPagina`, `SeletorAno`, `NumeroQueConta`, `EstadoVazio`, `Aviso`,
+   `Janela`, `Campo`, `SelecaoAutomatica`, `LinkBotao`. **Sem gráfico** (é tabela de comparação; o título da
+   conclusão vem dos três números de destaque). **Sem peça nova no Núcleo:** a tabela em árvore com colunas
+   agrupadas e impressão própria é do módulo (`telas/resultado-plano.tsx`), porque a `TabelaDados` do Núcleo
+   é plana (uma linha por registro). Se a Diretoria preferir uma peça geral para outros apps, é outra proposta.
+9. **Celular e teclado:** em tela estreita a tabela rola na horizontal com a primeira coluna fixa e o cabeçalho
+   fixo; as pílulas passam para linhas de baixo; a janela "Colunas" ocupa a largura toda. Ordem de
+   navegação: ano › período › origem › uso › Colunas › Abrir/Fechar todos › linhas (Tab em cada Grupo).
+   Setas não são exigidas. Áreas de clique de 44 px e foco visível.
+10. **Ajuda:** nova entrada em Ajuda › Orçamento: "Ver o resultado por plano de contas" (como abrir os Grupos,
+    filtrar, esconder Áreas, imprimir e por que Receitas só aparecem no Total geral), visível só para quem vê o
+    painel.
+11. **Sugestões (não estão na proposta; a Diretoria decide):** (a) **Baixar planilha** do que está na tela (CSV),
+    para quem prefere o Excel; (b) mostrar a Área do plano (não a do Serviço) como segunda visão, usando
+    `area_plano_id`; (c) gravar um modelo de filtros (ex.: "Reunião de coordenação") por pessoa; (d) destacar em
+    âmbar, com ícone e texto, células com execução acima de 100% do previsto.
+
+### Fica de fora
+
+Classificação contábil clássica da DRE (receita bruta, deduções, etc.); gráficos; baixar/exportar planilha;
+Receita por Grupo/Item (não existe no Elo); Receita por Área no Realizado (exigiria coluna nova); previsto da
+folha por pessoa; alterar qualquer dado ou plano; comparar com outros anos na mesma tela; modelos de filtro
+salvos; mudar o Painel de execução, a Análise por área ou o Núcleo.
+
+### Frentes
+
+`telas` e `regras e dados` (sem infraestrutura). Fora do módulo: nenhuma mudança no Núcleo nem em outro módulo.
+Ao construir: acrescentar a linha de menu em `manifesto.ts` (seção Execução, permissão `orcamento.painel.ver`;
+a tela filtra pelo nível), a rota em `src/app/(elo)/orcamento/execucao/resultado/`, a entrada da Ajuda e uma
+linha no `CLAUDE.md` do módulo.
+
+### Decisões tomadas sozinho (custo se estiverem erradas)
+
+1. **Receitas por Fonte, só no Total geral.** A proposta pede Receitas em Grupo → Item e por Área, mas no Elo a
+   receita só tem Fonte (e, no previsto, uma Área opcional); o Realizado de receita não tem Área nem Serviço.
+   *Custo se errado:* médio. Para ter Receita por Área é preciso uma coluna `area` no Realizado de receita (e
+   preencher os meses já lançados) numa proposta de dados; o painel então ganha as colunas sem refazer.
+2. **Área da coluna = Área do Serviço** (a da Análise por área), não a Área do plano de contas, porque a
+   proposta pede o Serviço dentro da Área. *Custo:* baixo (trocar a chave de agrupamento, ou oferecer as duas
+   visões, sugestão 11b).
+3. **Previsto igual ao do Painel de execução** (Despesas aceitas e Receitas com remanejamentos aprovados, só em
+   exercício aprovado). A folha prevista não está nas Despesas: o Realizado de RH aparece com "sem previsto"
+   até o previsto da folha entrar nessa conta. *Custo:* médio, a Diretoria pode estranhar a linha de RH sem
+   previsto; resolver incluindo `resumoFolha` no previsto, também no Painel de execução (proposta própria).
+4. **Leitura** vê só a coluna Total geral, com Grupos e Itens (não vê Áreas, Serviços nem lançamentos).
+   *Custo:* baixo (liberar mais ou menos colunas).
+5. **Sem auditoria de leitura**: o painel só soma, sem registro individual de dado sensível. *Custo:* baixo.
+6. **Grupos começam fechados** e o estado vai no endereço (não é guardado por pessoa). *Custo:* baixo.
+7. **Célula em duas linhas (Realizado em destaque, "de R$ Previsto" abaixo)** em vez de duas sub-colunas, para
+   não dobrar a largura da tabela; a Diretoria aprovou o exemplo (mockup) que não está no repositório: se for
+   duas sub-colunas, é ajuste só de tela. *Custo:* baixo.
+8. **Entrega única.** O painel é de leitura e conferível em um PR; dividir não ajudaria. *Custo:* PR maior.
+9. **Sem ADR**: nenhuma decisão de arquitetura (leitura de dados existentes, sem aba nem migração).
+
+### Critérios de pronto
+
+- [ ] Testes: total do painel = Painel de execução (ano, período, perfil); soma dos itens = total do grupo;
+      "Sem item contábil" e "Sem grupo"; Receita por Fonte; filtros de Origem e Uso (incl. lançamento sem
+      fonte); período (um mês, intervalo, final antes do inicial); esconder colunas não muda totais;
+      Coordenação só seu escopo e sem Receitas/Resultado (**escopo antes de somar**); Leitura só Total geral;
+      "sem previsto" nunca 0% nem infinito; exercício em elaboração só com Realizado; centavos.
+- [ ] Dados e painéis existentes não mudam (nenhum teste anterior alterado)
+- [ ] Teclado e leitor de tela nos Grupos (`aria-expanded`), 44 px, tema claro e escuro, celular, sem cor solta,
+      sem nome próprio
+- [ ] Impressão conferida na prévia (Ctrl+P): paisagem, sem menu, colunas escondidas fora, Grupos abertos
+      saem abertos, cabeçalho e primeira coluna repetem, nenhuma coluna cortada
+- [ ] Ajuda atualizada; `npm run verificar` e `npm run build` verdes
+- [ ] Na prévia: abrir o painel de 2027, abrir um Grupo, filtrar Pública + Livre, esconder uma Área, escolher
+      março a maio, conferir com o Painel de execução e imprimir
