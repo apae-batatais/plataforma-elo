@@ -140,7 +140,6 @@ function SituacaoDoExercicio(props: {
 }
 
 export const metadata: Metadata = { title: 'Previsão' };
-const pequeno = '!min-h-8 !px-3 !py-1 !text-sm';
 const pct = (v: number | null) => (v === null ? '—' : `${v.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`);
 const SITUACAO = { elaboracao: 'Em elaboração', aprovado: 'Aprovado', encerrado: 'Encerrado' } as const;
 
