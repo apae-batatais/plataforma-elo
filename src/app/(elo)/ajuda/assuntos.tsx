@@ -643,13 +643,22 @@ export function montarAssuntos(ctx: {
             O exercício passa por três situações: em elaboração (tudo pode ser lançado), aprovado (só muda por remanejamento ou suplementação aprovados pela
             Diretoria) e encerrado.
           </p>
+          <Sub>Abrir o exercício</Sub>
+          <Itens
+            itens={[
+              'Quem abre o exercício é o Financeiro. A Diretoria aprova depois, mas não abre. Se você é da Diretoria e o exercício ainda não foi aberto, peça ao Financeiro.',
+              pode.decide && 'Antes de abrir, confira em Cadastros os Grupos de contas e as Fontes de recurso.',
+              pode.decide && 'Em Previsão do ano, use "Abrir exercício…", escolha o ano (o anterior, o atual ou o seguinte) e confirme.',
+              pode.decide && 'Para registrar um ano que já passou, abra o ano anterior do mesmo jeito. Ele abre vazio, em elaboração, e abrir não muda o Ano da folha dos Parâmetros.',
+              'Um exercício aberto não pode ser desfeito. Quando o ano acabar, a Diretoria o encerra.',
+            ]}
+          />
           {pode.decide && (
             <>
               <Sub>Lançar</Sub>
               <Itens
                 itens={[
-                  'Antes de tudo, confira em Cadastros os Grupos de contas (marque os de Recursos Humanos) e as Fontes de recurso (natureza e uso). "Cadastrar em lote" cadastra vários de uma vez, colando uma lista da planilha.',
-                  'Em Previsão do ano, use Abrir exercício para começar um ano novo.',
+                  'Antes de lançar, confira em Cadastros os Grupos de contas (marque os de Recursos Humanos) e as Fontes de recurso (natureza e uso). "Cadastrar em lote" cadastra vários de uma vez, colando uma lista da planilha.',
                   'Despesas › Lançar despesa: serviço, grupo, fonte (pode ficar "a definir" na elaboração), quantidade × vezes × valor unitário e os meses.',
                   'Despesa dividida entre vários serviços: Despesas › Despesas por rateio › Novo lançamento. Preencha como uma despesa comum, escolha a Regra de rateio e use "Ver como ficaria" para conferir quanto cada serviço recebe. Ao salvar, o Elo gera uma despesa por serviço.',
                   'As despesas geradas aparecem na lista de Despesas com a etiqueta "Gerada por rateio" e não podem ser alteradas ali: use "Ver lançamento de origem". Enquanto o exercício está em elaboração, elas se recalculam sozinhas quando muda o lançamento, a regra, uma base própria, os números de um serviço (atendidos, m², vagas) ou a lotação. Depois de aprovado, ficam como estão. Excluir o lançamento encerra todas as despesas geradas.',

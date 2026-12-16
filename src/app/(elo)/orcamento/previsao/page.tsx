@@ -4,7 +4,9 @@ import { SeletorAno } from '@/ui/seletor-ano';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { arvoreMensal, lerPrevisao } from '@/modulos/orcamento/aplicacao/previsao';
-import { REFERENCIAS } from '@/modulos/orcamento/dominio/previsao';
+import { anosOferecidos, REFERENCIAS } from '@/modulos/orcamento/dominio/previsao';
+import { anoAtualBrasilia } from '@/modulos/orcamento/dominio/historico';
+import { AbrirExercicio } from '@/modulos/orcamento/telas/abrir-exercicio';
 import { reais } from '@/modulos/orcamento/telas/formato';
 import { TabelaMensal } from '@/modulos/orcamento/telas/tabela-mensal';
 import { obterAplicacao } from '@/plataforma/aplicacao';
@@ -150,6 +152,8 @@ export default async function PainelPrevisao({ searchParams }: { searchParams: P
   const incluir = sp.cedidos !== '0';
   const prev = await lerPrevisao(app.planilhas, usuario.autorizador, Number(sp.ano) || undefined, { incluirCedidos: incluir });
   const podeAbrir = usuario.autorizador.temPermissao('orcamento.previsao.editar');
+  const abertos = prev.exercicio ? prev.anos : prev.anos.filter((a) => a !== prev.ano);
+  const oferecidos = anosOferecidos(anoAtualBrasilia(), abertos);
   const t = prev.totais;
   const i = prev.indicadores;
   const arvore = arvoreMensal(prev);
@@ -176,14 +180,7 @@ export default async function PainelPrevisao({ searchParams }: { searchParams: P
           <>
             <SeletorCedidos temCedidos={prev.cedidos.temCedidos} incluir={incluir} total={prev.cedidos.anual} href={(i) => `/orcamento/previsao?ano=${prev.ano}${i ? '' : '&cedidos=0'}`} />
             <SeletorAno anos={prev.anos} atual={prev.ano} href={(a) => `/orcamento/previsao?ano=${a}${incluir ? '' : '&cedidos=0'}`} />
-            {podeAbrir && prev.exercicio && (
-              <form action={acaoAbrirExercicio}>
-                <input type="hidden" name="ano" value={Math.max(...prev.anos) + 1} />
-                <BotaoEnviar variante="fantasma" className={pequeno} enviando="Abrindo…">
-                  Abrir exercício {Math.max(...prev.anos) + 1}
-                </BotaoEnviar>
-              </form>
-            )}
+            {podeAbrir && <AbrirExercicio anos={oferecidos} padrao={prev.ano} acao={acaoAbrirExercicio} variante="secundario" />}
           </>
         }
       />
@@ -193,16 +190,19 @@ export default async function PainelPrevisao({ searchParams }: { searchParams: P
           titulo={`O exercício ${prev.ano} ainda não foi aberto`}
           acao={
             podeAbrir ? (
-              <form action={acaoAbrirExercicio}>
-                <input type="hidden" name="ano" value={prev.ano} />
-                <BotaoEnviar enviando="Abrindo…">Abrir o exercício {prev.ano}</BotaoEnviar>
-              </form>
+              <div className="flex flex-wrap items-center justify-center gap-4">
+                <form action={acaoAbrirExercicio}>
+                  <input type="hidden" name="ano" value={prev.ano} />
+                  <BotaoEnviar enviando="Abrindo…">Abrir o exercício {prev.ano}</BotaoEnviar>
+                </form>
+                <AbrirExercicio anos={oferecidos} padrao={prev.ano} acao={acaoAbrirExercicio} rotulo="Abrir outro ano" variante="fantasma" pequeno={false} />
+              </div>
             ) : undefined
           }
         >
           {podeAbrir
             ? 'Abra o exercício para começar a lançar despesas e receitas. Antes, cadastre os grupos de gasto e as fontes de recurso.'
-            : 'O Financeiro ainda não abriu o exercício.'}
+            : 'O Financeiro ainda não abriu o exercício. Só o Financeiro abre o exercício: peça a quem tem esse perfil.'}
         </EstadoVazio>
       ) : (
         <>
