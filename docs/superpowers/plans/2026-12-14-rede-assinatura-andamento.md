@@ -14,5 +14,5 @@ Especificação: `docs/especificacao-rede.md` (seção "Assinatura, planos e con
 - [x] Menu, início (apps e pendências), fichas de serviço, alertas do menu, rotas dos 9 apps, Talentos (admin e público)
 - [x] Tela Administração › Plano (só leitura) e Ajuda
 - [x] Testes `tests/plataforma/apps-por-plano.test.ts`
-- [ ] Verificar, build e PR
+- [x] Verificar, build e PR
 ## Entrega 3 de 3: avisos e suspensão automática, manual e Ajuda (não começou)
