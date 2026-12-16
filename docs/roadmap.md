@@ -418,6 +418,15 @@ Especificada em 10/12/2026. Ficou para depois:
 - [ ] Motivo ao encerrar papel (exige coluna nova em `Papeis`).
 - [ ] Etiquetas de todos os papéis ao lado do nome na lista de Pessoas (sugestão).
 
+## Núcleo: perfis de acesso editáveis (issue #375, especificação em `docs/especificacao-perfis-de-acesso.md`, ADR-049)
+
+Especificada em 15/12/2026. Ficou para depois:
+
+- [ ] Editar pela tela as permissões dos módulos (Orçamento, Avaliação, Talentos etc.).
+- [ ] Tela de cadastro de Unidades (as permissões de escrever e excluir já existem).
+- [ ] Desativar pessoa (hoje "excluir" em Pessoas só encerra papel).
+- [ ] Duplicar perfil e mostrar o que cada pessoa pode fazer na linha de Acessos (sugestões).
+
 ## Plataforma: atualização de dependências e alertas do Dependabot (#374, especificado em 15/12/2026)
 
 Especificação: `docs/especificacao-atualizacao-de-dependencias.md`.
