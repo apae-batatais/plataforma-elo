@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { aplicar, comentarioDeAgente, entregaParcial, etapaDaEtiqueta, etiquetaDe, etiquetasDoTipo, executar, mudancas, podeConstruir, referencias, temPerguntaAberta, tipoDoPR, trocaDeEtiquetas } from '../../.github/scripts/fluxo-quadro.mjs';
+import { aplicar, comentarioDeAgente, comRetentativa, entregaParcial, etapaDaEtiqueta, etiquetaDe, etiquetasDoTipo, executar, mudancas, podeConstruir, referencias, temPerguntaAberta, tipoDoPR, trocaDeEtiquetas } from '../../.github/scripts/fluxo-quadro.mjs';
 
 type Issue = { number: number; state: string; labels: { name: string }[]; node_id: string; pull_request?: unknown };
 
@@ -198,6 +198,36 @@ describe('tipoDoPR', () => {
       context: contexto('workflow_run', { workflow_run: { conclusion: 'success', event: 'schedule', head_branch: 'main' } }),
     });
     expect(etiquetas(issues[0])).toEqual(['etapa: publicada']);
+  });
+
+  it('comRetentativa tenta de novo só no 403 e devolve o resultado quando passa', async () => {
+    let chamadas = 0;
+    const erro403 = Object.assign(new Error('Resource not accessible by integration'), { status: 403 });
+    const fn = vi.fn(async () => {
+      chamadas += 1;
+      if (chamadas < 3) throw erro403;
+      return 'ok';
+    });
+    await expect(comRetentativa(fn, { tentativas: 3, esperarMs: 1 })).resolves.toBe('ok');
+    expect(fn).toHaveBeenCalledTimes(3);
+  });
+
+  it('comRetentativa sobe outro erro na hora, sem tentar de novo', async () => {
+    const erro404 = Object.assign(new Error('Not Found'), { status: 404 });
+    const fn = vi.fn(async () => {
+      throw erro404;
+    });
+    await expect(comRetentativa(fn, { tentativas: 3, esperarMs: 1 })).rejects.toBe(erro404);
+    expect(fn).toHaveBeenCalledTimes(1);
+  });
+
+  it('comRetentativa sobe o 403 se ele continuar na última tentativa', async () => {
+    const erro403 = Object.assign(new Error('Resource not accessible by integration'), { status: 403 });
+    const fn = vi.fn(async () => {
+      throw erro403;
+    });
+    await expect(comRetentativa(fn, { tentativas: 2, esperarMs: 1 })).rejects.toBe(erro403);
+    expect(fn).toHaveBeenCalledTimes(2);
   });
 
   it('aplicar põe a issue na etapa pedida sem depender de evento', async () => {

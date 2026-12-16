@@ -573,3 +573,143 @@ prévia tem uma instituição fictícia 3 já vencida há 3 dias (aviso) — o t
 - **Valor do pagamento é opcional e só informativo**, já que os preços estão a confirmar.
 - **Reativação automática só para suspensão por falta de pagamento.**
 - **Rotina existente a cada 15 min faz o trabalho** (sem agendador novo); o aviso pode atrasar alguns minutos.
+
+## Manual: área da Rede e configuração do e-mail de envio (proposta #383, especificado em 16/12/2026)
+
+### Objetivo e para quem
+Hoje o manual (Ajuda, Suporte › Ajuda, e o PDF gerado dela, ADR-040) não ensina a área da Rede, e o passo a
+passo do e-mail de envio só existe em `docs/guia-adesao-instituicao.md` (seção 6b), documento interno.
+Esta entrega faz quem **administra a rede** criar a instituição, criar e atualizar o banco e configurar o
+e-mail de envio **só com o manual**, e dá a quem administra o **Google Workspace** da instituição uma
+mensagem pronta para encaminhar ao superadministrador. Não muda regra, tela de produção nem dado: só texto.
+
+### Decisão da Diretoria (comentário de 16/12/2026 na issue)
+O assunto sobre o e-mail de envio traz, como exemplo, a **mensagem-modelo** para a instituição encaminhar a
+quem é superadministrador do Google Workspace (quem administra o Elo na instituição pode não ter essa
+conta, e só um superadministrador cadastra a delegação no domínio). Na tela, os campos ficam entre
+colchetes: `[nome]`, `[nao-responda@dominio-da-instituicao]`, `[número informado pela administração do Elo]`,
+`[seu nome]`. Nunca nome real de instituição, domínio ou pessoa. O texto da mensagem é o do comentário
+da issue, sem mudar o sentido.
+
+### Usuários e permissões
+- Nenhuma permissão, aba, gravação ou auditoria nova.
+- O assunto novo aparece **sempre no manual completo** (`/ajuda/manual`, qualquer pessoa logada) com
+  "Para: Administração da rede". Na Ajuda de instituição (`/ajuda`) **não aparece**: ninguém numa instituição
+  tem permissão de rede (a área da Rede é outro layout e outro endereço, ADR-012).
+- Para a Administração da rede conseguir ler, a área da Rede ganha uma página de leitura `/rede/ajuda`
+  (só administradores da rede logados, como o resto de `(rede)`) que mostra o **mesmo** assunto, tirado da
+  mesma fonte (`montarAssuntos`), sem texto duplicado.
+
+### Conteúdo do assunto "Administração da rede: instituições, banco e e-mail de envio"
+Escrito no estilo dos assuntos existentes (passos curtos, do ponto de vista de quem usa; botões entre aspas
+como estão na tela). Seções:
+
+1. **Criar a instituição e o banco.** Cadastrar a instituição (começa em preparação), colar o link da pasta
+   de anexos, **Conferir** › **Criar banco** (se falhar, a tela mostra o motivo; use **Tentar de novo**).
+2. **Atualizar banco e Aplicar atualização, quando e por quê.** Depois de **cada publicação** do Elo, o banco
+   de cada instituição **não se atualiza sozinho**. Sintoma: a instituição mostra "O Elo está sendo
+   atualizado". Resolver: **Atualizar banco** (se a linha pedir) e depois **Aplicar atualização** (ou
+   **Aplicar atualização em todas**); quem estava usando sai e entra de novo. Nada é apagado.
+3. **E-mail de envio.** (a) O que é e por que só de um endereço institucional `nao-responda@`; sem ele o Elo
+   funciona igual, mas não envia aviso e o cadastro de candidatos fica recusado. (b) **Quem é superadministrador
+   do Google Workspace faz uma vez** (com a mensagem-modelo abaixo): delegação em todo o domínio com o ID do
+   cliente da conta de serviço do Elo e o único escopo `gmail.send`; conferir que o endereço é **usuário** (não
+   grupo), ativo, com licença e Gmail ativado. (c) **A Administração da rede faz**: em Instituições › Alterar,
+   preencher **E-mail de envio** (do domínio da instituição) e salvar; clicar em **E-mail de teste**; o teste
+   chega só para quem clicou. (d) Tabela "Mensagem da tela › o que significa › o que fazer" (ver regra 4).
+   (e) **Onde achar o ID do cliente:** Google Cloud › IAM e administrador › Contas de serviço › a conta de
+   serviço do Elo › **ID exclusivo** (número). A Administração da rede passa esse número à instituição.
+4. **Mensagem-modelo** para o superadministrador, em bloco destacado com o botão **Copiar mensagem**
+   (ver Telas), com o texto da decisão da Diretoria.
+
+### Regras (com teste, em `tests/plataforma/ajuda-manual.test.ts` ou arquivo irmão)
+1. O assunto existe em `montarAssuntos`, com `id`, `titulo`, `resumo`, `conteudo` e um campo novo
+   `somenteRede: true`: o campo faz o "Para:" dizer "Administração da rede" (hoje, sem `permissoes`, o
+   "Para:" diria "todos os perfis", o que seria errado aqui) e exclui o assunto da Ajuda de instituição.
+2. **Ajuda ⊆ manual** continua valendo (regra 3 da ADR-040): o assunto está no manual, não na Ajuda de
+   nenhum perfil de instituição.
+3. **Cobertura**: a regra de cobertura de telas ganha as ações da Rede **Criar banco, Atualizar banco, Aplicar
+   atualização, Conferir, E-mail de teste**: o teste falha se o texto do assunto não citar cada rótulo, e
+   falha se o rótulo mudar em `src/app/(rede)/rede/page.tsx` sem mudar no manual.
+4. **Cada mensagem de erro do e-mail de envio está no manual.** O teste lê as mensagens de
+   `src/nucleo/email/email.ts` (Google não autorizou; Gmail API não ativada; Gmail recusou o envio 401/403;
+   limite diário; 400) e de `src/plataforma/email.ts` (falta e-mail de envio, endereço fora do domínio) e exige
+   uma linha para cada uma na tabela do assunto.
+5. **Mensagem-modelo sem nomes próprios**: os únicos campos variáveis são os quatro entre colchetes acima; o
+   teste existente `sem-nomes-proprios` cobre o resto.
+6. **`/rede/ajuda`**: sem administrador logado, vai para a entrada da rede; com administrador, mostra o
+   assunto; e o texto é igual ao do manual (mesma função).
+7. Texto de **grupo**: o manual diz que o endereço de envio **precisa ser um usuário**; um grupo não serve
+   (ver "Pontos a conferir antes de publicar").
+
+### Telas
+- **Quem usa e o que quer**: quem administra a rede quer criar e configurar uma instituição sem ajuda;
+  quem administra o Workspace quer entregar um pedido pronto ao superadministrador. Caminho mais curto: na
+  área da Rede, **Manual da rede** (link novo no cabeçalho ou ao lado de "Como trazer uma instituição para o
+  Elo") → assunto → seção. Para a instituição: Ajuda › Manual completo › assunto › **Copiar mensagem** (3 cliques).
+- **Primeira dobra de `/rede/ajuda`**: título do assunto, resumo e o índice das quatro seções (âncoras);
+  ação principal: ler a seção "E-mail de envio". Botão secundário **Voltar para a Rede**. Componentes de
+  `src/ui/`: `CabecalhoPagina`, `LinkBotao`, `Aviso` (para "Sem esse endereço o Elo não envia e-mail") e `Botao`
+  para **Copiar mensagem**; nenhuma peça nova no Núcleo. A cópia usa a área de transferência do navegador
+  (`navigator.clipboard`, já usada em `src/modulos/comunicacao`); é um componente de cliente pequeno dentro
+  da pasta da Ajuda.
+- **Estados**: a mensagem-modelo é texto fixo, então não há vazio nem gravação. Ao clicar em **Copiar
+  mensagem**, o botão diz "Copiada" por alguns segundos. Se o navegador recusar a cópia, aparece "Não foi
+  possível copiar; selecione o texto e use Ctrl+C", e o texto continua selecionável. Sem permissão: quem não
+  é administrador da rede em `/rede/ajuda` é levado à entrada da rede (comportamento atual de `(rede)`).
+- **Mensagem-modelo na impressão do manual**: o bloco não quebra no meio da página e o botão não sai no papel.
+- **Celular e teclado**: coluna única; o botão **Copiar mensagem** em largura total; ordem de foco: índice,
+  seções, botão. A tabela de mensagens vira lista de cartões em largura de celular.
+- **Textos**: nenhum nome de instituição, domínio ou pessoa; usar "instituição", "Administração da rede",
+  "Operadora" só como já aparece na tela.
+
+### Documentos
+- `docs/guia-adesao-instituicao.md`, seção 6b: trocar "Crie o usuário (ou grupo com envio permitido)" por
+  "Crie o **usuário**" (não grupo), citar o superadministrador e apontar o assunto do manual como a versão
+  atual; manter o guia coerente com o manual.
+- `docs/manual/README.md`: citar o assunto novo e a página `/rede/ajuda`.
+
+### Fica de fora
+- Mudar mensagens de tela do produto (decisão de 15/12/2026 da Diretoria de **não** registrar agora): "O Elo
+  está sendo atualizado" que diz "tente em alguns minutos" (só **Atualizar banco** resolve); a publicação não
+  atualizar o banco sozinha; a mensagem de cadastro indisponível ao candidato; a tela **Conferir** não avisar
+  a falta do e-mail de envio. Entram no manual como **aviso de uso** (seção 2 e 3), não como mudança de tela.
+- Vídeos, capturas de tela, tradução, busca na Ajuda.
+- Testar o envio com grupo no Google (ver abaixo).
+
+### Frentes
+`telas` (assunto, `/rede/ajuda`, botão de copiar) e `regras e dados` (testes das regras 1 a 6). Nada de
+infraestrutura. Uma entrega única, pequena, conferível na prévia.
+
+### Pontos a conferir antes de publicar
+- **Grupo não serve de remetente:** na delegação no domínio, a conta de serviço age "como" um **usuário** do
+  domínio; grupo não é usuário e o Google recusa. Isso não foi testado no Elo. O Desenvolvedor confere na
+  documentação do Google antes de escrever o texto; se a documentação não for clara, o manual diz "use um
+  usuário" (o que funciona) e **não** afirma que grupo falha.
+- **Nomes dos menus do Admin do Google** (Segurança › Acesso e controle de dados › Controles de API ›
+  Gerenciar delegação em todo o domínio; Diretório › Usuários) e do Google Cloud (IAM e administrador ›
+  Contas de serviço › ID exclusivo) mudam de tempos em tempos: conferir na documentação do Google no dia da
+  entrega e anotar a data no assunto ("conferido em <data>").
+- Confirmar que a delegação em todo o domínio exige superadministrador.
+
+### Critérios de pronto (na prévia)
+1. Em `/ajuda/manual`, o assunto da Rede aparece no índice com "Para: Administração da rede".
+2. Na área da Rede, o link do manual abre `/rede/ajuda` com o mesmo texto.
+3. **Copiar mensagem** copia o texto, com os quatro campos entre colchetes e sem nome real.
+4. Cada botão da tela da Rede (**Criar banco**, **Atualizar banco**, **Aplicar atualização**, **Conferir**,
+   **E-mail de teste**) está explicado, e cada erro do e-mail de teste tem a linha "o que fazer".
+5. O guia de adesão não fala mais de "grupo com envio permitido".
+
+### Decisões tomadas sozinho (com o custo se estiverem erradas)
+1. **Página `/rede/ajuda` na área da Rede**, em vez de só o assunto no manual de instituição. Motivo: quem
+   administra a rede não tem login numa instituição e não alcançaria o manual. Se a Diretoria preferir só o
+   manual, basta tirar a página e o link (custo baixo, uma página).
+2. **Assunto único** com quatro seções, e não quatro assuntos. Mais fácil de achar e de imprimir; se ficar
+   longo, dividir depois (custo baixo).
+3. **Campo `somenteRede`** na estrutura dos assuntos, em vez de inventar uma permissão de rede. Evita mexer no
+   Núcleo e nos perfis; custo baixo se a Diretoria quiser uma regra de visibilidade diferente.
+4. **Botão Copiar mensagem**, não pedido na issue; é sugestão de experiência de uso que cabe nesta entrega.
+   Se a Diretoria não quiser, o bloco fica só selecionável.
+5. **As melhorias de tela do dia 15/12 ficam fora**, como a Diretoria decidiu; o manual só avisa o que a
+   pessoa deve fazer. Custo: o usuário ainda vê a mensagem "tente em alguns minutos" sem ser orientado pela tela.
+6. **Sem ADR:** não muda arquitetura, só amplia a fonte única do manual (ADR-040) com um campo e uma página.
