@@ -417,3 +417,13 @@ Especificada em 10/12/2026. Ficou para depois:
 - [ ] Corrigir início ou fim de um papel já gravado, pela tela.
 - [ ] Motivo ao encerrar papel (exige coluna nova em `Papeis`).
 - [ ] Etiquetas de todos os papéis ao lado do nome na lista de Pessoas (sugestão).
+
+## Talentos: divulgação pública (#380, especificado em 16/12/2026, ADR-050)
+
+Especificação em `src/modulos/talentos/especificacao.md`, seção "Divulgação pública do Talentos".
+Ficou para depois (sugestões, a Diretoria decide):
+
+- [ ] Escolher manualmente quais vagas ficam em destaque (hoje: as 3 mais recentes).
+- [ ] Contar visitas à divulgação para medir a taxa exata de cadastro (exige decisão de privacidade e ADR).
+- [ ] Botão de compartilhar o link e pré-visualização antes de salvar.
+- [ ] Reaproveitar o conteúdo num perfil público da instituição no Núcleo, se surgir outra necessidade.
