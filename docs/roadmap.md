@@ -417,3 +417,10 @@ Especificada em 10/12/2026. Ficou para depois:
 - [ ] Corrigir início ou fim de um papel já gravado, pela tela.
 - [ ] Motivo ao encerrar papel (exige coluna nova em `Papeis`).
 - [ ] Etiquetas de todos os papéis ao lado do nome na lista de Pessoas (sugestão).
+
+## Plataforma: atualização de dependências e alertas do Dependabot (#374, especificado em 15/12/2026)
+
+Especificação: `docs/especificacao-atualizacao-de-dependencias.md`.
+
+- [ ] Regra permanente: prazo máximo para corrigir alerta grave e atualização agrupada do Dependabot (a Diretoria limitou a #374 ao plano).
+- [ ] Next.js 16 e troca do `exceljs`: só se algum alerta futuro exigir.
