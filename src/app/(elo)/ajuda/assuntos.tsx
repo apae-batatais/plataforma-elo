@@ -739,6 +739,7 @@ export function montarAssuntos(ctx: {
             itens={[
               'Resumo da folha: total do mês escolhido e do ano, com os quadros CEBAS e FGTS e o total por serviço. Você vê os totais do seu escopo.',
               pode.folhaCompleta && 'Folha completa: todas as colunas, com as calculadas destacadas. Abrir a ficha de uma pessoa fica registrado.',
+            pode.folhaCompleta && 'Na ficha, o campo "Os valores e a lotação valem a partir de" mostra a data gravada; mudar só essa data já grava. Se o início for anterior a ela, os valores passam a valer desde o mês do início. Quem está sem valores em todo o ano da folha aparece com o aviso "Valores a partir de MM/AAAA: fora de AAAA".',
               pode.folhaEditar && 'Lotação: em quais serviços cada funcionário trabalha, em percentual. Cada funcionário precisa somar exatamente 100%.',
               pode.parametros && 'Parâmetros: ano da folha, reajuste, hora atividade e percentuais de encargos.',
             ]}
