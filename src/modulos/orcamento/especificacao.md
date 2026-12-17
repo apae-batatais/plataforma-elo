@@ -1467,6 +1467,13 @@ Ao construir: acrescentar a linha de menu em `manifesto.ts` (seção Execução,
 a tela filtra pelo nível), a rota em `src/app/(elo)/orcamento/execucao/resultado/`, a entrada da Ajuda e uma
 linha no `CLAUDE.md` do módulo.
 
+### Decisões da Diretoria na conferência (17/12/2026)
+
+- Decisão 1 (Receitas por Fonte, só no Total geral): **aceita**. Receita por Área fica para uma proposta de dados futura (roadmap).
+- Decisão 2 (Área da coluna = Área do Serviço): **aceita**.
+- Decisão 3 (Previsto igual ao do Painel de execução, sem a folha): **aceita**; a folha prevista entra nos dois painéis pela proposta #403.
+- Decisão 4 (Leitura vê só o Total geral): **aceita**.
+
 ### Decisões tomadas sozinho (custo se estiverem erradas)
 
 1. **Receitas por Fonte, só no Total geral.** A proposta pede Receitas em Grupo → Item e por Área, mas no Elo a
