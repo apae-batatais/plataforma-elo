@@ -83,7 +83,7 @@ export function FormularioPosto({ ficha, acao }: { ficha: FichaPosto; acao: Acao
   const [reajuste, setReajuste] = useState(paraTexto(ficha.componentes.reajuste));
   const [horaAtividade, setHoraAtividade] = useState(ficha.componentes.hora_atividade);
   const [rateio, setRateio] = useState<LinhaRateio[]>(ficha.rateio.length ? ficha.rateio : []);
-  const [vigencia, setVigencia] = useState(`${cad.ano}-01`);
+  const [vigencia, setVigencia] = useState(ficha.vigencia ? ficha.vigencia.slice(0, 7) : `${cad.ano}-01`);
 
   const componentes = useMemo(
     () =>
@@ -345,9 +345,12 @@ export function FormularioPosto({ ficha, acao }: { ficha: FichaPosto; acao: Acao
               </Requisito>
             </ul>
             {posto && (
-              <Campo rotulo="Os valores e a lotação valem a partir de" dica="Os meses anteriores continuam com os valores antigos.">
+              <Campo rotulo="Os valores e a lotação valem a partir de" dica="Os meses anteriores a essa data continuam com os valores antigos; se não houver valores antigos, ficam sem custo.">
                 <input value={vigencia} onChange={(e) => setVigencia(e.target.value)} type="month" required className={estiloEntrada} />
               </Campo>
+            )}
+            {posto && inicio && vigencia && inicio.slice(0, 7) < vigencia && (
+              <Aviso tipo="info">O início é anterior à data dos valores. Ao salvar, os valores passam a valer desde o mês do início.</Aviso>
             )}
             <BotaoEnviar pendente={enviando} disabled={!pronto} enviando="Salvando…" className="w-full">
               {posto ? 'Salvar alterações' : 'Cadastrar'}
