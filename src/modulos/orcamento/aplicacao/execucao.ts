@@ -78,23 +78,24 @@ function nivelDe(quem: Autorizador): NivelExecucao {
 const veServico = (quem: Autorizador, nivel: NivelExecucao, codigo: string | null) =>
   nivel === 'completo' || nivel === 'totais' || (nivel === 'escopo' && !!codigo && quem.temPermissao(PERM.ver, { tipo: 'servico', codigo }));
 
-interface Base {
+export interface Base {
   nivel: NivelExecucao;
   anos: number[];
   /** Linhas do Realizado já filtradas pelo que a pessoa pode ver (R8). */
   visiveis: RegRealizado[];
   fonteUso: Map<string, 'livre' | 'restrita'>;
   fonteNome: Map<string, string>;
+  fonteNatureza: Map<string, 'publica' | 'propria'>;
   grupoNome: Map<string, string>;
   servicoNome: (codigo: string | null) => string;
   areaDe: (codigo: string | null) => string;
   /** Previsto por mês (12) de cada combinação, do ano pedido; vazio sem Previsão aprovada. */
-  previsto: { tipo: 'despesa' | 'receita'; servico: string | null; grupoId: string | null; fonteId: string; meses: number[] }[];
+  previsto: { tipo: 'despesa' | 'receita'; servico: string | null; grupoId: string | null; itemId: string | null; fonteId: string; meses: number[] }[];
   previsaoAprovada: boolean;
   todas: RegRealizado[];
 }
 
-async function carregar(p: Dados, quem: Autorizador, ano: number): Promise<Base> {
+export async function carregar(p: Dados, quem: Autorizador, ano: number): Promise<Base> {
   const nivel = nivelDe(quem);
   const [exercicios, despesasT, receitasT, gruposT, fontesT, servicosT, areasT, ajustesT, realizadoT] = await lerTabelas(p, [
     Exercicios, Despesas, Receitas, GruposGasto, Fontes, Servicos, Areas, Ajustes, Realizado,
@@ -112,10 +113,10 @@ async function carregar(p: Dados, quem: Autorizador, ano: number): Promise<Base>
       mesesComAjuste(Array.from({ length: 12 }, (_, i) => Number((r as Record<string, unknown>)[`m${i + 1}`] ?? 0) || 0), deltas.get(id));
     for (const d of despesasT.ativos().filter((x) => x.ano === ano && x.situacao === 'aceito' && x.fonte_id)) {
       if (!veServico(quem, nivel, d.servico)) continue;
-      previsto.push({ tipo: 'despesa', servico: d.servico, grupoId: d.grupo_id, fonteId: d.fonte_id!, meses: meses(d, d.id) });
+      previsto.push({ tipo: 'despesa', servico: d.servico, grupoId: d.grupo_id, itemId: d.item_id ?? null, fonteId: d.fonte_id!, meses: meses(d, d.id) });
     }
     if (nivel !== 'escopo') {
-      for (const r of receitasT.ativos().filter((x) => x.ano === ano)) previsto.push({ tipo: 'receita', servico: null, grupoId: null, fonteId: r.fonte_id, meses: meses(r, r.id) });
+      for (const r of receitasT.ativos().filter((x) => x.ano === ano)) previsto.push({ tipo: 'receita', servico: null, grupoId: null, itemId: null, fonteId: r.fonte_id, meses: meses(r, r.id) });
     }
   }
   const nomeArea = (c: string | null) => {
@@ -128,6 +129,7 @@ async function carregar(p: Dados, quem: Autorizador, ano: number): Promise<Base>
     visiveis,
     fonteUso: new Map(fontesT.todos().map((f) => [f.id, f.uso])),
     fonteNome: new Map(fontesT.todos().map((f) => [f.id, f.nome])),
+    fonteNatureza: new Map(fontesT.todos().map((f) => [f.id, f.natureza])),
     grupoNome: new Map(gruposT.todos().map((g) => [g.id, g.nome])),
     servicoNome: (c) => (c ? (servico.get(c)?.nome ?? c) : SERVICO_COMUM),
     areaDe: nomeArea,
@@ -138,11 +140,11 @@ async function carregar(p: Dados, quem: Autorizador, ano: number): Promise<Base>
 }
 
 /** Ano pedido (de 2000 a 2100); qualquer outra coisa vale o ano atual. */
-const anoPedido = (pedido?: number) => (pedido && Number.isInteger(pedido) && pedido >= 2000 && pedido <= 2100 ? pedido : anoDoMes(mesAtualBrasilia()));
+export const anoPedido = (pedido?: number) => (pedido && Number.isInteger(pedido) && pedido >= 2000 && pedido <= 2100 ? pedido : anoDoMes(mesAtualBrasilia()));
 
-const mesesInformados = (linhas: RegRealizado[], ano: number) => new Set(linhas.filter((r) => r.ano === ano).map((r) => r.mes));
+export const mesesInformados = (linhas: RegRealizado[], ano: number) => new Set(linhas.filter((r) => r.ano === ano).map((r) => r.mes));
 
-const previstoNoPeriodo = (m: number[], contam: string[]) => somar(contam.map((x) => m[Number(x.slice(5)) - 1] ?? 0));
+export const previstoNoPeriodo = (m: number[], contam: string[]) => somar(contam.map((x) => m[Number(x.slice(5)) - 1] ?? 0));
 
 const medida = (realizado: number, previsto: number | null): Medida => ({ realizado, previsto, execucao: previsto === null ? null : execucaoPercentual(realizado, previsto) });
 
