@@ -1512,3 +1512,170 @@ linha no `CLAUDE.md` do módulo.
 - [ ] Ajuda atualizada; `npm run verificar` e `npm run build` verdes
 - [ ] Na prévia: abrir o painel de 2027, abrir um Grupo, filtrar Pública + Livre, esconder uma Área, escolher
       março a maio, conferir com o Painel de execução e imprimir
+
+## Folha prevista no Painel de execução e no Resultado por plano de contas (proposta #403, 17/12/2026)
+
+### Objetivo e para quem
+
+Hoje o Previsto do Painel de execução soma só as Despesas aceitas; a folha prevista (a mesma da Previsão do ano) não
+entra. O salário pago aparece no Realizado, a linha de RH fica "sem previsto" e o % executado do total sai distorcido.
+Esta proposta põe a folha prevista no Previsto **do Painel de execução e do painel "Resultado por plano de contas"
+(#396) ao mesmo tempo**, e deixa o Financeiro escolher em que Grupo de Contas e Item ela aparece, para ficar ao lado
+do salário lançado. Para a Diretoria, o Financeiro e as coordenações. Nenhum valor da folha muda: só passa a ser lido
+por mais dois painéis.
+
+### Decisão da Diretoria (17/12/2026, na proposta)
+
+- **Pergunta 1, opção 1:** o Financeiro escolhe, **por exercício**, o Grupo de Contas e o Item (opcional) que recebem a
+  folha prevista, numa configuração em Orçamento › Cadastros. Enquanto ninguém escolher, a folha entra na linha
+  **"Folha de pagamento (automática)"**.
+
+### Usuários e permissões
+
+| Quem | O que pode |
+| --- | --- |
+| Quem edita a Previsão (`orcamento.previsao.editar`: Financeiro, Diretoria) | **Escolher** o Grupo e o Item da folha, em Cadastros |
+| Quem vê o Painel de execução ou o Resultado por plano (níveis de `nivelDe`) | Vê o previsto da folha **no mesmo escopo em que já vê o realizado**: completo e Leitura veem tudo; Coordenação, só os seus Serviços |
+| Demais | Sem acesso à tela de escolha (não aparece no menu) |
+
+**Quem vê o painel não precisa de `orcamento.folha.ver`.** O painel mostra só o total da folha por Serviço e mês,
+nunca por pessoa, e o realizado do salário por Serviço já é visível a esses perfis. O cálculo da folha roda no caso de
+uso, **sem expor** nenhuma linha de pessoa. O **filtro de escopo vem antes de somar** (Coordenação nunca recebe o
+previsto de um Serviço que não é seu).
+
+### Entidades
+
+Uma aba nova, pequena e sem dado pessoal (sem `sigilo`), na planilha `orcamento`, declarada com `definirTabela`, e
+uma **migração SQL nova** (a próxima livre no momento da construção, no schema `orcamento`; nunca editar uma aplicada):
+
+| Aba | Colunas | Observação |
+| --- | --- | --- |
+| `FolhaNoPlano` | `ano`, `grupo_id` (opcional), `item_id` (opcional) | Segue o padrão de `FontesFolha`: nada é apagado; vale a **linha ativa mais recente** do ano. "Voltar à linha automática" grava uma linha nova com `grupo_id` vazio |
+
+Sem coluna nova em abas existentes. Casos de uso novos/alterados: `aplicacao/folha-no-plano.ts` (ler e gravar a
+escolha, com auditoria de colunas alteradas) e a extração, de `aplicacao/previsao.ts` para uma função compartilhada
+(`previstoDaFolha`), do cálculo "folha por Serviço e mês com a diferença de centavos no maior Serviço", que hoje existe só
+na Previsão. **A Previsão e os dois painéis passam a chamar a mesma função**, o que garante o mesmo número em centavos.
+
+### Regras de negócio (com teste)
+
+1. **Mesmo número da Previsão.** Para o ano em que a folha está cadastrada (Parâmetros), o previsto da folha por
+   Serviço e mês é exatamente o `folha.linhas[].mensal` da Previsão (custo com encargos × lotação, com a diferença de
+   centavos no maior Serviço do mês). Teste: soma anual dos painéis = `folha.anual` da Previsão, em centavos.
+2. **Só entra a folha do ano em que ela está cadastrada** (igual à Previsão). Em outro ano, a folha não entra e a
+   tela mostra o `Aviso` "A folha cadastrada é de <ano>; o previsto da folha entra só em <ano>".
+3. **Só com a Previsão aprovada.** Como o resto do Previsto, a folha só entra em exercício aprovado ou encerrado.
+   Em elaboração vale o aviso que já existe ("O previsto aparece quando a Diretoria aprovar a Previsão de <ano>").
+4. **Onde cai.** Escolha feita para o ano → o previsto da folha entra no **Grupo escolhido** (e no **Item**, se houver);
+   sem Item, cai em "Sem item contábil" do Grupo (#396, regra 2). **Sem escolha** → entra na linha própria
+   **"Folha de pagamento (automática)"** (sem Grupo cadastrado). Os totais ficam iguais nos dois casos.
+5. **Herança do ano anterior.** Se o ano não tem escolha, vale a do ano anterior mais recente que tenha, e a tela de
+   escolha diz de qual ano veio ("Vale a escolha de 2026 até você escolher para 2027"). Grupo ou Item encerrado
+   continua recebendo a folha (aparece com a marca "encerrado", regra 2 do #396). Se o Item escolhido não pertence mais ao
+   Grupo, vale só o Grupo.
+6. **Área e Serviço.** Vem da lotação da folha, **sem rateio novo**: cada Serviço recebe o custo dos funcionários
+   lotados nele, mês a mês. Custo sem lotação válida vai para **"Comum"** (como o realizado sem Serviço).
+7. **Mesmos meses do filtro.** O previsto da folha segue o período escolhido (um mês ou intervalo) como o das
+   Despesas: soma só os meses do filtro. Com o filtro de fonte do #396: usa a fonte da folha do Serviço
+   (`FontesFolha`); Serviço sem fonte definida conta como "sem fonte" (regra 9 do #396).
+8. **Total bate.** Total previsto de **despesas** do ano todo no Painel de execução = Despesas aceitas do ano (com
+   remanejamentos aprovados) + folha prevista = total de despesas da Previsão do ano **sem os cedidos**. Teste de
+   igualdade em centavos, com e sem escolha de Grupo. Receitas não mudam.
+9. **Realizado não muda.** Nenhum lançamento do realizado é movido; só o previsto passa a ter onde ficar.
+10. **Quem escolhe.** Só `orcamento.previsao.editar`. Pode escolher em qualquer situação do exercício (inclusive
+    aprovado), porque a escolha **só muda onde o valor aparece, nunca o valor**. Grupo é obrigatório se há Item; o
+    Item precisa ser do Grupo. Toda gravação usa `inserir` com auditoria das colunas (`FolhaNoPlano`), sem os
+    valores. Conflito de versão: "Alguém alterou isto agora; recarregue".
+11. **Painel de execução e #396 usam o mesmo caso de uso** (`aplicacao/execucao.ts`, `carregar`): o previsto
+    ganha o item (`itemId`) e a marca `origem: 'folha'`; o painel #396 não duplica regra. Nenhum teste anterior de
+    Painel de execução ou de Resultado por plano muda de resultado, exceto os que dependiam de "RH sem previsto"
+    (atualizados, citados no PR).
+12. **Sem auditoria de leitura nova** (só totais, sem dado pessoal), como no resto do painel.
+
+### Telas
+
+**A) Orçamento › Cadastros › Folha no plano de contas** (`/orcamento/previsao/folha-no-plano`)
+
+1. **Quem usa e o que quer:** o Financeiro, uma vez por ano, quer que a folha prevista apareça no mesmo Grupo em que
+   o salário é lançado. Caminho mais curto: menu Cadastros → escolher Grupo (e Item) → **Salvar** (3 cliques).
+2. **Primeira dobra:** `CabecalhoPagina` com `SeletorAno`; uma frase ("A folha prevista de 2027 aparece hoje em:
+   <Grupo › Item> | a linha 'Folha de pagamento (automática)'"); o formulário; ação principal **Salvar**.
+3. **Formulário:** dois campos com rótulo sempre visível: **Grupo de Contas** (`SelecaoAutomatica`/lista dos Grupos
+   ativos; primeira opção "Linha automática (sem Grupo)") e **Item contábil (opcional)** (só os Itens do Grupo;
+   desligado enquanto não há Grupo; dica "Se o salário é lançado num Item, escolha o mesmo"). Em erro, o que a pessoa
+   escolheu fica na tela.
+4. **Componentes de `src/ui/`:** `CabecalhoPagina`, `SeletorAno`, `Campo`, `Botao`, `Aviso`, `EstadoVazio`. Sem peça
+   nova no Núcleo.
+5. **Estados:** sem Grupos cadastrados → `EstadoVazio` "Cadastre um Grupo de Contas primeiro", com o botão **Ir para
+   Grupos de contas**; gravando (botão "Salvando…" desligado); gravou ("Pronto: a folha de 2027 aparece em <Grupo>
+   nos painéis de execução"); erro de versão ou Item de outro Grupo (texto da regra 10, sem perder o digitado); sem
+   permissão: a tela não aparece no menu e o endereço mostra `ErroPermissao`.
+6. **Ação sem volta:** nenhuma (a escolha pode ser trocada ou desfeita). O botão secundário **Voltar à linha
+   automática** só pede confirmação curta ("A folha prevista volta para a linha 'Folha de pagamento (automática)'").
+7. **Celular e teclado:** campos empilhados, 44 px, ordem ano › Grupo › Item › Salvar.
+8. **Ajuda ao lado:** mostra o previsto anual da folha ("R$ X em 2027") para conferir que é o mesmo da Previsão.
+
+**B) Painel de execução e Resultado por plano de contas (telas existentes)**
+
+1. Sem tela nova: o previsto da folha aparece nas linhas e totais existentes. A linha de RH passa a mostrar "R$ realizado
+   de R$ previsto" e o % executado.
+2. Linha **"Folha de pagamento (automática)"** só aparece quando não há escolha; ao lado do nome, o texto "previsto da
+   folha; escolha o Grupo em Cadastros" e, para quem pode editar, o `LinkBotao` **Escolher o Grupo da folha** (vai à
+   tela A). Quem só lê vê o texto sem o botão.
+3. Linha de Grupo que recebe a folha ganha, na dica (`title` e leitor de tela), "inclui folha prevista de R$ X".
+4. Avisos: folha de outro ano (regra 2); exercício em elaboração (regra 3). Sem folha cadastrada, nada muda e nenhum
+   aviso aparece.
+5. **Realizado sem previsto** continua "sem previsto" (nunca 0% nem infinito), agora só quando de fato não há.
+6. Impressão do #396: nada muda (a folha é só mais um valor da célula).
+
+**Ajuda:** nova entrada em Ajuda › Orçamento, "Escolher onde a folha prevista aparece", e uma frase na entrada do
+Painel de execução ("O previsto inclui a folha prevista").
+
+**Sugestões (não estão na proposta; a Diretoria decide):** (a) a Previsão do ano também passar a mostrar a folha no
+Grupo escolhido, em vez de numa linha à parte; (b) ao abrir um exercício (#384), já carregar a escolha do ano anterior
+na tela de abertura; (c) alerta quando o salário é lançado em Grupo diferente do escolhido.
+
+### Fica de fora
+
+Folha prevista por pessoa; rateio novo; previsto de **pessoal cedido** (continua só na Previsão, opção "com
+cedidos"); mudar a Previsão do ano; mexer no Realizado; mais de um Grupo para a folha (divisão da folha em vários
+Grupos, por exemplo salário e encargos separados); mudar o Núcleo ou outro módulo.
+
+### Frentes
+
+`regras e dados` (aba, migração, função compartilhada, testes) e `telas` (tela A e avisos da B). Sem infraestrutura. Fora do
+módulo: nenhuma mudança no Núcleo nem em outro módulo. Ao construir: linha de menu em `manifesto.ts` (seção Cadastros,
+permissão `orcamento.previsao.editar`), rota em `src/app/(elo)/orcamento/previsao/folha-no-plano/`, entrada da Ajuda e
+linha no `CLAUDE.md` do módulo. **Depende do PR do #396** (mesmo `aplicacao/execucao.ts`): construir depois dele entrar.
+
+### Decisões tomadas sozinho (custo se estiverem erradas)
+
+1. **Pessoal cedido fora** do previsto dos painéis; o total confere com a Previsão "sem cedidos". *Custo:* médio, se a
+   Diretoria quiser cedidos também (despesa e receita de mesmo valor), entra como outra linha na mesma função.
+2. **Quem vê o painel vê o previsto da folha do seu escopo, sem precisar de `folha.ver`.** Só totais por Serviço, e o
+   realizado do salário já é visível. *Custo:* médio (um Serviço com uma só pessoa deixa o custo dela inferível, como já
+   acontece no realizado); alternativa: exigir `folha.ver` e esconder o previsto da folha dos demais.
+3. **Herança do ano anterior** quando o ano não tem escolha. *Custo:* baixo (exigir escolha todo ano).
+4. **Escolha permitida com o exercício aprovado**, porque só muda onde o valor aparece. *Custo:* baixo.
+5. **Folha só entra com a Previsão aprovada** (como as Despesas), embora a folha seja calculada ao vivo. *Custo:* baixo.
+6. **Um único Grupo (e Item) para toda a folha**, não um por Serviço. *Custo:* médio se a instituição lança salário
+   em Grupos diferentes por Serviço (precisaria de escolha por Serviço, mudança só na aba e na tela).
+7. **Previsão do ano não muda** (continua mostrando a linha própria). *Custo:* baixo (sugestão a).
+8. **Sem ADR:** nenhuma decisão de arquitetura (aba pequena no padrão de `FontesFolha`, função compartilhada).
+9. **Entrega única**, conferível na prévia. *Custo:* PR médio.
+
+### Critérios de pronto
+
+- [ ] Testes: previsto da folha = `folha` da Previsão em centavos; total de despesas do ano = Despesas aceitas + folha
+      = Previsão sem cedidos; com e sem escolha de Grupo; escolha com Item, sem Item, Item de outro Grupo (recusa);
+      herança do ano anterior; Grupo encerrado; folha de outro ano não entra; exercício em elaboração sem previsto;
+      período de um mês e de intervalo; lotação inválida em "Comum"; filtro de fonte pela fonte da folha;
+      Coordenação só o seu escopo (**escopo antes de somar**) e quem não tem `folha.ver` vê o previsto no painel;
+      só `previsao.editar` grava; auditoria só de colunas; conflito de versão; os dois painéis iguais entre si.
+- [ ] Dados e painéis existentes não mudam, exceto testes de "RH sem previsto" (atualizados e citados)
+- [ ] Teclado, 44 px, tema claro e escuro, celular, sem cor solta, sem nome próprio
+- [ ] Ajuda atualizada; `npm run verificar` e `npm run build` verdes
+- [ ] Na prévia (demonstração com Previsão aprovada de 2027): abrir o Painel de execução e ver a linha "Folha de
+      pagamento (automática)"; em Cadastros › Folha no plano de contas escolher o Grupo de RH e voltar ao painel: a
+      linha de RH mostra previsto ao lado do realizado e o total não muda; conferir o total de despesas com a Previsão
+      do ano (sem cedidos) e abrir o Resultado por plano de contas: mesmo total.
