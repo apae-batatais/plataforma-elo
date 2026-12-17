@@ -189,6 +189,7 @@ export default async function FolhaDePagamento({ searchParams }: { searchParams:
                     {x.situacaoRateio !== 'ok' && (
                       <Etiqueta tipo={x.situacaoRateio === 'sem_rateio' ? 'atencao' : 'erro'}>{x.situacaoRateio === 'sem_rateio' ? 'sem lotação' : 'lotação ≠ 100%'}</Etiqueta>
                     )}
+                    {x.avisoVigencia && <Etiqueta tipo="atencao">{x.avisoVigencia}</Etiqueta>}
                     {x.desligamento && <span className="text-xs text-texto-suave">Desligado em {data(x.desligamento)}</span>}
                   </span>
                 </span>

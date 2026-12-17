@@ -6,20 +6,10 @@ import { navegacaoDoUsuario } from '@/plataforma/navegacao';
 import { ESTRUTURA_DOS_MODULOS } from '@/plataforma/registro-modulos';
 import type { GrupoNavegacao, ItemNavegacao } from '@/ui/casca';
 import { NOME_PLATAFORMA, textoVersao } from '@/ui/marca';
+import { assuntoDaRede } from './assunto-rede';
+import type { Assunto } from './tipo-assunto';
 
-/**
- * Assuntos da Ajuda: fonte única do passo a passo (ADR-040). A Ajuda mostra só os do perfil de quem
- * está vendo; o manual completo (`/ajuda/manual`) mostra todos, cada um com "Para: <perfis>".
- */
-export interface Assunto {
-  id: string;
-  titulo: string;
-  resumo: string;
-  conteudo: ReactNode;
-  atalhos?: { rotulo: string; href: string }[];
-  /** Permissões (qualquer uma) que dão acesso à tela; vazio = vale para todos os perfis. */
-  permissoes?: string[];
-}
+export type { Assunto };
 
 function Passos({ itens }: { itens: ReactNode[] }) {
   return (
@@ -131,6 +121,7 @@ export function perfisPara(permissoes: string[] | undefined): string[] {
 }
 
 export function textoPara(a: Assunto): string {
+  if (a.somenteRede) return 'Administração da rede';
   const p = perfisPara(a.permissoes);
   return p.length ? p.join(', ') : 'todos os perfis';
 }
@@ -139,6 +130,8 @@ export function montarAssuntos(ctx: {
   pode: Pode;
   instituicao: { nome: string };
   encarregado: { nome: string; email: string } | null;
+  /** Manual completo: inclui o assunto da Administração da rede. */
+  incluirRede?: boolean;
 }): Assunto[] {
   const { pode, instituicao, encarregado } = ctx;
   const assuntos: Assunto[] = [
@@ -643,13 +636,22 @@ export function montarAssuntos(ctx: {
             O exercício passa por três situações: em elaboração (tudo pode ser lançado), aprovado (só muda por remanejamento ou suplementação aprovados pela
             Diretoria) e encerrado.
           </p>
+          <Sub>Abrir o exercício</Sub>
+          <Itens
+            itens={[
+              'Quem abre o exercício é o Financeiro. A Diretoria aprova depois, mas não abre. Se você é da Diretoria e o exercício ainda não foi aberto, peça ao Financeiro.',
+              pode.decide && 'Antes de abrir, confira em Cadastros os Grupos de contas e as Fontes de recurso.',
+              pode.decide && 'Em Previsão do ano, use "Abrir exercício…", escolha o ano (o anterior, o atual ou o seguinte) e confirme.',
+              pode.decide && 'Para registrar um ano que já passou, abra o ano anterior do mesmo jeito. Ele abre vazio, em elaboração, e abrir não muda o Ano da folha dos Parâmetros.',
+              'Um exercício aberto não pode ser desfeito. Quando o ano acabar, a Diretoria o encerra.',
+            ]}
+          />
           {pode.decide && (
             <>
               <Sub>Lançar</Sub>
               <Itens
                 itens={[
-                  'Antes de tudo, confira em Cadastros os Grupos de contas (marque os de Recursos Humanos) e as Fontes de recurso (natureza e uso). "Cadastrar em lote" cadastra vários de uma vez, colando uma lista da planilha.',
-                  'Em Previsão do ano, use Abrir exercício para começar um ano novo.',
+                  'Antes de lançar, confira em Cadastros os Grupos de contas (marque os de Recursos Humanos) e as Fontes de recurso (natureza e uso). "Cadastrar em lote" cadastra vários de uma vez, colando uma lista da planilha.',
                   'Despesas › Lançar despesa: serviço, grupo, fonte (pode ficar "a definir" na elaboração), quantidade × vezes × valor unitário e os meses.',
                   'Despesa dividida entre vários serviços: Despesas › Despesas por rateio › Novo lançamento. Preencha como uma despesa comum, escolha a Regra de rateio e use "Ver como ficaria" para conferir quanto cada serviço recebe. Ao salvar, o Elo gera uma despesa por serviço.',
                   'As despesas geradas aparecem na lista de Despesas com a etiqueta "Gerada por rateio" e não podem ser alteradas ali: use "Ver lançamento de origem". Enquanto o exercício está em elaboração, elas se recalculam sozinhas quando muda o lançamento, a regra, uma base própria, os números de um serviço (atendidos, m², vagas) ou a lotação. Depois de aprovado, ficam como estão. Excluir o lançamento encerra todas as despesas geradas.',
@@ -739,6 +741,7 @@ export function montarAssuntos(ctx: {
             itens={[
               'Resumo da folha: total do mês escolhido e do ano, com os quadros CEBAS e FGTS e o total por serviço. Você vê os totais do seu escopo.',
               pode.folhaCompleta && 'Folha completa: todas as colunas, com as calculadas destacadas. Abrir a ficha de uma pessoa fica registrado.',
+            pode.folhaCompleta && 'Na ficha, o campo "Os valores e a lotação valem a partir de" mostra a data gravada; mudar só essa data já grava. Se o início for anterior a ela, os valores passam a valer desde o mês do início. Quem está sem valores em todo o ano da folha aparece com o aviso "Valores a partir de MM/AAAA: fora de AAAA".',
               pode.folhaEditar && 'Lotação: em quais serviços cada funcionário trabalha, em percentual. Cada funcionário precisa somar exatamente 100%.',
               pode.parametros && 'Parâmetros: ano da folha, reajuste, hora atividade e percentuais de encargos.',
             ]}
@@ -1594,6 +1597,7 @@ export function montarAssuntos(ctx: {
     ),
   });
 
+  if (ctx.incluirRede) assuntos.push(assuntoDaRede());
   return assuntos;
 }
 

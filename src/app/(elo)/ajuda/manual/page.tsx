@@ -19,7 +19,7 @@ export default async function Manual() {
   if (!usuario) redirect('/entrar');
   const instituicao = await instituicaoAtual();
   const encarregado = await lerEncarregadoPublico((await obterAplicacao()).planilhas, usuario.autorizador);
-  const assuntos = montarAssuntos({ pode: calcularPode(autorizadorTotal(), true), instituicao, encarregado });
+  const assuntos = montarAssuntos({ pode: calcularPode(autorizadorTotal(), true), instituicao, encarregado, incluirRede: true });
   const telas = telasDoMenu(menuCompleto());
   const data = new Date().toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo', day: 'numeric', month: 'long', year: 'numeric' });
 
