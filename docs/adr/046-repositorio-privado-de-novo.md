@@ -1,6 +1,6 @@
 # ADR-046 · Repositório privado de novo
 
-- Situação: aceita
+- Situação: substituída pela ADR-050 (repositório público de novo, 17/12/2026)
 - Data: 2026-12-10
 - Substitui: ADR-032 (repositório público)
 - Relaciona-se com: ADR-017 (comercialização), ADR-031 (capacidade da esteira)
