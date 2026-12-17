@@ -45,6 +45,7 @@ export function calcularPode(v: Verificador, todos = false) {
     propor: todos || (v.temPermissaoAlgumEscopo('orcamento.previsao.propor') && !decide),
     cotar: v.temPermissao('orcamento.previsao.cotar'),
     paineis: v.temPermissao('orcamento.painel.ver') || decide,
+    resultadoPlano: v.temPermissao('orcamento.painel.ver') || v.temPermissao('orcamento.execucao.ver') || v.temPermissaoAlgumEscopo('orcamento.execucao.ver'),
     folhaResumo: v.temPermissaoAlgumEscopo('orcamento.folha.ver'),
     folhaCompleta: v.temPermissao('orcamento.folha.ver_individual'),
     folhaEditar: v.temPermissao('orcamento.folha.editar'),
@@ -722,6 +723,29 @@ export function montarAssuntos(ctx: {
             'Previsão do ano: situação do exercício, o que falta para aprovar, os totais e a tabela mês a mês (clique em ▸ para abrir grupos e itens).',
             'Painel geral: escolha o ano no alto. Indicadores com limite de referência (folha até 65% da receita, dependência de recursos públicos até 70%), sobra ou falta em cada mês, receita × despesa por fonte e comparação entre anos. Em todo gráfico, "Ver os números" mostra a tabela.',
             'Análise por área: escolha a área, as categorias e a base de rateio e clique em Aplicar. Mostra custo direto, rateio do indireto e das despesas administrativas e custo por atendido.',
+          ]}
+        />
+      ),
+    });
+  }
+
+  if (pode.resultadoPlano) {
+    assuntos.push({
+      id: 'resultado-plano',
+      permissoes: ['orcamento.painel.ver', 'orcamento.execucao.ver'],
+      titulo: 'Ver o resultado por plano de contas',
+      resumo: 'Previsto e realizado por Grupo de Contas, Item, Área e Serviço.',
+      atalhos: [{ rotulo: 'Resultado por plano de contas', href: '/orcamento/execucao/resultado' }],
+      conteudo: (
+        <Itens
+          itens={[
+            'Abra Orçamento › Execução › Resultado por plano de contas e escolha o ano. Cada valor mostra o realizado e, embaixo, "de R$ …" (o previsto). Nas colunas de total aparece também a porcentagem executada.',
+            'Clique na seta de um Grupo para ver os Itens dele. "Abrir todos" e "Fechar todos" ficam acima da tabela.',
+            'Use De e Até para escolher um mês ou um intervalo, e Origem (pública ou própria) e Uso (livre ou restrita) para filtrar a fonte do recurso. Os filtros aplicam sozinhos. Meses sem realizado informado ficam fora, dos dois lados.',
+            'Em "Colunas" você esconde Áreas e Serviços. Isso só tira a coluna da tela e da impressão: os totais continuam somando tudo.',
+            'Receitas e Resultado aparecem só no Total geral, porque a receita não tem Serviço nem Área no Elo. "sem previsto" quer dizer que não há previsto para comparar (não é zero).',
+            'Imprimir: o botão abre a impressão do navegador em folha paisagem, só com a tabela, os filtros escritos e os Grupos que estiverem abertos.',
+            'Coordenação vê só as despesas dos seus serviços; quem tem acesso só aos painéis vê a coluna Total geral.',
           ]}
         />
       ),
