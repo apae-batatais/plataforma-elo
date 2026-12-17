@@ -111,3 +111,8 @@ Cuidados:
 - Mudança em workflow é testada no que der (função pura com teste) e explicada no PR com o
   risco se der errado.
 - Nunca enfraqueça verificação, publicação ou permissões para "fazer passar".
+- **Corpo de issue/comentário a partir de um arquivo, com `gh api`:** use `-F campo=@arquivo`
+  (maiúsculo), nunca `-f campo=@arquivo` (minúsculo). `-f` manda o texto `@arquivo` literal; só `-F`
+  lê o conteúdo do arquivo. Esse engano já quebrou o corpo de mais de uma pendência (issues #342,
+  #374, #401 — corrigidas em 17/12/2026), colando só o caminho em vez do texto. Prefira passar o
+  texto direto em `-f campo="$(cat arquivo)"` quando o conteúdo já está numa variável do shell.
