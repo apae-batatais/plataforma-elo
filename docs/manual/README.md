@@ -11,3 +11,7 @@
 
 Ao criar ou mudar uma tela: atualize a Ajuda no mesmo Pull Request (docs/metodologia.md, "Ajuda
 junto com a tela"). Quem faz é o Desenvolvedor; o DevOps confere antes do merge.
+
+**Área da Rede (proposta #383):** o assunto "Administração da rede: instituições, banco e e-mail de envio"
+(`src/app/(elo)/ajuda/assunto-rede.tsx`) aparece só no manual completo e na página `/rede/ajuda` (link
+"Manual da rede" no cabeçalho da área da Rede), nunca na Ajuda de uma instituição.
