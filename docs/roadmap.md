@@ -456,7 +456,7 @@ Ficou para depois:
 Cumpre o item "Agrupar e somar painéis pelo plano de contas" da seção da #221. Ficou para depois:
 
 - [ ] Receita por Área e por Grupo/Item no painel (exige coluna `area` no Realizado de receita; hoje a receita só aparece em Total geral, por Fonte).
-- [ ] Previsto da folha dentro do Painel de execução e do painel novo (hoje o RH aparece com realizado e "sem previsto"); proposta #403.
+- [ ] Previsto da folha dentro do Painel de execução e do painel novo (hoje o RH aparece com realizado e "sem previsto"); proposta #403 (especificada em 17/12/2026).
 - [ ] Baixar planilha (CSV) do painel; segunda visão pela Área do plano; modelos de filtro salvos; destaque de execução acima de 100%.
 
 ## Parcerias: cadastro de fonte, cronograma em tabela e plano com contrapartida (#407, especificado em 18/12/2026)
@@ -467,3 +467,12 @@ Especificação em `src/modulos/parcerias/especificacao.md` (regras 29 a 35). Fi
 - [ ] Editar cronograma e plano de uma fonte já cadastrada (hoje só se adiciona fonte nova).
 - [ ] Conferência "contrapartida do termo × soma das contrapartidas das fontes".
 - [ ] Converter a contrapartida antiga das fontes para as categorias do plano (hoje o Financeiro distribui à mão).
+
+## Orçamento: folha prevista nos painéis de execução (#403, especificado em 17/12/2026)
+
+Ficou para depois:
+
+- [ ] Previsão do ano mostrar a folha no Grupo escolhido, em vez de numa linha à parte.
+- [ ] Pessoal cedido no previsto dos painéis de execução.
+- [ ] Um Grupo e Item da folha por Serviço (hoje um só para toda a folha).
+- [ ] Carregar a escolha do ano anterior já na abertura do exercício (#384); alerta quando o salário é lançado em Grupo diferente do escolhido.

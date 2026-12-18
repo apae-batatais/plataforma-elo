@@ -43,6 +43,7 @@ export const manifesto = defineModulo({
     { rotulo: 'Reserva', caminho: '/tesouraria/reserva', permissao: 'orcamento.tesouraria.ver', secao: 'Tesouraria' },
     { rotulo: 'Informar realizado', caminho: '/execucao/realizado', permissao: 'orcamento.realizado.editar', secao: 'Execução' },
     { rotulo: 'Painel de execução', caminho: '/execucao/painel', permissao: 'orcamento.execucao.ver', secao: 'Execução' },
+    { rotulo: 'Resultado por plano de contas', caminho: '/execucao/resultado', permissao: 'orcamento.execucao.ver', secao: 'Execução' },
     { rotulo: 'Recursos livres', caminho: '/execucao/recursos-livres', permissao: 'orcamento.execucao.ver', secao: 'Execução' },
     { rotulo: 'Realizado do ano', caminho: '/execucao', permissao: 'orcamento.execucao.ver', secao: 'Execução' },
     { rotulo: 'Indicadores', caminho: '/historico', permissao: 'orcamento.historico.ver', secao: 'Histórico' },
