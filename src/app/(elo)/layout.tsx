@@ -13,7 +13,7 @@ import { Casca } from '@/ui/casca';
 import { Notificacao } from '@/ui/notificacao';
 import { Aviso } from '@/ui/aviso';
 import { planoDaInstituicaoAtual } from '@/plataforma/rede';
-import { avisoDoPlano } from '@/nucleo/rede/cobranca';
+import { avisoDoPlano, tituloDoAvisoDoPlano } from '@/nucleo/rede/cobranca';
 import { desligadosPorPlano } from '@/plataforma/apps-liberados';
 import { alertasDoMenu } from '@/plataforma/alertas';
 import { sair } from './acoes-sessao';
@@ -55,9 +55,9 @@ async function faixaDoPlano(codigo: string, administra: boolean) {
   if (!administra) return null;
   const plano = await planoDaInstituicaoAtual(configGeral(), codigo).catch(() => null);
   const texto = plano ? avisoDoPlano(plano.situacao, plano.vencimento) : null;
-  return texto ? (
+  return texto && plano ? (
     <div className="mb-4 print:hidden">
-      <Aviso tipo="atencao" titulo="Plano perto de vencer">
+      <Aviso tipo="atencao" titulo={tituloDoAvisoDoPlano(plano.situacao)}>
         {texto}
       </Aviso>
     </div>

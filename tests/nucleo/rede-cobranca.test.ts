@@ -8,7 +8,7 @@ import { lerTabela, type Dados } from '@/nucleo/dados/tabela';
 import { RegistrosAuditoria } from '@/nucleo/estrutura/tabelas';
 import { EnviadorMemoria } from '@/nucleo/email/email';
 import { marcarPagamento, salvarAssinatura, somarDias } from '@/nucleo/rede/assinatura';
-import { avisoDoPlano, rodarCobranca } from '@/nucleo/rede/cobranca';
+import { avisoDoPlano, rodarCobranca, tituloDoAvisoDoPlano } from '@/nucleo/rede/cobranca';
 import { autorizadorDaRede, mudarSituacao, salvarInstituicao } from '@/nucleo/rede/rede';
 import { Assinaturas, Instituicoes } from '@/nucleo/rede/tabelas';
 import { redeDeTeste } from '../apoio/rede-teste';
@@ -148,5 +148,11 @@ describe('faixa de aviso', () => {
     expect(avisoDoPlano('isenta', null)).toBeNull();
     expect(avisoDoPlano('vence_hoje', '2026-12-31')).toMatch(/vence hoje/);
     expect(avisoDoPlano('em_tolerancia', '2026-12-31')).toBe('O plano venceu em 31/12. O acesso será suspenso em 06/01 se o pagamento não for registrado. Fale com a Administração da rede.');
+  });
+
+  it('o título diz se vence hoje ou se já venceu', () => {
+    expect(tituloDoAvisoDoPlano('vence_hoje')).toBe('Plano vence hoje');
+    expect(tituloDoAvisoDoPlano('em_tolerancia')).toBe('Plano vencido');
+    expect(tituloDoAvisoDoPlano('vencida')).toBe('Plano vencido');
   });
 });

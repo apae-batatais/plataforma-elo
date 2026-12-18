@@ -44,6 +44,9 @@ export function avisoDoPlano(situacao: string, vencimento: string | null): strin
   return null;
 }
 
+/** Título da faixa de aviso: "Plano vence hoje" no dia do vencimento, "Plano vencido" depois dele (decisão da Diretoria, 18/12/2026). */
+export const tituloDoAvisoDoPlano = (situacao: string) => (situacao === 'vence_hoje' ? 'Plano vence hoje' : 'Plano vencido');
+
 export interface MeiosDeCobranca {
   /** O enviador de e-mail da instituição (código); null quando ela não tem e-mail de envio. */
   enviadorDe(codigo: string): EnviadorDeEmail | null;
