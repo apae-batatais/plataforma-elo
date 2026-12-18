@@ -52,13 +52,13 @@ describe('descoberta da instituição pelo endereço', () => {
     expect(acharInstituicao(uma, 'plataforma-elo.netlify.app')?.dominio).toBe('inst-a-exemplo.org.br');
   });
 
-  it('demonstração: duas instituições fictícias; vale a escolha da pessoa', () => {
+  it('demonstração: três instituições fictícias; vale a escolha da pessoa', () => {
     const demo = lerConfigGeral({});
     expect(demo.modo).toBe('demonstracao');
-    expect(demo.instituicoes.map((i) => i.nome)).toEqual(['Instituição Exemplo A', 'Instituição Exemplo B']);
+    expect(demo.instituicoes.map((i) => i.nome)).toEqual(['Instituição Exemplo A', 'Instituição Exemplo B', 'Instituição Exemplo C']);
     const textos = demo.instituicoes.flatMap((i) => [i.nome, i.nomeCompleto ?? '']);
     expect(textos.some((t) => /apae/i.test(t))).toBe(false);
-    expect(demo.instituicoes.map((i) => i.nomeCompleto)).toEqual(['Instituição Exemplo A (fictícia)', 'Instituição Exemplo B (fictícia)']);
+    expect(demo.instituicoes.map((i) => i.nomeCompleto)).toEqual(['Instituição Exemplo A (fictícia)', 'Instituição Exemplo B (fictícia)', 'Instituição Exemplo C (fictícia)']);
     expect(demo.modo === 'demonstracao' && demo.rede.nome).toBe('Instituição Operadora da Plataforma');
     expect(acharInstituicao(demo, null, 'modelo')?.codigo).toBe('modelo');
     expect(acharInstituicao(demo, null, 'inexistente')?.codigo).toBe('exemplo');
