@@ -14,6 +14,7 @@ import {
 import type { Captacao, Cotacao, Distribuicao, Prioridade } from '@/modulos/orcamento/dominio/previsao';
 import { encerrarBase, encerrarRegra, salvarBase, salvarRegra, salvarValoresDaBase } from '@/modulos/orcamento/aplicacao/regras-rateio';
 import type { BaseRegra, TipoParticipante } from '@/modulos/orcamento/dominio/rateio-custos';
+import { salvarFolhaNoPlano } from '@/modulos/orcamento/aplicacao/folha-no-plano';
 import { alterarOrigem, removerLimite, salvarLimite } from '@/modulos/orcamento/aplicacao/sustentabilidade';
 import { ErroSustentabilidade, type Origem } from '@/modulos/orcamento/dominio/sustentabilidade';
 import { salvarCentro } from '@/modulos/orcamento/aplicacao/analise-area';
@@ -589,4 +590,24 @@ export async function acaoPreviaLancamento(f: FormData): Promise<PreviaLancament
     if (conhecido(erro)) return { erro: (erro as Error).message };
     throw erro;
   }
+}
+
+// ---------------------------------------------------------------------------
+// Folha no plano de contas (#403)
+// ---------------------------------------------------------------------------
+
+async function gravarFolhaNoPlano(f: FormData, grupoId: string | null, itemId: string | null, sucesso: string) {
+  const ano = Number(texto(f, 'ano'));
+  await executar(`/orcamento/previsao/folha-no-plano?ano=${ano}`, sucesso, ({ usuario, app }) =>
+    salvarFolhaNoPlano(app.planilhas, usuario.autorizador, { ano, grupoId, itemId, linhaLida: texto(f, 'linha_lida') || null }),
+  );
+}
+
+export async function acaoSalvarFolhaNoPlano(f: FormData) {
+  const grupo = texto(f, 'grupo_id') || null;
+  await gravarFolhaNoPlano(f, grupo, texto(f, 'item_id') || null, grupo ? `Pronto: a folha de ${texto(f, 'ano')} aparece nos painéis de execução no Grupo escolhido.` : 'A folha prevista voltou à linha "Folha de pagamento (automática)".');
+}
+
+export async function acaoVoltarFolhaAutomatica(f: FormData) {
+  await gravarFolhaNoPlano(f, null, null, 'A folha prevista voltou à linha "Folha de pagamento (automática)".');
 }

@@ -97,7 +97,7 @@ export function TabelaResultadoPlano({ linhas, colunas, abertosIniciais }: { lin
               const forte = l.tipo === 'bloco' || l.tipo === 'resultado';
               return (
                 <tr key={l.id} className={`border-t border-borda ${forte ? 'bg-superficie-2 font-bold' : ''}`}>
-                  <th scope="row" className={`sticky left-0 z-[1] min-w-56 px-3 py-2 text-left font-[inherit] ${forte ? 'bg-superficie-2' : 'bg-superficie'}`} style={{ paddingLeft: l.tipo === 'item' || l.tipo === 'fonte' ? '2.25rem' : l.tipo === 'grupo' ? '1.25rem' : undefined }}>
+                  <th scope="row" title={l.incluiFolha ? `Inclui folha prevista de ${reais(l.incluiFolha)}` : undefined} className={`sticky left-0 z-[1] min-w-56 px-3 py-2 text-left font-[inherit] ${forte ? 'bg-superficie-2' : 'bg-superficie'}`} style={{ paddingLeft: l.tipo === 'item' || l.tipo === 'fonte' ? '2.25rem' : l.tipo === 'grupo' ? '1.25rem' : undefined }}>
                     {expande ? (
                       <button type="button" aria-expanded={aberto} onClick={() => alternar(l.id)} aria-label={`${aberto ? 'Fechar' : 'Abrir'} ${l.rotulo}`} className="inline-flex min-h-11 items-center gap-2 text-left font-semibold print:min-h-0">
                         <span aria-hidden="true" className="inline-block w-3 print:hidden">{aberto ? '▾' : '▸'}</span>
@@ -107,6 +107,7 @@ export function TabelaResultadoPlano({ linhas, colunas, abertosIniciais }: { lin
                       l.rotulo
                     )}
                     {l.encerrado && <span className="ml-2 text-xs font-normal text-texto-suave">(encerrado)</span>}
+                    {l.incluiFolha ? <span className="sr-only">, inclui folha prevista de {reais(l.incluiFolha)}</span> : null}
                   </th>
                   {colunas.map((c) => (
                     <td key={c.chave} className="whitespace-nowrap border-l border-borda px-3 py-2 text-right align-top">
