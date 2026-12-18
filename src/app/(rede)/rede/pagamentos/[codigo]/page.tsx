@@ -8,11 +8,12 @@ import { FormularioConfirmado } from '@/ui/confirmar';
 import { CabecalhoPagina, EstadoVazio, Etiqueta } from '@/ui/pagina';
 import { TabelaDados } from '@/ui/tabela-dados';
 import { acaoEstornarPagamento } from '../../acoes';
+import { formatarValor } from '@/ui/formato';
 
 export const metadata: Metadata = { title: 'Pagamentos' };
 
 const dataBr = (d: string | null) => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` : '—');
-const reais = (c: number | null) => (c === null ? '—' : (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }));
+const reais = (c: number | null) => (c === null ? '—' : formatarValor(c / 100, 'moeda'));
 
 export default async function Pagamentos({ params }: { params: Promise<{ codigo: string }> }) {
   const { codigo } = await params;

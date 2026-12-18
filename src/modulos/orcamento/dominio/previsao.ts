@@ -3,6 +3,8 @@
  * meses, nomes únicos e indicadores. Nada aqui lê ou grava dados.
  */
 
+import { formatarValor } from '@/ui/formato';
+
 export type Distribuicao = 'igual' | 'meses' | 'manual';
 export type Captacao = 'garantida' | 'negociacao' | 'a_captar';
 
@@ -80,7 +82,7 @@ export function distribuir(valor: number, modo: Distribuicao, opcoes: { meses?: 
 /** Meses com valor (para mostrar "Mar, Jul" ou recompor a escolha). */
 export const mesesUsados = (meses: number[]) => meses.map((v, i) => (v ? i + 1 : 0)).filter(Boolean);
 
-const reaisTexto = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const reaisTexto = (v: number) => formatarValor(v, 'moeda');
 
 /** Nome comparável: sem acento, sem maiúsculas, sem espaços sobrando. */
 export const nomeComparavel = (t: string) =>

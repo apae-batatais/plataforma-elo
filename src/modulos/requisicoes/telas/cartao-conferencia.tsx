@@ -7,8 +7,9 @@ import { Aviso } from '@/ui/aviso';
 import { Botao } from '@/ui/botao';
 import { Campo, estiloEntrada } from '@/ui/campo';
 import { NumeroQueConta } from '@/ui/numero-que-conta';
+import { formatarValor } from '@/ui/formato';
 
-const moeda = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const moeda = (v: number) => formatarValor(v, 'moeda');
 
 export interface SaldoDoCentro {
   ano: number;
