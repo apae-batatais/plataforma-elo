@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { listarFeriados } from '@/nucleo/feriados/feriados';
 import { obterAplicacao } from '@/plataforma/aplicacao';
 import { usuarioLogado } from '@/plataforma/sessao';
+import { FormularioComErro } from '@/ui/formulario-com-erro';
 import { BotaoEnviar } from '@/ui/botao-enviar';
 import { Campo, estiloEntrada } from '@/ui/campo';
 import { FormularioConfirmado } from '@/ui/confirmar';
@@ -40,7 +41,7 @@ export default async function FeriadosAdmin({ searchParams }: { searchParams: Pr
 
       <Secao titulo="Incluir feriados" id="t-incluir">
         <div className="flex flex-wrap items-end gap-x-8 gap-y-5">
-          <form action={acaoIncluirFeriadosNacionais} className="flex flex-wrap items-end gap-3">
+          <FormularioComErro acao={acaoIncluirFeriadosNacionais} className="flex flex-wrap items-end gap-3">
             <Campo rotulo="Ano" dica="Inclui os nacionais e o 9 de julho (estadual).">
               <select name="ano" defaultValue={anoAtual} className={`${estiloEntrada} w-28`}>
                 {[anoAtual, anoAtual + 1].map((a) => (
@@ -53,8 +54,8 @@ export default async function FeriadosAdmin({ searchParams }: { searchParams: Pr
             <BotaoEnviar variante="secundario" enviando="Incluindo…">
               Incluir feriados nacionais
             </BotaoEnviar>
-          </form>
-          <form action={acaoIncluirFeriado} className="flex flex-wrap items-end gap-3">
+          </FormularioComErro>
+          <FormularioComErro acao={acaoIncluirFeriado} className="flex flex-wrap items-end gap-3">
             <Campo rotulo="Data" obrigatorio>
               <input name="data" type="date" required defaultValue={dataDigitada} className={`${estiloEntrada} w-44`} />
             </Campo>
@@ -62,7 +63,7 @@ export default async function FeriadosAdmin({ searchParams }: { searchParams: Pr
               <input name="nome" required defaultValue={nomeDigitado} className={`${estiloEntrada} w-72`} />
             </Campo>
             <BotaoEnviar enviando="Incluindo…">Incluir feriado</BotaoEnviar>
-          </form>
+          </FormularioComErro>
         </div>
       </Secao>
 

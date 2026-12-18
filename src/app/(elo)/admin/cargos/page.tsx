@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { listarCargos } from '@/modulos/talentos/aplicacao/gestao';
+import { FormularioComErro } from '@/ui/formulario-com-erro';
 import { BotaoEnviar } from '@/ui/botao-enviar';
 import { Campo, estiloEntrada } from '@/ui/campo';
 import { FormularioConfirmado } from '@/ui/confirmar';
@@ -38,7 +39,7 @@ export default async function Cargos() {
         }
       />
       <Secao titulo="Novo cargo" id="t-novo">
-        <form action={acaoCriarCargo} className="flex flex-wrap items-end gap-3">
+        <FormularioComErro acao={acaoCriarCargo} className="flex flex-wrap items-end gap-3">
           <Campo rotulo="Nome do cargo" obrigatorio dica="Até 80 caracteres.">
             <input name="nome" required maxLength={80} className={`${estiloEntrada} w-72 max-w-full`} />
           </Campo>
@@ -46,7 +47,7 @@ export default async function Cargos() {
             <input name="descricao" maxLength={500} className={`${estiloEntrada} w-96 max-w-full`} />
           </Campo>
           <BotaoEnviar enviando="Salvando…">Adicionar cargo</BotaoEnviar>
-        </form>
+        </FormularioComErro>
       </Secao>
       <Secao titulo="Cargos ativos" id="t-ativos">
         {ativos.length === 0 ? (
