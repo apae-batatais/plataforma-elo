@@ -47,11 +47,26 @@ Nenhuma. Sem aba nova, sem migração, sem coluna sensível.
 6. **Trava contra o desalinhamento futuro.** Um teste novo (`tests/ui/formato-de-moeda.test.ts`) varre
    `src/` e falha se achar `style: 'currency'` ou `currency: 'BRL'` fora de `src/ui/formato.ts`,
    dizendo o arquivo e a linha. Assim o padrão não se perde de novo sem ninguém perceber.
+7. **Formato contábil em coluna de tabela** (decisão da Diretoria, 18/12/2026). Em **toda tabela** da
+   plataforma com coluna de valor em reais (incluindo linha de total), a célula mostra o "R$" encostado
+   à esquerda e o número encostado à direita, com 2 casas: `R$      1.234,56`. Negativo usa **sinal de
+   menos** e fica em vermelho (`text-erro`): `R$      -1.234,56`; nunca parênteses. Vale para o componente
+   de tabela (`src/ui/tabela-dados.tsx`, colunas `moeda`) e para as tabelas montadas à mão (por exemplo,
+   a tabela mês a mês da previsão e o resultado por plano de contas; o Desenvolvedor lista as demais ao
+   construir). A divisão "R$" / número sai de `src/ui/formato.ts` (por exemplo, uma função que devolve as
+   duas partes, usada por um componente pequeno de célula em `src/ui/`), para não criar outra cópia da
+   formatação. Fora de tabela (fichas, cartões, painéis, mensagens, termos), o valor continua corrido:
+   `R$ 1.234,56`. Teste: a função das partes devolve `R$` e `1.234,56`; `-1234.56` dá `-1.234,56`;
+   `0` dá `0,00`.
 
 ## Telas
 
-Nenhuma tela nova, nenhum componente novo, nenhum botão ou texto de interface muda. O que muda é só o
-número que a pessoa lê. Roteiro de olhada na prévia (usar a demonstração):
+Nenhuma tela nova, nenhum botão ou texto de interface muda. O que muda é o número que a pessoa lê e,
+em tabela, o desenho da célula de reais (formato contábil, regra 7, com um componente pequeno de célula
+em `src/ui/`). Roteiro de olhada na prévia (usar a demonstração):
+
+- **Qualquer tabela com reais** (Orçamento, Parcerias, Requisições, Projetos, pagamentos da Rede): "R$"
+  encostado à esquerda e o número à direita; negativo com sinal de menos, em vermelho.
 
 - **Painel de indicadores** (menu Indicadores): os cartões e linhas em moeda mostram centavos
   ("R$ 14.500,00", não "R$ 14.500").
@@ -107,6 +122,8 @@ Diretoria conferir, pode dividir em "(1 de 2) painéis e indicadores" e "(2 de 2
 
 - `npm run verificar` e `npm run build` verdes; o teste novo da regra 6 passa e falha de propósito se
   alguém colocar `currency: 'BRL'` fora de `src/ui/formato.ts`.
+- Na prévia: toda coluna de reais em tabela está no formato contábil ("R$" à esquerda, número à direita,
+  negativo com sinal de menos em vermelho).
 - Na prévia: o painel de indicadores e o painel geral do Orçamento mostram centavos; a tabela mês a mês
   e o resultado por plano de contas também; nada mais mudou de lugar ou de texto.
 - Nenhum módulo define função local de moeda: só chama `formatarValor` (ou um invólucro que trata "—").
@@ -122,3 +139,13 @@ Diretoria conferir, pode dividir em "(1 de 2) painéis e indicadores" e "(2 de 2
 3. **Teste que trava `currency: 'BRL'` fora de `formatarValor`** (regra 6). Se errado: atrapalha quem
    precisar de formato especial de moeda; basta liberar o arquivo na lista do teste.
 4. **Sem ADR**: não é decisão de arquitetura, só uso da função já existente.
+
+## Decisões da Diretoria na conferência (18/12/2026)
+
+1. **Tabela mês a mês e resultado por plano de contas entram** (decisão 1 acima aceita): passam a mostrar
+   centavos, como o resto.
+2. **Formato contábil em todas as tabelas** com valores em reais: "R$" à esquerda e número à direita na
+   célula (regra 7). Fichas, painéis e textos seguem com o valor corrido.
+3. **Negativo com sinal de menos**, em vermelho; sem parênteses.
+4. A largura da tabela mês a mês (sugestão em "Telas") é conferida na prévia da entrega; se ficar
+   apertada, reduz-se o espaçamento, sem voltar aos inteiros.
