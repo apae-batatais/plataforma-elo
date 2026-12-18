@@ -10,6 +10,7 @@ import { anonimizarVencidos } from '@/modulos/talentos/aplicacao/retencao';
 import { candidatoDaSessao } from '@/modulos/talentos/aplicacao/conta';
 import { assinarSessao, DURACAO_SESSAO_HORAS, lerSessao, tipoDaSessao } from '@/nucleo/sessao/token';
 import { obterAplicacao, type Aplicacao } from './aplicacao';
+import { desligadosPorPlano } from './apps-liberados';
 import type { TarefaDaRotina } from './tarefa-da-rotina';
 
 export const COOKIE_CANDIDATO = 'elo_candidato';
@@ -21,7 +22,7 @@ export const talentosDisponivel = (app: Aplicacao) => app.config.modo === 'demon
 export async function aplicacaoDoTalentos(): Promise<Aplicacao | null> {
   try {
     const app = await obterAplicacao();
-    return talentosDisponivel(app) ? app : null;
+    return talentosDisponivel(app) && !desligadosPorPlano(app.instituicao.appsLiberados).has('talentos') ? app : null;
   } catch {
     return null;
   }

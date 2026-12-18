@@ -10,6 +10,8 @@ import { indicadoresComunicacaoDaPlataforma } from '@/modulos/comunicacao';
 import { indicadoresOrcamento } from '@/modulos/orcamento';
 import { indicadoresRequisicoes } from '@/modulos/requisicoes';
 
+import { desligadosDe } from './apps-liberados';
+
 export const PERMISSAO_INDICADORES = 'plataforma.indicadores.ver';
 
 export interface FonteDeIndicadores {
@@ -43,7 +45,7 @@ export async function painelDeIndicadores(
   opcoes: { fontes?: readonly FonteDeIndicadores[]; desligados?: ReadonlySet<string> } = {},
 ): Promise<BlocoDoPainel[]> {
   if (!quem.temPermissao(PERMISSAO_INDICADORES)) throw new ErroPermissao();
-  const fontes = (opcoes.fontes ?? FONTES_DE_INDICADORES).filter((f) => !opcoes.desligados?.has(f.id));
+  const fontes = (opcoes.fontes ?? FONTES_DE_INDICADORES).filter((f) => !desligadosDe(p, opcoes.desligados)?.has(f.id));
   return Promise.all(
     fontes.map(async (f): Promise<BlocoDoPainel> => {
       const bloco = { id: f.id, nome: f.nome, rota: f.rota };

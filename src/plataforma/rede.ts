@@ -20,7 +20,7 @@ import { criarBancoNeon } from '@/nucleo/banco/neon';
 import { ErroConfiguracao, INSTITUICOES_DEMONSTRACAO, type ConfigGeral, type Instituicao, type Rede } from '@/nucleo/config';
 import { instituicoesCadastradas, TABELAS_DA_REDE } from '@/nucleo/rede/rede';
 import { Assinaturas, Instituicoes } from '@/nucleo/rede/tabelas';
-import { hojeEmBrasilia, somarDias } from '@/nucleo/rede/assinatura';
+import { hojeEmBrasilia, planoDaInstituicao, somarDias, type PlanoDaInstituicao } from '@/nucleo/rede/assinatura';
 
 export interface AplicacaoDaRede {
   rede: Rede;
@@ -101,6 +101,27 @@ async function montarRede(geral: ConfigGeral): Promise<AplicacaoDaRede | null> {
         autor,
       );
     }
+    // A terceira venceu há 3 dias (em tolerância): mostra a faixa de aviso; a rotina suspende no 6º dia.
+    const terceira = INSTITUICOES_DEMONSTRACAO[2];
+    if (terceira) {
+      await inserir(
+        planilhas,
+        Assinaturas,
+        {
+          instituicao: terceira.codigo,
+          plano: 'basico',
+          ciclo: 'mensal',
+          complementos: null,
+          vencimento: somarDias(hojeEmBrasilia(), -3),
+          contato_cobranca: `cobranca@${dominioFicticio(terceira.codigo)}`,
+          suspensa_por_falta_de_pagamento: false,
+          aviso_vencimento_em: null,
+          aviso_suspensao_em: null,
+          observacao: null,
+        },
+        autor,
+      );
+    }
     return { rede: geral.rede, planilhas, pastas: new PastasDaDemonstracao() };
   }
   if (!geral.rede) return null;
@@ -143,4 +164,10 @@ export function instituicoesDoElo(geral: ConfigGeral): Promise<Instituicao[]> {
 
 export function esquecerInstituicoes() {
   lista = undefined;
+}
+
+/** O plano da instituição (só leitura, sem pagamentos). Nulo = isenta ou sem rede. */
+export async function planoDaInstituicaoAtual(geral: ConfigGeral, codigo: string): Promise<PlanoDaInstituicao | null> {
+  const r = await aplicacaoDaRede(geral);
+  return r ? planoDaInstituicao(r.planilhas, codigo) : null;
 }

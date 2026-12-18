@@ -6,6 +6,7 @@ import type { Autorizador } from '@/nucleo/acesso/autorizador';
 import type { Dados } from '@/nucleo/dados/tabela';
 import { hojeEmBrasilia, type ItemDaAgenda } from '@/nucleo/modulos/agenda-busca';
 import { FONTES } from './fontes-agenda-busca';
+import { desligadosDe } from './apps-liberados';
 import { MODULOS } from './registro-modulos';
 
 export const nomeDoApp = (id: string) => MODULOS.find((m) => m.id === id)?.nome ?? id;
@@ -28,7 +29,7 @@ export async function lerAgenda(
   opcoes: { agora?: Date; desligados?: ReadonlySet<string> } = {},
 ): Promise<AgendaLida> {
   const agora = opcoes.agora ?? new Date();
-  const fontes = FONTES.filter((f) => f.agenda && !opcoes.desligados?.has(f.id) && MODULOS.some((m) => m.id === f.id));
+  const fontes = FONTES.filter((f) => f.agenda && !desligadosDe(p, opcoes.desligados)?.has(f.id) && MODULOS.some((m) => m.id === f.id));
   const lidas = await Promise.allSettled(fontes.map((f) => f.agenda!(p, quem, { agora })));
   const itens: ItemDaAgenda[] = [];
   const falhas: string[] = [];

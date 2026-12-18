@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { menuDoUsuario } from '@/nucleo/modulos/registro';
 import { obterAplicacao } from '@/plataforma/aplicacao';
+import { desligadosPorPlano } from '@/plataforma/apps-liberados';
 import { fichaDoServico } from '@/plataforma/ligacoes';
 import { MODULOS } from '@/plataforma/registro-modulos';
 import { usuarioLogado } from '@/plataforma/sessao';
@@ -21,12 +22,12 @@ export default async function FichaDoServico({ params }: { params: Promise<{ cod
   const usuario = await usuarioLogado();
   if (!usuario) redirect('/entrar');
   if (usuario.estruturaPendente) redirect('/admin/estrutura');
-  const { planilhas } = await obterAplicacao();
+  const { planilhas, instituicao } = await obterAplicacao();
   const ficha = await fichaDoServico(planilhas, usuario.autorizador, codigo);
   if (!ficha) notFound();
 
   const links: LinksDosApps = Object.fromEntries(
-    menuDoUsuario(MODULOS, usuario.autorizador.permissoes()).map((a) => [a.id, a.rota]),
+    menuDoUsuario(MODULOS.filter((m) => !desligadosPorPlano(instituicao.appsLiberados).has(m.id)), usuario.autorizador.permissoes()).map((a) => [a.id, a.rota]),
   );
   const { servico, custo, vagas } = ficha;
   const c = custo.estado === 'ok' ? custo.dados : null;

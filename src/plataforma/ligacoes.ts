@@ -17,6 +17,7 @@ import { pedidosDoProjeto, publicacoesDoServico, type ProjetoParaPedido, type Pu
 import { custoDoServico, encerrarReceitaDoProjeto, fontesParaEvento, registrarReceitaDoProjeto, resultadoDoProjeto, saldoParaConferencia, type CatalogoParcerias, type CustoDoServico, type ProjetoParaRealizado as ProjetoDoRealizado, type ResultadoDoProjeto, type SaldoParaConferencia } from '@/modulos/orcamento';
 import { projetosComTermoParadosOuCancelados, type CatalogoReceitas, type LeitorResultado, projetosDoServico, projetosParaCompra, projetosParaRealizado, type CatalogoLeitura, type CatalogoTermos, type ProjetosDoServico } from '@/modulos/projetos';
 import { comprasDoProjeto, requisicoesDoServico, type ProjetoEscolhivel, type RequisicoesDoServico } from '@/modulos/requisicoes';
+import { desligadosDe } from './apps-liberados';
 import { MODULOS } from './registro-modulos';
 
 export type { Ligacao, LigacaoLida } from '@/nucleo/ligacoes/ligacao';
@@ -78,7 +79,7 @@ export async function fichaDoServico(
   const servico = (await lerTabela(p, Servicos)).todos().find((s) => s.codigo === codigo);
   if (!servico || !servico.ativo || !quem.temPermissao(PERMISSAO_FICHA, { tipo: 'servico', codigo })) return null;
   const hoje = new Date(agora.getTime() - 3 * 3600_000).toISOString().slice(0, 10); // horário de Brasília
-  const comApp = { desligados: opcoes.desligados };
+  const comApp = { desligados: desligadosDe(p, opcoes.desligados) };
   const [ocupadas, custo, projetos, requisicoes, publicacoes, avaliacao] = await Promise.all([
     contarAtendidos(p, [codigo], [hoje.slice(0, 7)], hoje).then((m) => m.get(codigo)?.get(hoje.slice(0, 7)) ?? 0),
     lerLigacao('orcamento', () => custoDoServico(p, quem, codigo, { ano: Number(hoje.slice(0, 4)) }), comApp),
@@ -108,7 +109,7 @@ export async function fichaDoServico(
 export function numerosDePessoas(p: Dados, opcoes: { desligados?: ReadonlySet<string>; agora?: Date } = {}): NumerosDePessoas {
   return {
     async indicadoresDoServico(servico) {
-      if (opcoes.desligados?.has('avaliacao') || !MODULOS.some((m) => m.id === 'avaliacao')) return null;
+      if (desligadosDe(p, opcoes.desligados)?.has('avaliacao') || !MODULOS.some((m) => m.id === 'avaliacao')) return null;
       return indicadoresDoServico(p, servico, { agora: opcoes.agora });
     },
   };
@@ -119,7 +120,7 @@ export function numerosDePessoas(p: Dados, opcoes: { desligados?: ReadonlySet<st
  * parceiros; nenhum dado pessoal. Parcerias desligado devolve `null` e o painel mostra só o custo.
  */
 export function catalogoDeParcerias(p: Dados, opcoes: { desligados?: ReadonlySet<string>; agora?: Date } = {}): CatalogoParcerias | null {
-  if (opcoes.desligados?.has('parcerias') || !MODULOS.some((m) => m.id === 'parcerias')) return null;
+  if (desligadosDe(p, opcoes.desligados)?.has('parcerias') || !MODULOS.some((m) => m.id === 'parcerias')) return null;
   return {
     async termos() {
       return (await termosParaOrcamento(p, opcoes.agora)).map((t) => ({
@@ -179,7 +180,7 @@ export function resultadoDoProjetoLido(p: Dados, quem: Autorizador, projetoId: s
 
 /** Leitor do resultado realizado do projeto para o Projetos (L18 e L19); `null` = Orçamento desligado. */
 export function leitorDeResultado(p: Dados, opcoes: Desligados = {}): LeitorResultado | null {
-  if (opcoes.desligados?.has('orcamento') || !MODULOS.some((m) => m.id === 'orcamento')) return null;
+  if (desligadosDe(p, opcoes.desligados)?.has('orcamento') || !MODULOS.some((m) => m.id === 'orcamento')) return null;
   return (quem, projetoId) => resultadoDoProjetoLido(p, quem, projetoId, opcoes);
 }
 
@@ -226,7 +227,7 @@ export async function grupoDeGastoConferido(
  * devolve `null` e o projeto mostra "Ligação indisponível". Um módulo nunca importa o outro: só esta composição.
  */
 export function catalogoDeTermos(p: Dados, opcoes: Desligados = {}): CatalogoTermos | null {
-  if (opcoes.desligados?.has('parcerias') || !MODULOS.some((m) => m.id === 'parcerias')) return null;
+  if (desligadosDe(p, opcoes.desligados)?.has('parcerias') || !MODULOS.some((m) => m.id === 'parcerias')) return null;
   return {
     criarRascunhoDeTermo: (quem, pedido, agora) => criarRascunhoDeTermo(p, quem, pedido, agora),
     termoParaProjeto: (quem, termoId, agora) => termoParaProjeto(p, quem, termoId, agora),
@@ -238,7 +239,7 @@ export function catalogoDeTermos(p: Dados, opcoes: Desligados = {}): CatalogoTer
  * composição informa quais projetos de origem foram cancelados ou parados.
  */
 export async function rascunhosDeTermo(p: Dados, quem: Autorizador, opcoes: Desligados = {}): Promise<RascunhoDeTermo[]> {
-  const comProblema = opcoes.desligados?.has('projetos') || !MODULOS.some((m) => m.id === 'projetos') ? new Set<string>() : await projetosComTermoParadosOuCancelados(p).catch(() => new Set<string>());
+  const comProblema = desligadosDe(p, opcoes.desligados)?.has('projetos') || !MODULOS.some((m) => m.id === 'projetos') ? new Set<string>() : await projetosComTermoParadosOuCancelados(p).catch(() => new Set<string>());
   return listarRascunhos(p, quem, comProblema);
 }
 
@@ -268,7 +269,7 @@ export function catalogoDeLeitura(p: Dados, opcoes: Desligados = {}): CatalogoLe
  * Orçamento desligado devolve `null`: o evento funciona e a ligação com a receita fica pendente e visível.
  */
 export function catalogoDeReceitas(p: Dados, opcoes: Desligados = {}): CatalogoReceitas | null {
-  if (opcoes.desligados?.has('orcamento') || !MODULOS.some((m) => m.id === 'orcamento')) return null;
+  if (desligadosDe(p, opcoes.desligados)?.has('orcamento') || !MODULOS.some((m) => m.id === 'orcamento')) return null;
   return {
     async fontesProprias(quem) {
       const lida = await fontesParaEvento(p, quem);

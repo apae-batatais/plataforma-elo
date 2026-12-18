@@ -20,6 +20,7 @@ import { popularDadosFicticios } from '@/nucleo/estrutura/dados-ficticios';
 import { ESTRUTURA_DOS_MODULOS, popularDemonstracaoDosModulos, TABELAS_NO_BANCO } from '@/plataforma/registro-modulos';
 import { popularTalentosFicticio } from '@/modulos/talentos';
 import type { EnviadorDeEmail } from '@/nucleo/email/email';
+import { desligadosPorPlano, lembrarDesligados } from './apps-liberados';
 import { enviadorDaInstituicao } from './email';
 import { configGeral, instituicaoAtual } from './instituicao';
 import { instituicoesDoElo } from './rede';
@@ -42,7 +43,10 @@ const porInstituicao = new Map<string, Promise<Aplicacao>>();
 export async function obterAplicacao(): Promise<Aplicacao> {
   const inst = await instituicaoAtual();
   const geral = configGeral();
-  return aplicacaoDa(geral, inst, (await instituicoesDoElo(geral)).length === 1);
+  const app = await aplicacaoDa(geral, inst, (await instituicoesDoElo(geral)).length === 1);
+  // O plano pode mudar sem recriar a aplicação (que guarda o banco): os apps fora do plano vão junto das planilhas.
+  lembrarDesligados(app.planilhas, desligadosPorPlano(inst.appsLiberados));
+  return { ...app, instituicao: inst };
 }
 
 /**
@@ -50,7 +54,9 @@ export async function obterAplicacao(): Promise<Aplicacao> {
  * (planilhas, banco, administradores iniciais, domínio, unidades...) monta a aplicação de novo.
  */
 export function chaveDaAplicacao(geral: ConfigGeral, inst: Instituicao, unica: boolean): string {
-  return `${geral.modo}:${unica}:${JSON.stringify(inst)}`;
+  // O plano (apps liberados) não entra na chave: trocar de plano não pode recriar o banco da demonstração.
+  const cadastro = { ...inst, appsLiberados: undefined };
+  return `${geral.modo}:${unica}:${JSON.stringify(cadastro)}`;
 }
 
 export function aplicacaoDa(geral: ConfigGeral, inst: Instituicao, unica = geral.instituicoes.length === 1): Promise<Aplicacao> {

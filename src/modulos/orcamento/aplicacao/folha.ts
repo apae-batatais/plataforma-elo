@@ -181,9 +181,44 @@ const SEM_LOTACAO = '__sem_lotacao__';
 
 export async function resumoFolha(p: Dados, quem: Autorizador, mesEscolhido?: number): Promise<ResumoFolha> {
   if (!quem.temPermissaoAlgumEscopo(PERM.ver)) throw new ErroPermissao();
-  const f = await lerFolha(p);
   const todas = quem.temPermissao(PERM.ver);
-  const ve = (servico: string) => todas || quem.temPermissao(PERM.ver, { tipo: 'servico', codigo: servico });
+  return calcularResumo(p, { todas, ve: (servico) => todas || quem.temPermissao(PERM.ver, { tipo: 'servico', codigo: servico }), podeEditarCalendario: quem.temPermissao(PERM.parametros) }, mesEscolhido);
+}
+
+/**
+ * Totais da folha por Serviço para os painéis de execução (#403): o chamador já decidiu quem vê o quê (`todas` inclui
+ * o custo sem lotação; `ve` diz os Serviços do escopo). Só totais, nunca uma linha de pessoa.
+ */
+export function resumoFolhaParaPainel(p: Dados, acesso: { todas: boolean; ve: (servico: string) => boolean }): Promise<ResumoFolha> {
+  return calcularResumo(p, { ...acesso, podeEditarCalendario: false });
+}
+
+/**
+ * Mesmo número da Previsão do ano (#403): custo por Serviço e mês, com a diferença de centavos dos encargos
+ * arredondados no maior Serviço do mês, para tudo fechar com o total do Resumo da folha. A Previsão e os dois
+ * painéis chamam esta função, o que garante o mesmo valor em centavos.
+ */
+export function previstoDaFolha(r: Pick<ResumoFolha, 'centros' | 'total'>): { codigo: string; nome: string; area: string | null; areaNome: string; mensal: number[]; anual: number }[] {
+  const arred = (v: number) => Math.round(v * 100) / 100;
+  const linhas = r.centros.map((c) => ({ codigo: c.codigo, nome: c.nome, area: c.area, areaNome: c.areaNome, mensal: [...c.mensal], anual: c.anual }));
+  for (let m = 0; m < 12; m++) {
+    const dif = arred(r.total.mensal[m] - linhas.reduce((s, l) => s + l.mensal[m], 0));
+    if (dif !== 0 && linhas.length) {
+      const maior = linhas.reduce((a, b) => (b.mensal[m] > a.mensal[m] ? b : a));
+      maior.mensal[m] = arred(maior.mensal[m] + dif);
+    }
+  }
+  for (const l of linhas) l.anual = arred(l.mensal.reduce((s, v) => s + v, 0));
+  return linhas;
+}
+
+async function calcularResumo(
+  p: Dados,
+  acesso: { todas: boolean; ve: (servico: string) => boolean; podeEditarCalendario: boolean },
+  mesEscolhido?: number,
+): Promise<ResumoFolha> {
+  const f = await lerFolha(p);
+  const { todas, ve } = acesso;
   const nomeArea = new Map(f.areas.map((a) => [a.codigo, a.nome]));
   const hoje = new Date();
   const mes = mesEscolhido && mesEscolhido >= 1 && mesEscolhido <= 12 ? mesEscolhido : f.parametros.ano === hoje.getFullYear() ? hoje.getMonth() + 1 : 1;
@@ -298,7 +333,7 @@ export async function resumoFolha(p: Dados, quem: Autorizador, mesEscolhido?: nu
       anual: arred(caixaMensal.reduce((s, v) => s + v, 0)),
       pico: picoDeCaixa(caixaMensal),
       calendarioConfigurado: f.calendario.configurado,
-      podeEditarCalendario: quem.temPermissao(PERM.parametros),
+      podeEditarCalendario: acesso.podeEditarCalendario,
     },
     alertas,
   };
