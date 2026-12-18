@@ -992,6 +992,9 @@ Uma só, conferível na prévia.
   com "Entendi"; de uma área sem serviços, abre a confirmação de sempre.
 - Idem em Serviços com perfil de acesso ou pessoa vinculada.
 - Perfil com poucos itens de Administração vê a lista simples.
+- Na janela "Não dá para excluir", o link "Ver serviços desta área" (área) ou "Ver acessos" (serviço) leva à
+  tela já filtrada.
+- Cargos, Modelos de etapas e Vagas e candidatos têm ícones diferentes no menu recolhido.
 - Ajuda atualizada; `npm run verificar` e `npm run build` verdes.
 
 ### Decisões tomadas sozinho (e o custo se estiverem erradas)
@@ -1004,6 +1007,16 @@ Uma só, conferível na prévia.
   principal à direita, desfaz-se a ordem; custo baixo.
 - **Sem critério de sucesso medido:** a proposta deixou "a confirmar"; uso o da seção acima (cliques e
   tentativas de exclusão recusadas). Não há medição automática.
+
+### Decisões da Diretoria na conferência (18/12/2026)
+1. **Grupos do menu:** os quatro grupos e seus nomes ficam como propostos (regra 1).
+2. **Quando agrupar:** mantido o limite de 5 itens; com 5 ou menos, lista simples (regra 2).
+3. **Exclusão impossível:** janela de aviso com "Entendi", não botão desativado (Telas).
+4. **Ação principal:** à esquerda das secundárias (regra 4).
+5. **Link para resolver o vínculo:** entra nesta entrega. Na janela de aviso, "Ver serviços desta área"
+   (área) e "Ver acessos" (serviço) levam à tela filtrada pelo endereço.
+6. **Ícones distintos:** entram nesta entrega. Cargos, Modelos de etapas e Vagas e candidatos deixam de
+   usar o mesmo ícone de pessoas no menu.
 
 ## Erros das ações de Administração visíveis dentro da janela (proposta #381)
 
