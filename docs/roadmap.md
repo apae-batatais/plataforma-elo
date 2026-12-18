@@ -458,3 +458,11 @@ Cumpre o item "Agrupar e somar painéis pelo plano de contas" da seção da #221
 - [ ] Receita por Área e por Grupo/Item no painel (exige coluna `area` no Realizado de receita; hoje a receita só aparece em Total geral, por Fonte).
 - [ ] Previsto da folha dentro do Painel de execução e do painel novo (hoje o RH aparece com realizado e "sem previsto"); proposta #403.
 - [ ] Baixar planilha (CSV) do painel; segunda visão pela Área do plano; modelos de filtro salvos; destaque de execução acima de 100%.
+
+## Plataforma: formatação de valores monetários (#410, especificado em 18/12/2026)
+
+Especificação: `docs/especificacao-formatacao-de-valores-monetarios.md`. Ficou para depois:
+
+- [ ] Padronizar também números que não são dinheiro (percentuais, contagens, tamanho de arquivo), hoje
+  repetidos em vários arquivos com casas decimais diferentes.
+- [ ] Rever o modo curto de `formatarValor` ("R$ 1,2 mi") se algum gráfico precisar de mais precisão.
