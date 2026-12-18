@@ -694,7 +694,10 @@ do `CLAUDE.md`. Nenhuma coluna é dado pessoal; `sigilo` vazio.
   permissão". Envio de arquivo indisponível na instituição: a mesma mensagem do currículo.
 - **Ação sem volta:** "Retirar" usa `FormularioConfirmado`: "A imagem some da página pública na hora. O
   arquivo continua guardado e você pode enviar de novo."
-- Menu: item "Divulgação do Talentos" em Administração (`src/plataforma/navegacao.ts`), ícone `pessoas`.
+- Menu: item "Divulgação do Talentos" em Administração, grupo "Gestão de pessoas" (`src/plataforma/navegacao.ts`,
+  proposta #382), com ícone próprio, diferente dos demais itens do grupo.
+- Ao lado de "Ver a página pública", botão "Compartilhar": no celular abre o compartilhar do aparelho;
+  sem esse recurso, copia o endereço e mostra "Link copiado".
 
 **3. Ajuda.** Entram na Ajuda (`src/app/(elo)/ajuda/`) o passo a passo da edição (só para quem tem a
 permissão) e, para o candidato, uma nota na ajuda do Talentos de que a página inicial mudou.
@@ -745,6 +748,8 @@ Sem sub-issues; dois PRs de entrega na própria #380:
 - [ ] "Ver todas as vagas" e o clique numa vaga levam a `/talentos/vagas`; sem vaga aberta aparece o
       convite ao banco de talentos.
 - [ ] Imagem retirada deixa de abrir em `/talentos/imagem/<id>`.
+- [ ] "Divulgação do Talentos" aparece no grupo "Gestão de pessoas", com ícone próprio; "Compartilhar"
+      copia o link (ou abre o compartilhar no celular).
 - [ ] Celular, teclado, tema claro e escuro conferidos; `npm run verificar` e `npm run build` verdes.
 
 ### Decisões tomadas sozinho (e o custo se estiverem erradas)
@@ -764,6 +769,17 @@ Sem sub-issues; dois PRs de entrega na própria #380:
 - **`Carrossel` dentro do módulo Talentos.** Custo: se outro app precisar, move-se para `src/ui/`.
 - **Uma só linha de texto (missão e processo seletivo) por instituição.** Custo: histórico de versões
   do texto fica só na auditoria de colunas, sem o conteúdo anterior.
+
+### Decisões da Diretoria na conferência (18/12/2026)
+
+1. **ADR-051 aceita:** imagens do carrossel públicas pela rota do Elo, nas condições da ADR.
+2. **Frases afirmativas fixas no código**, com os textos padrão acima.
+3. **Vagas em destaque:** as 3 mais recentes, só do tipo vaga. Escolha manual fica no roadmap.
+4. **Sem contagem de visitas:** acompanhamento por cadastros concluídos por mês.
+5. **Menu:** "Divulgação do Talentos" no grupo "Gestão de pessoas" (#382), com ícone próprio.
+6. **Botão "Compartilhar" entra na entrega 1 de 2** (tela de Administração, ao lado de "Ver a página
+   pública").
+7. **Pré-visualizar antes de salvar fica no roadmap** (o link "Ver a página pública" atende por ora).
 
 ## Correção: permissões do Talentos e "Aplicar atualização" (#378)
 

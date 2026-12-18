@@ -425,13 +425,13 @@ Ficou para depois (sugestões, a Diretoria decide):
 
 - [ ] Escolher manualmente quais vagas ficam em destaque (hoje: as 3 mais recentes).
 - [ ] Contar visitas à divulgação para medir a taxa exata de cadastro (exige decisão de privacidade e ADR).
-- [ ] Botão de compartilhar o link e pré-visualização antes de salvar.
+- [ ] Pré-visualização da página antes de salvar (o botão de compartilhar entrou na entrega; Diretoria, 18/12/2026).
 - [ ] Reaproveitar o conteúdo num perfil público da instituição no Núcleo, se surgir outra necessidade.
 
 ## Plataforma: navegação da Administração (#382, especificado em 16/12/2026)
 
-- [ ] Link "Ver serviços desta área" / "Ver acessos" na janela de exclusão bloqueada (sugestão).
-- [ ] Ícones distintos para Cargos, Modelos de etapas e Vagas e candidatos no menu (sugestão).
+- [x] Link "Ver serviços desta área" / "Ver acessos" e ícones distintos no menu: entraram na entrega
+      (Diretoria, 18/12/2026).
 - [ ] Menu "Administração" recolhível como um todo, se passar de 12 itens.
 
 ## Manual: área da Rede e e-mail de envio (issue #383, especificação em `docs/especificacao-rede.md`)
