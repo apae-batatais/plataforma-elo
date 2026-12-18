@@ -9,6 +9,7 @@ import { problemasDePublicacao } from '@/modulos/comunicacao/aplicacao/publicaco
 import { contadoresComunicacao } from '@/modulos/comunicacao/aplicacao/pedidos';
 import { contadoresRequisicoes } from '@/modulos/requisicoes/aplicacao/requisicoes';
 import type { Autorizador } from '@/nucleo/acesso/autorizador';
+import { desligadosPorPlano } from './apps-liberados';
 import { obterAplicacao } from './aplicacao';
 import { instagramAutomaticoLigado } from './instagram';
 
@@ -19,9 +20,10 @@ export async function alertasDoMenu(autorizador: Autorizador): Promise<Record<st
   const chave = `${app.instituicao.codigo}|${autorizador.email}`;
   const atual = guardados.get(chave);
   if (atual && Date.now() - atual.em <= 60_000) return atual.valor;
+  const fora = desligadosPorPlano(app.instituicao.appsLiberados);
   const valor = (async () => {
     const r: Record<string, string> = {};
-    if (autorizador.temPermissaoAlgumEscopo('requisicoes.acessar')) {
+    if (!fora.has('requisicoes') && autorizador.temPermissaoAlgumEscopo('requisicoes.acessar')) {
       try {
         const c = await contadoresRequisicoes(app.planilhas, autorizador);
         const n = c.aprovar + c.atender + c.devolvidas;
@@ -30,7 +32,7 @@ export async function alertasDoMenu(autorizador: Autorizador): Promise<Record<st
         // Planilha das Requisições ainda não configurada: a página do app explica.
       }
     }
-    if (autorizador.temPermissaoAlgumEscopo('comunicacao.acessar')) {
+    if (!fora.has('comunicacao') && autorizador.temPermissaoAlgumEscopo('comunicacao.acessar')) {
       try {
         const c = await contadoresComunicacao(app.planilhas, autorizador);
         const pr = instagramAutomaticoLigado() ? await problemasDePublicacao(app.planilhas, autorizador, app.instituicao.codigo) : { falharam: 0, atrasadas: 0, reconectar: false };
@@ -40,7 +42,7 @@ export async function alertasDoMenu(autorizador: Autorizador): Promise<Record<st
         // Planilha da Comunicação ainda não configurada: a página do app explica.
       }
     }
-    if (autorizador.temPermissaoAlgumEscopo('orcamento.folha.ver')) {
+    if (!fora.has('orcamento') && autorizador.temPermissaoAlgumEscopo('orcamento.folha.ver')) {
       try {
         const n = await contadorDeAvisosDeCessao(app.planilhas, autorizador);
         if (n > 0) r['/orcamento'] = String(n);

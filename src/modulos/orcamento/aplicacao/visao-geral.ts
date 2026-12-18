@@ -17,11 +17,12 @@ import { mesesComDiferenca } from './conferencia';
 import { calcularFimDoAno, previsaoDoAno, type PrevisaoLivre } from './fim-do-ano';
 import { faixasEmVigor } from './reserva';
 import { lerBase, mesesComRealizado, mesesComSaldo, totaisDoMes, type BaseExecucao } from './base-execucao';
+import { formatarValor } from '@/ui/formato';
 
 const PERM = { saldos: 'orcamento.tesouraria.ver', painel: 'orcamento.painel.ver', realizado: 'orcamento.realizado.editar' } as const;
 const c = (v: number) => Math.round(v * 100);
 const um = (v: number) => v.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
-const rs = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+const rs = (v: number) => formatarValor(v, 'moeda');
 
 export type ChaveSinal = 'livre' | 'fim' | 'execucao' | 'folha' | 'gasto' | 'reserva';
 

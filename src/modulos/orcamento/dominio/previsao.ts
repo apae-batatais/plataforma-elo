@@ -3,6 +3,8 @@
  * meses, nomes únicos e indicadores. Nada aqui lê ou grava dados.
  */
 
+import { formatarValor } from '@/ui/formato';
+
 export type Distribuicao = 'igual' | 'meses' | 'manual';
 export type Captacao = 'garantida' | 'negociacao' | 'a_captar';
 
@@ -80,7 +82,7 @@ export function distribuir(valor: number, modo: Distribuicao, opcoes: { meses?: 
 /** Meses com valor (para mostrar "Mar, Jul" ou recompor a escolha). */
 export const mesesUsados = (meses: number[]) => meses.map((v, i) => (v ? i + 1 : 0)).filter(Boolean);
 
-const reaisTexto = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const reaisTexto = (v: number) => formatarValor(v, 'moeda');
 
 /** Nome comparável: sem acento, sem maiúsculas, sem espaços sobrando. */
 export const nomeComparavel = (t: string) =>
@@ -116,4 +118,11 @@ export function calcularIndicadores(t: {
     recursosLivres: pct(t.receitaLivre),
     receitaGarantida: pct(t.receitaGarantida),
   };
+}
+
+/** Anos que a tela oferece ao abrir um exercício: anterior, atual e seguinte ainda não abertos (#384). */
+export function anosOferecidos(anoDeHoje: number, abertos: number[]): { ano: number; retroativo: boolean }[] {
+  return [anoDeHoje - 1, anoDeHoje, anoDeHoje + 1]
+    .filter((a) => !abertos.includes(a))
+    .map((ano) => ({ ano, retroativo: ano < anoDeHoje }));
 }

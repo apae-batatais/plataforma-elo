@@ -6,6 +6,7 @@
  * Contas de percentual de lotação usam centésimos inteiros (100% = 10000).
  */
 import { validarParametrosPassivo } from './passivo';
+import { formatarValor } from '@/ui/formato';
 
 // ---------------------------------------------------------------------------
 // Campos digitados (valores mensais em R$), na ordem da aba Estudo
@@ -345,5 +346,5 @@ export function formatarPercentual(v: number): string {
 }
 
 export function formatarReais(v: number): string {
-  return v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  return formatarValor(v, 'moeda');
 }

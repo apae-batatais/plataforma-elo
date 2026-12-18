@@ -456,3 +456,37 @@ Ficou para depois:
 
 - [ ] Editar ou corrigir uma linha de vigência antiga pela tela.
 - [ ] Avisar também meses soltos sem valores vigentes (hoje só o ano inteiro).
+
+## Orçamento: resultado por plano de contas, Previsto × Realizado (#396, especificado em 16/12/2026)
+
+Cumpre o item "Agrupar e somar painéis pelo plano de contas" da seção da #221. Ficou para depois:
+
+- [ ] Receita por Área e por Grupo/Item no painel (exige coluna `area` no Realizado de receita; hoje a receita só aparece em Total geral, por Fonte).
+- [x] Previsto da folha dentro do Painel de execução e do painel novo (hoje o RH aparece com realizado e "sem previsto"); proposta #403 (entregue em 18/12/2026).
+- [ ] Baixar planilha (CSV) do painel; segunda visão pela Área do plano; modelos de filtro salvos; destaque de execução acima de 100%.
+
+## Parcerias: cadastro de fonte, cronograma em tabela e plano com contrapartida (#407, especificado em 18/12/2026)
+
+Especificação em `src/modulos/parcerias/especificacao.md` (regras 29 a 35). Ficou para depois:
+
+- [ ] Aporte com o mesmo cronograma em tabela (hoje, modo e parcelas em campos soltos).
+- [ ] Editar cronograma e plano de uma fonte já cadastrada (hoje só se adiciona fonte nova).
+- [ ] Conferência "contrapartida do termo × soma das contrapartidas das fontes".
+- [ ] Converter a contrapartida antiga das fontes para as categorias do plano (hoje o Financeiro distribui à mão).
+
+## Plataforma: formatação de valores monetários (#410, especificado em 18/12/2026)
+
+Especificação: `docs/especificacao-formatacao-de-valores-monetarios.md`. Ficou para depois:
+
+- [ ] Padronizar também números que não são dinheiro (percentuais, contagens, tamanho de arquivo), hoje
+  repetidos em vários arquivos com casas decimais diferentes.
+- [ ] Rever o modo curto de `formatarValor` ("R$ 1,2 mi") se algum gráfico precisar de mais precisão.
+
+## Orçamento: folha prevista nos painéis de execução (#403, especificado em 17/12/2026)
+
+Ficou para depois:
+
+- [ ] Previsão do ano mostrar a folha no Grupo escolhido, em vez de numa linha à parte.
+- [ ] Pessoal cedido no previsto dos painéis de execução.
+- [ ] Um Grupo e Item da folha por Serviço (hoje um só para toda a folha).
+- [ ] Carregar a escolha do ano anterior já na abertura do exercício (#384); alerta quando o salário é lançado em Grupo diferente do escolhido.

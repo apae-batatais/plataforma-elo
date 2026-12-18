@@ -215,7 +215,7 @@ describe('chave da rotina', () => {
     const ok = await POST(new Request('http://x/api/rotina', { method: 'POST', headers: { authorization: `Bearer ${CHAVE}` } }));
     expect(ok.status).toBe(200);
     const corpo = (await ok.json()) as { instituicoes: number };
-    expect(corpo.instituicoes).toBe(2);
+    expect(corpo.instituicoes).toBe(3);
     vi.unstubAllEnvs();
   });
 });

@@ -7,6 +7,7 @@ import type { Dados } from '@/nucleo/dados/tabela';
 import { MINIMO_DE_LETRAS, termoDeBusca, type ResultadoDaBusca } from '@/nucleo/modulos/agenda-busca';
 import { buscarPessoas } from '@/nucleo/pessoas/busca';
 import { FONTES } from './fontes-agenda-busca';
+import { desligadosDe } from './apps-liberados';
 import { MODULOS } from './registro-modulos';
 
 export const APP_PESSOAS = 'nucleo';
@@ -34,7 +35,7 @@ export async function buscarTudo(
 ): Promise<BuscaFeita> {
   const termo = termoDeBusca(digitado);
   if (termo.replace(/\s/g, '').length < MINIMO_DE_LETRAS) return { estado: 'curto', grupos: [], total: 0, falhas: [] };
-  const fontes = FONTES.filter((f) => f.busca && !opcoes.desligados?.has(f.id) && MODULOS.some((m) => m.id === f.id));
+  const fontes = FONTES.filter((f) => f.busca && !desligadosDe(p, opcoes.desligados)?.has(f.id) && MODULOS.some((m) => m.id === f.id));
   const nomes = [...fontes.map((f) => MODULOS.find((m) => m.id === f.id)!.nome), 'Pessoas'];
   const ids = [...fontes.map((f) => f.id), APP_PESSOAS];
   const lidas = await Promise.allSettled([...fontes.map((f) => f.busca!(p, quem, termo)), buscarPessoas(p, quem, termo, opcoes.agora)]);

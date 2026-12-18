@@ -114,6 +114,14 @@ export async function lerFolha(p: Dados) {
       const r = vigenteNoMes(lista, ano, mes) ?? [...lista].sort((a, b) => a.vigencia.localeCompare(b.vigencia))[0];
       return paraValores(r);
     },
+    /** Datas de vigência gravadas do funcionário (valores e lotação), da mais antiga para a mais recente. */
+    vigencias(postoId: string): string[] {
+      const datas = [
+        ...(componentesPorPosto.get(postoId) ?? []).map((x) => x.vigencia),
+        ...(lotesPorPosto.get(postoId) ?? []).map((x) => x.vigencia),
+      ];
+      return [...new Set(datas)].sort();
+    },
     /** Rateio que vale no mês (ou o mais recente, sem mês). */
     rateio(postoId: string, mes?: number): LinhaRateio[] | undefined {
       const lista = lotesPorPosto.get(postoId);
@@ -123,6 +131,15 @@ export async function lerFolha(p: Dados) {
 }
 
 export type FolhaLida = Awaited<ReturnType<typeof lerFolha>>;
+
+/** Vigência gravada: a mais recente que já começou até hoje ou, se nenhuma começou, a mais antiga. */
+export function vigenciaGravada(datas: string[], hoje = new Date()): string | null {
+  if (!datas.length) return null;
+  const limite = hoje.toISOString().slice(0, 10);
+  return [...datas].sort().filter((d) => d <= limite).at(-1) ?? [...datas].sort()[0];
+}
+
+const mesAno = (data: string) => `${data.slice(5, 7)}/${data.slice(0, 4)}`;
 
 function paraValores(r: RegComponentes): ValoresComponentes {
   const v = componentesZerados();
@@ -164,9 +181,44 @@ const SEM_LOTACAO = '__sem_lotacao__';
 
 export async function resumoFolha(p: Dados, quem: Autorizador, mesEscolhido?: number): Promise<ResumoFolha> {
   if (!quem.temPermissaoAlgumEscopo(PERM.ver)) throw new ErroPermissao();
-  const f = await lerFolha(p);
   const todas = quem.temPermissao(PERM.ver);
-  const ve = (servico: string) => todas || quem.temPermissao(PERM.ver, { tipo: 'servico', codigo: servico });
+  return calcularResumo(p, { todas, ve: (servico) => todas || quem.temPermissao(PERM.ver, { tipo: 'servico', codigo: servico }), podeEditarCalendario: quem.temPermissao(PERM.parametros) }, mesEscolhido);
+}
+
+/**
+ * Totais da folha por Serviço para os painéis de execução (#403): o chamador já decidiu quem vê o quê (`todas` inclui
+ * o custo sem lotação; `ve` diz os Serviços do escopo). Só totais, nunca uma linha de pessoa.
+ */
+export function resumoFolhaParaPainel(p: Dados, acesso: { todas: boolean; ve: (servico: string) => boolean }): Promise<ResumoFolha> {
+  return calcularResumo(p, { ...acesso, podeEditarCalendario: false });
+}
+
+/**
+ * Mesmo número da Previsão do ano (#403): custo por Serviço e mês, com a diferença de centavos dos encargos
+ * arredondados no maior Serviço do mês, para tudo fechar com o total do Resumo da folha. A Previsão e os dois
+ * painéis chamam esta função, o que garante o mesmo valor em centavos.
+ */
+export function previstoDaFolha(r: Pick<ResumoFolha, 'centros' | 'total'>): { codigo: string; nome: string; area: string | null; areaNome: string; mensal: number[]; anual: number }[] {
+  const arred = (v: number) => Math.round(v * 100) / 100;
+  const linhas = r.centros.map((c) => ({ codigo: c.codigo, nome: c.nome, area: c.area, areaNome: c.areaNome, mensal: [...c.mensal], anual: c.anual }));
+  for (let m = 0; m < 12; m++) {
+    const dif = arred(r.total.mensal[m] - linhas.reduce((s, l) => s + l.mensal[m], 0));
+    if (dif !== 0 && linhas.length) {
+      const maior = linhas.reduce((a, b) => (b.mensal[m] > a.mensal[m] ? b : a));
+      maior.mensal[m] = arred(maior.mensal[m] + dif);
+    }
+  }
+  for (const l of linhas) l.anual = arred(l.mensal.reduce((s, v) => s + v, 0));
+  return linhas;
+}
+
+async function calcularResumo(
+  p: Dados,
+  acesso: { todas: boolean; ve: (servico: string) => boolean; podeEditarCalendario: boolean },
+  mesEscolhido?: number,
+): Promise<ResumoFolha> {
+  const f = await lerFolha(p);
+  const { todas, ve } = acesso;
   const nomeArea = new Map(f.areas.map((a) => [a.codigo, a.nome]));
   const hoje = new Date();
   const mes = mesEscolhido && mesEscolhido >= 1 && mesEscolhido <= 12 ? mesEscolhido : f.parametros.ano === hoje.getFullYear() ? hoje.getMonth() + 1 : 1;
@@ -281,7 +333,7 @@ export async function resumoFolha(p: Dados, quem: Autorizador, mesEscolhido?: nu
       anual: arred(caixaMensal.reduce((s, v) => s + v, 0)),
       pico: picoDeCaixa(caixaMensal),
       calendarioConfigurado: f.calendario.configurado,
-      podeEditarCalendario: quem.temPermissao(PERM.parametros),
+      podeEditarCalendario: acesso.podeEditarCalendario,
     },
     alertas,
   };
@@ -306,6 +358,8 @@ export interface LinhaPosto {
   custoMensal: number;
   custoAnual: number;
   situacaoRateio: 'sem_rateio' | 'fora_de_100' | 'ok';
+  /** Aviso quando os valores só começam depois do ano da folha (ou o ano inteiro está sem valores). */
+  avisoVigencia: string | null;
   centros: string[];
   areas: string[];
 }
@@ -323,7 +377,13 @@ export async function listarPostos(p: Dados, quem: Autorizador, mesEscolhido?: n
       const mensal = MESES.map((m) => custoDoPosto(f, x, m));
       const valores = f.componentes(x.id, mes) ?? f.componentes(x.id) ?? componentesZerados();
       const calculo = calcularLinha(valores, x.carga_horaria, f.parametros, mes);
+      const primeira = f.vigencias(x.id)[0];
+      const semValoresNoAno =
+        primeira !== undefined &&
+        MESES.some((m) => ativoNoMes(x, f.parametros.ano, m)) &&
+        MESES.every((m) => !f.componentes(x.id, m));
       return {
+        avisoVigencia: semValoresNoAno ? `Valores a partir de ${mesAno(primeira)}: fora de ${f.parametros.ano}` : null,
         id: x.id,
         ficha: x.ficha,
         colaborador: x.colaborador,
@@ -379,6 +439,8 @@ export interface FichaPosto {
   posto: { id: string; versao: number; ficha: string | null; colaborador: string | null; cargo: string; departamento: string | null; cargaHoraria: number | null; inicio: string; desligamento: string | null; observacao: string | null; contrato: Contrato; mesFerias: number | null } | null;
   componentes: ValoresComponentes;
   rateio: LinhaRateio[];
+  /** Vigência gravada dos valores e da lotação (AAAA-MM-DD); nulo no cadastro novo. */
+  vigencia: string | null;
   cadastros: CadastrosDoFormulario;
   podeEditar: boolean;
 }
@@ -388,7 +450,7 @@ export async function fichaDoPosto(p: Dados, quem: Autorizador, id: string | nul
   const f = await lerFolha(p);
   const cadastros = cadastrosDoFormulario(f);
   const podeEditar = quem.temPermissao(PERM.editar);
-  if (!id) return { posto: null, componentes: componentesZerados(f.parametros.reajuste_padrao), rateio: [], cadastros, podeEditar };
+  if (!id) return { posto: null, componentes: componentesZerados(f.parametros.reajuste_padrao), rateio: [], vigencia: null, cadastros, podeEditar };
 
   const x = f.postos.find((y) => y.id === id);
   if (!x) throw new ErroValidacaoFolha('Funcionário não encontrado.');
@@ -397,6 +459,7 @@ export async function fichaDoPosto(p: Dados, quem: Autorizador, id: string | nul
     posto: { id: x.id, versao: x.versao, ficha: x.ficha, colaborador: x.colaborador, cargo: x.cargo, departamento: x.departamento, cargaHoraria: x.carga_horaria, inicio: x.inicio, desligamento: x.desligamento, observacao: x.observacao, contrato: x.contrato ?? 'indeterminado', mesFerias: x.mes_ferias },
     componentes: f.componentes(id) ?? componentesZerados(),
     rateio: f.rateio(id) ?? [],
+    vigencia: vigenciaGravada(f.vigencias(id)),
     cadastros,
     podeEditar,
   };
@@ -487,12 +550,24 @@ export async function salvarPosto(p: Dados, quem: Autorizador, d: DadosPosto): P
     }
   }
 
-  const vigencia = d.id ? d.vigencia : d.inicio <= d.vigencia ? d.inicio : d.vigencia;
-  if (!iguais(f.componentes(postoId), d.componentes) || !d.id) {
+  // Vigência (spec #385): mudar a data vale sozinha; início anterior à primeira vigência ancora os valores no início.
+  let vigencia = d.id ? d.vigencia : d.inicio <= d.vigencia ? d.inicio : d.vigencia;
+  let regravar = false;
+  if (d.id) {
+    const datas = f.vigencias(postoId);
+    const gravada = vigenciaGravada(datas);
+    if (datas.length && d.inicio.slice(0, 7) < datas[0].slice(0, 7)) {
+      vigencia = `${d.inicio.slice(0, 7)}-01`;
+      regravar = true;
+    } else if (gravada && d.vigencia.slice(0, 7) !== gravada.slice(0, 7)) {
+      regravar = true;
+    }
+  }
+  if (regravar || !iguais(f.componentes(postoId), d.componentes) || !d.id) {
     await inserir(p, Componentes, { posto_id: postoId, vigencia, ...d.componentes }, autoria);
     colunas.push('componentes');
   }
-  if (!iguais(ordenarRateio(f.rateio(postoId) ?? []), ordenarRateio(d.rateio)) || !d.id) {
+  if (regravar || !iguais(ordenarRateio(f.rateio(postoId) ?? []), ordenarRateio(d.rateio)) || !d.id) {
     const [rateios] = await lerTabelas(p, [Rateios] as const);
     const lote = crypto.randomUUID();
     await inserirRegistros(p, rateios, d.rateio.map((l) => ({ posto_id: postoId, lote, servico: l.centro, percentual: l.percentual, vigencia })), autoria);

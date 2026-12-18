@@ -1004,3 +1004,89 @@ Uma só, conferível na prévia.
   principal à direita, desfaz-se a ordem; custo baixo.
 - **Sem critério de sucesso medido:** a proposta deixou "a confirmar"; uso o da seção acima (cliques e
   tentativas de exclusão recusadas). Não há medição automática.
+
+## Erros das ações de Administração visíveis dentro da janela (proposta #381)
+
+### Objetivo e para quem
+
+Quem administra o Elo (Acessos, Áreas, Serviços, Cargos, Modelos de etapas, Vagas, Feriados, Encarregado de dados) precisa
+saber, na hora, por que uma ação foi recusada (nome repetido, área com serviço vinculado, versão desatualizada) e não
+perder o que digitou.
+
+### O que a conferência do código mostrou (diferente da proposta)
+
+A proposta diz que as 8 telas "nunca leem o `erro`". Na leitura do código, o `executar()` de
+`src/app/(elo)/admin/acoes.ts` redireciona para `?erro=<mensagem>` e o layout `(elo)` já traz o `Notificacao`
+(`src/ui/notificacao.tsx`), que lê `?erro=` em qualquer página e mostra o aviso "Não foi possível concluir" no topo do
+conteúdo, sem sumir sozinho. Ou seja, a mensagem **deve** aparecer; o Desenvolvedor confirma isso na prévia antes de
+mexer. Se aparecer, o problema real é outro, e é ele que esta entrega resolve:
+
+1. A janela de confirmação ou de cadastro **fecha** e a recarga da página joga a pessoa para o topo; o aviso fica fora da
+   janela e longe do botão que ela apertou.
+2. Nos formulários de cadastro e edição, **o que foi digitado se perde** quando há erro (a página recarrega).
+3. O aviso é genérico e só some quando a pessoa sai da página; o endereço fica com `?erro=` (recarregar repete o aviso).
+
+Se o aviso do topo **não** aparecer em alguma das 8 telas, isso é defeito da própria tela e entra na mesma entrega.
+
+### Regras (cada uma com teste)
+
+1. Toda ação de Administração que termina em `ErroValidacao`, `ErroConflito` ou `ErroPermissao` devolve o erro **ao
+   formulário que a enviou**, sem redirecionar; o formulário e a janela continuam abertos, com os campos como a pessoa
+   deixou, e a mensagem aparece dentro da janela, acima do botão de envio (`Aviso tipo="erro"`).
+2. Em caso de sucesso nada muda: redireciona com `?ok=` e a confirmação some sozinha.
+3. Qualquer outro erro (falha inesperada) continua subindo como hoje (página de erro); nunca vira mensagem com detalhe técnico.
+4. Ação de confirmação sem campos (excluir, desativar, retirar perfil): o erro aparece **dentro da própria janela de
+   confirmação**, que continua aberta, com o botão "Fechar".
+5. Defesa em profundidade: o aviso do topo (`Notificacao`) continua valendo para qualquer ação que ainda redirecione com
+   `?erro=` (outros apps); esta entrega não o remove.
+6. Nenhuma regra de negócio muda; só a forma de devolver o erro. Quem vê e quem altera continua igual (`core.organizacao.gerenciar` e as permissões já usadas).
+
+### Telas
+
+- **Quem usa:** administrador. **Caminho mais curto:** o mesmo de hoje (abrir a janela, preencher, enviar); em caso de
+  erro, 0 cliques extras: corrige o campo e envia de novo.
+- **Primeira dobra:** a janela aberta mostra o erro logo abaixo do título do formulário, antes dos campos? Não: fica
+  acima do botão de envio, e a janela rola até ele (`role="alert"` já anuncia para leitor de tela).
+- **Componentes de `src/ui/`:** `Aviso`, `JanelaFormulario`, `FormularioConfirmado`, `BotaoEnviar`, `Campo`. Falta uma
+  peça: um formulário com estado de erro compartilhado (`useActionState`), usado pelas 8 telas. É um componente novo em
+  `src/ui/` (mudança no Núcleo; a Diretoria aprova ao aprovar este PR). `JanelaFormulario` e `FormularioConfirmado`
+  passam a aceitar uma ação que devolve `{ erro?: string }`.
+- **Estados:** gravando (botão "Cadastrando…"/"Salvando…" já existentes); erro (mensagem da regra, ex.: "Já existe uma
+  área com esse nome."); gravou (janela fecha, confirmação no topo); sem permissão (mensagem do `ErroPermissao` na janela).
+- **Formulário:** campos, rótulos e dicas como estão; só some a perda do que foi digitado.
+- **Celular e teclado:** o foco vai para o aviso de erro ao aparecer; a ordem de tabulação continua campos → enviar → fechar.
+- **Sugestão de experiência:** padronizar os textos de erro das regras (frase completa, diz o que fazer) numa revisão
+  das mensagens de `gestao.ts`; fora desta entrega.
+
+### Fica de fora
+
+Mudar mensagens das regras, outros apps (a mesma troca pode ser feita neles depois), a página "Conexão com o banco" e
+"Atualização do Elo".
+
+### Frentes
+
+`telas` (componente de formulário com erro, janelas) e `regras e dados` (as ações passam a devolver o erro em vez de
+redirecionar; testes de cada ação recusada).
+
+### Entregas
+
+Uma só entrega: componente + as 8 telas. Se passar de ~25 arquivos, dividir em Acessos/Áreas/Serviços e as demais.
+
+### Critérios de pronto (na prévia)
+
+Em cada tela: cadastrar com nome repetido, excluir área/serviço com vínculo e salvar uma edição desatualizada mostram a
+mensagem **dentro da janela**, com o texto digitado preservado; o sucesso continua mostrando a confirmação no topo.
+`npm run verificar` e `npm run build` verdes.
+
+### Decisões tomadas sozinho (e o custo se estiverem erradas)
+
+- Manter o `Notificacao` do topo como segunda camada: custo baixo; se a Diretoria preferir só a janela, é remover uma linha depois.
+- Não abrir ADR: é padrão de tela, não decisão de arquitetura. Se errado, vira ADR depois sem retrabalho de código.
+- Não perguntar à Diretoria antes: a proposta já indica a preferência pelo padrão da tela de Pessoas (`useActionState`).
+
+### Decisões da Diretoria na conferência (18/12/2026)
+
+1. **Erro dentro da janela, com o texto digitado preservado** (regras 1 a 4), como especificado.
+2. **Aprovado o componente novo em `src/ui/`** (formulário com estado de erro compartilhado) e a mudança em `JanelaFormulario`
+   e `FormularioConfirmado`.
+3. O aviso do topo (`Notificacao`) continua como segunda camada (regra 5); levar a mesma solução aos outros apps fica para depois.

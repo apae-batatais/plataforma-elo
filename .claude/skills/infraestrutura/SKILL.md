@@ -40,6 +40,10 @@ Cuidados:
   arredondando para cima, no mínimo 1 minuto): job pulado por `if` não gasta; PR só de `.md` não roda
   Verificar nem prévia; no PR o build fica só na prévia; `node_modules` em cache. Ao criar workflow,
   filtre no `if` do job os eventos que não fazem nada.
+- **Repositório público de novo desde 16/12/2026 (ADR-050):** os minutos não são cota limitante e a
+  trava de 70%/85% da ADR-031 fica suspensa. Confira a visibilidade real
+  (`gh api repos/<dono>/<repo> --jq .visibility`) antes de calcular cota ou abrir pendência `cota: pausa`.
+  O item abaixo (ADR-046) é histórico.
 - **Repositório privado de novo desde 10/12/2026 (ADR-046; foi público de 17/11 a 10/12, ADR-032):**
   cota de 2.000 minutos por mês, gasto em US$ 0; consumo no raio-x e trava da ADR-031 valendo.
   Gatilho por issue, comentário ou revisão continua conferindo o autor (`diretoria823` ou automação);

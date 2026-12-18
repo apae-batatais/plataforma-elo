@@ -16,6 +16,7 @@ import { usuarioLogado } from '@/plataforma/sessao';
 import { ICONES, IconeAreas, IconeAtencao, IconeChave, IconeCerto, IconePessoas, IconeSeta, IconeServicos } from '@/ui/icones';
 import { agruparPorFamilia } from '@/plataforma/familias';
 import { iconeDoApp } from '@/plataforma/icones-dos-apps';
+import { desligadosPorPlano } from '@/plataforma/apps-liberados';
 import { agruparPendencias } from '@/plataforma/pendencias';
 import { appDoCaminho } from '@/ui/cor-do-app';
 import { CabecalhoPagina, Etiqueta } from '@/ui/pagina';
@@ -102,15 +103,16 @@ export default async function Portal() {
   const app = await obterAplicacao();
   const a = usuario.autorizador;
 
-  const apps = menuDoUsuario(MODULOS, a.permissoes());
+  const fora = desligadosPorPlano(app.instituicao.appsLiberados);
+  const apps = menuDoUsuario(MODULOS.filter((m) => !fora.has(m.id)), a.permissoes());
   const ativos = new Set(MODULOS.map((m) => m.nome));
   const vencidas = await appsComPendenciaVencida(app.planilhas, a);
   const planejados = APPS_PLANEJADOS.filter((x) => !ativos.has(x.nome));
 
   // O que precisa da atenção desta pessoa, conforme o perfil dela.
-  const pendencias: Pendencia[] = [];
+  const todasAsPendencias: Pendencia[] = [];
   if (usuario.perfis.length === 0) {
-    pendencias.push({
+    todasAsPendencias.push({
       texto: 'Você ainda não tem perfil de acesso.',
       detalhe: 'Peça à administração da plataforma para atribuir o seu perfil.',
       href: '/',
@@ -122,7 +124,7 @@ export default async function Portal() {
       const r = await resumoFolha(app.planilhas, a);
       const n = (r.alertas?.semRateio ?? 0) + (r.alertas?.foraDe100 ?? 0);
       if (n > 0) {
-        pendencias.push({
+        todasAsPendencias.push({
           app: 'orcamento',
           texto: `${n} ${n === 1 ? 'funcionário está' : 'funcionários estão'} sem lotação válida`,
           detalhe: 'O custo deles não aparece em nenhum serviço no resumo por serviço.',
@@ -139,7 +141,7 @@ export default async function Portal() {
       const c = await contadoresRequisicoes(app.planilhas, a);
       const n = (x: number, um: string, varios: string) => `${x} ${x === 1 ? um : varios}`;
       if (c.aprovar > 0) {
-        pendencias.push({
+        todasAsPendencias.push({
           app: 'requisicoes',
           texto: n(c.aprovar, 'requisição espera a sua aprovação', 'requisições esperam a sua aprovação'),
           detalhe: 'Aprove, devolva para ajuste ou recuse.',
@@ -148,7 +150,7 @@ export default async function Portal() {
         });
       }
       if (c.espacosDecidir > 0) {
-        pendencias.push({
+        todasAsPendencias.push({
           app: 'requisicoes',
           texto: n(c.espacosDecidir, 'reserva de espaço espera a sua decisão', 'reservas de espaço esperam a sua decisão'),
           detalhe: 'Veja o conflito de horário e aprove, devolva ou recuse.',
@@ -157,7 +159,7 @@ export default async function Portal() {
         });
       }
       if (c.veiculosDecidir > 0) {
-        pendencias.push({
+        todasAsPendencias.push({
           app: 'requisicoes',
           texto: n(c.veiculosDecidir, 'pedido de veículo espera a sua decisão', 'pedidos de veículo esperam a sua decisão'),
           detalhe: 'Veja o conflito de horário e aprove, devolva ou recuse.',
@@ -166,7 +168,7 @@ export default async function Portal() {
         });
       }
       if (c.veiculosUsar > 0) {
-        pendencias.push({
+        todasAsPendencias.push({
           app: 'requisicoes',
           texto: n(c.veiculosUsar, 'veículo para confirmar o uso', 'veículos para confirmar o uso'),
           detalhe: 'A saída já passou: diga como foi o uso e informe a quilometragem.',
@@ -175,7 +177,7 @@ export default async function Portal() {
         });
       }
       if (c.espacosFechar > 0) {
-        pendencias.push({
+        todasAsPendencias.push({
           app: 'requisicoes',
           texto: n(c.espacosFechar, 'reserva para registrar o uso', 'reservas para registrar o uso'),
           detalhe: 'A hora de fim já passou: diga se o espaço foi usado sem ou com problema.',
@@ -184,7 +186,7 @@ export default async function Portal() {
         });
       }
       if (c.atender > 0) {
-        pendencias.push({
+        todasAsPendencias.push({
           app: 'requisicoes',
           texto: n(c.atender, 'requisição está na fila do seu setor', 'requisições estão na fila do seu setor'),
           detalhe: 'Aprovadas, esperando atendimento.',
@@ -193,7 +195,7 @@ export default async function Portal() {
         });
       }
       if (c.devolvidas > 0) {
-        pendencias.push({
+        todasAsPendencias.push({
           app: 'requisicoes',
           texto: n(c.devolvidas, 'requisição sua foi devolvida para ajuste', 'requisições suas foram devolvidas para ajuste'),
           detalhe: 'Veja o que a coordenação pediu e reenvie.',
@@ -210,7 +212,7 @@ export default async function Portal() {
       const c = await contadoresComunicacao(app.planilhas, a);
       const n = (x: number, um: string, varios: string) => `${x} ${x === 1 ? um : varios}`;
       if (c.devolvidos > 0) {
-        pendencias.push({
+        todasAsPendencias.push({
           app: 'comunicacao',
           texto: n(c.devolvidos, 'pedido seu foi devolvido para você ajustar', 'pedidos seus foram devolvidos para você ajustar'),
           detalhe: 'Veja o que a Comunicação pediu e reenvie.',
@@ -219,7 +221,7 @@ export default async function Portal() {
         });
       }
       if (c.revisar > 0) {
-        pendencias.push({
+        todasAsPendencias.push({
           app: 'comunicacao',
           texto: n(c.revisar, 'pedido aguarda revisão', 'pedidos aguardam revisão'),
           detalhe: 'Comece a revisão, devolva ou envie para aprovação.',
@@ -228,7 +230,7 @@ export default async function Portal() {
         });
       }
       if (c.urgentes > 0) {
-        pendencias.push({
+        todasAsPendencias.push({
           app: 'comunicacao',
           texto: n(c.urgentes, 'pedido urgente na revisão', 'pedidos urgentes na revisão'),
           detalhe: 'Pedidos feitos fora da antecedência mínima.',
@@ -237,7 +239,7 @@ export default async function Portal() {
         });
       }
       if (c.publicarHoje > 0) {
-        pendencias.push({
+        todasAsPendencias.push({
           app: 'comunicacao',
           texto: n(c.publicarHoje, 'pedido para publicar hoje', 'pedidos para publicar hoje'),
           detalhe: 'Já estão agendados para hoje.',
@@ -246,7 +248,7 @@ export default async function Portal() {
         });
       }
       if (c.enviosFalharam > 0) {
-        pendencias.push({
+        todasAsPendencias.push({
           app: 'comunicacao',
           texto: n(c.enviosFalharam, 'e-mail não saiu', 'e-mails não saíram'),
           detalhe: 'O envio automático falhou. Tente de novo ou envie à mão.',
@@ -255,7 +257,7 @@ export default async function Portal() {
         });
       }
       if (c.aprovar > 0) {
-        pendencias.push({
+        todasAsPendencias.push({
           app: 'comunicacao',
           texto: n(c.aprovar, 'pedido aguarda a sua aprovação', 'pedidos aguardam a sua aprovação'),
           detalhe: 'Aprove, peça ajustes ou recuse.',
@@ -271,7 +273,7 @@ export default async function Portal() {
     try {
       const c = await pendenciasConhecimento(app.planilhas, a);
       if (c.total > 0) {
-        pendencias.push({
+        todasAsPendencias.push({
           app: 'conhecimento',
           texto: `${c.total} ${c.total === 1 ? 'documento aguarda' : 'documentos aguardam'} a sua ciência ou teste`,
           detalhe: c.vencidas > 0 ? `${c.vencidas} ${c.vencidas === 1 ? 'está vencido' : 'estão vencidos'}, com mais de 15 dias sem ciência.` : 'Leia, faça o teste quando houver e confirme que está de acordo.',
@@ -286,7 +288,7 @@ export default async function Portal() {
   if (a.temPermissao('core.organizacao.gerenciar')) {
     const est = await situacaoDaEstrutura();
     if (est?.desatualizada) {
-      pendencias.push({
+      todasAsPendencias.push({
         texto: 'Há uma atualização do Elo esperando "Aplicar atualização"',
         detalhe: 'Até lá, perfis e permissões novos não valem e alguns itens do menu podem não aparecer para a equipe.',
         href: '/admin/estrutura',
@@ -294,11 +296,11 @@ export default async function Portal() {
       });
     }
   }
-  if (a.temPermissao('core.acessos.gerenciar')) {
+  if (a.temPermissao('core.acessos.ler')) {
     const painel = await painelDeAcessos(app.planilhas, a);
     const semPerfil = painel.usuarios.filter((u) => u.ativo && !u.atribuicoes.some((x) => x.vigente)).length;
     if (semPerfil > 0) {
-      pendencias.push({
+      todasAsPendencias.push({
         texto: `${semPerfil} ${semPerfil === 1 ? 'pessoa tem' : 'pessoas têm'} acesso, mas nenhum perfil`,
         detalhe: 'Elas entram na plataforma, mas não veem nenhum app.',
         href: '/admin/acessos',
@@ -306,6 +308,9 @@ export default async function Portal() {
       });
     }
   }
+
+  // App fora do plano não aparece nem nas pendências (ADR-048).
+  const pendencias = todasAsPendencias.filter((x) => !x.app || !fora.has(x.app));
 
   const hoje = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/Sao_Paulo' }).format(new Date());
 
@@ -372,7 +377,7 @@ export default async function Portal() {
           Seus apps
         </h2>
         <ul className="mt-3 grid gap-4 md:grid-cols-2">
-          {usuario.autorizador.temPermissaoAlgumEscopo('core.pessoas.ver') && (
+          {usuario.autorizador.temPermissaoAlgumEscopo('core.pessoas.ler') && (
             <CartaoApp
               href="/nucleo/pessoas"
               icone={<IconePessoas tamanho={24} />}
@@ -411,13 +416,13 @@ export default async function Portal() {
               />
             );
           })}
-          {a.temPermissao('core.acessos.gerenciar') && (
+          {a.temPermissao('core.acessos.ler') && (
             <CartaoApp href="/admin/acessos" icone={<IconeChave tamanho={24} />} nome="Acessos" descricao="Quem entra na plataforma e com qual perfil." />
           )}
-          {a.temPermissao('core.organizacao.gerenciar') && (
+          {a.temPermissao('core.areas.ler') && (
             <CartaoApp href="/admin/areas" icone={<IconeAreas tamanho={24} />} nome="Áreas" descricao="Áreas que agrupam os serviços (centros de custo)." />
           )}
-          {a.temPermissao('core.organizacao.gerenciar') && (
+          {a.temPermissao('core.servicos.ler') && (
             <CartaoApp href="/admin/servicos" icone={<IconeServicos tamanho={24} />} nome="Serviços" descricao="Serviços da instituição, por área e unidade." />
           )}
         </ul>
