@@ -460,3 +460,11 @@ Ficou para depois:
 
 - [ ] Editar ou corrigir uma linha de vigência antiga pela tela.
 - [ ] Avisar também meses soltos sem valores vigentes (hoje só o ano inteiro).
+
+## Orçamento: resultado por plano de contas, Previsto × Realizado (#396, especificado em 16/12/2026)
+
+Cumpre o item "Agrupar e somar painéis pelo plano de contas" da seção da #221. Ficou para depois:
+
+- [ ] Receita por Área e por Grupo/Item no painel (exige coluna `area` no Realizado de receita; hoje a receita só aparece em Total geral, por Fonte).
+- [ ] Previsto da folha dentro do Painel de execução e do painel novo (hoje o RH aparece com realizado e "sem previsto"); proposta #403.
+- [ ] Baixar planilha (CSV) do painel; segunda visão pela Área do plano; modelos de filtro salvos; destaque de execução acima de 100%.

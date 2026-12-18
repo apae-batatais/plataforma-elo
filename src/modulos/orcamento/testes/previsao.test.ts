@@ -15,9 +15,10 @@ import {
   reativarGrupo, salvarDespesa, salvarFonte, salvarGrupo, salvarReceita, type DadosDespesa,
 } from '../aplicacao/previsao';
 import { popularFolhaFicticia, popularPrevisaoFicticia } from '../dados/ficticios';
-import { Despesas, Exercicios, GruposGasto, TABELAS_ORCAMENTO } from '../dados/tabelas';
-import { calcularIndicadores, distribuir, valorDoItem } from '../dominio/previsao';
+import { Despesas, Exercicios, GruposGasto, Parametros, TABELAS_ORCAMENTO } from '../dados/tabelas';
+import { anosOferecidos, calcularIndicadores, distribuir, valorDoItem } from '../dominio/previsao';
 import { manifesto } from '../manifesto';
+import { lerFimDoAno } from '../aplicacao/fim-do-ano';
 
 let p: Dados;
 
@@ -214,5 +215,36 @@ describe('árvore mês a mês', () => {
     const leilao = receita.filhos!.find((f) => f.nome.startsWith('Leilão'))!;
     expect(leilao.filhos![0]).toMatchObject({ nome: 'Leilão 2027 (exemplo)', detalhe: 'Em negociação' });
     expect(leilao.mensal[7]).toBe(420000);
+  });
+});
+
+describe('abrir exercício de um ano escolhido (#384)', () => {
+  it('oferece anterior, atual e seguinte que ainda não estão abertos, marcando o retroativo', () => {
+    expect(anosOferecidos(2026, [])).toEqual([
+      { ano: 2025, retroativo: true }, { ano: 2026, retroativo: false }, { ano: 2027, retroativo: false },
+    ]);
+    expect(anosOferecidos(2026, [2025, 2026, 2027])).toEqual([]);
+    expect(anosOferecidos(2026, [2026])).toEqual([{ ano: 2025, retroativo: true }, { ano: 2027, retroativo: false }]);
+    expect(anosOferecidos(2027, [2026])).toEqual([{ ano: 2027, retroativo: false }, { ano: 2028, retroativo: false }]);
+    expect(anosOferecidos(2026, [2019, 2030])).toHaveLength(3);
+  });
+
+  it('abre ano retroativo em elaboração, audita e não muda o Ano da folha nem o fim do ano', async () => {
+    const f = await fin();
+    const antes = JSON.stringify(await lerFimDoAno(p, f, new Date('2026-12-16T12:00:00Z')));
+    const parametros = JSON.stringify((await lerTabela(p, Parametros)).ativos().map((x) => [x.chave, x.valor]));
+    await abrirExercicio(p, f, 2025);
+    const e = (await lerTabela(p, Exercicios)).ativos().find((x) => x.ano === 2025)!;
+    expect(e.situacao).toBe('elaboracao');
+    const aud = (await lerTabela(p, RegistrosAuditoria)).todos().filter((a) => a.entidade === 'Exercicios' && a.registro_id === e.id);
+    expect(aud.map((a) => a.acao)).toContain('inclusao');
+    expect(JSON.stringify((await lerTabela(p, Parametros)).ativos().map((x) => [x.chave, x.valor]))).toBe(parametros);
+    expect(JSON.stringify(await lerFimDoAno(p, f, new Date('2026-12-16T12:00:00Z')))).toBe(antes);
+  });
+
+  it('só quem tem orcamento.previsao.editar abre; a Diretoria não abre', async () => {
+    await expect(abrirExercicio(p, await como('diretoria@exemplo.local'), 2026)).rejects.toBeInstanceOf(ErroPermissao);
+    await expect(abrirExercicio(p, await como('leitura@exemplo.local'), 2026)).rejects.toBeInstanceOf(ErroPermissao);
+    expect((await lerTabela(p, Exercicios)).ativos().some((x) => x.ano === 2026)).toBe(false);
   });
 });

@@ -88,6 +88,9 @@ export default async function LayoutRede({ children }: { children: React.ReactNo
               <Link href="/rede/administradores" className="rounded-md px-3 py-1.5 hover:bg-white/10">
                 Administradores
               </Link>
+              <Link href="/rede/ajuda" className="rounded-md px-3 py-1.5 hover:bg-white/10">
+                Manual da rede
+              </Link>
               <span className="mx-2 hidden h-5 w-px bg-white/15 sm:block" aria-hidden="true" />
               <span className="hidden text-lateral-suave sm:inline">{adm.nome}</span>
               <form action={acaoSairDaRede}>
