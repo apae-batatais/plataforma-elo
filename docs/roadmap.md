@@ -458,3 +458,12 @@ Cumpre o item "Agrupar e somar painéis pelo plano de contas" da seção da #221
 - [ ] Receita por Área e por Grupo/Item no painel (exige coluna `area` no Realizado de receita; hoje a receita só aparece em Total geral, por Fonte).
 - [ ] Previsto da folha dentro do Painel de execução e do painel novo (hoje o RH aparece com realizado e "sem previsto"); proposta #403.
 - [ ] Baixar planilha (CSV) do painel; segunda visão pela Área do plano; modelos de filtro salvos; destaque de execução acima de 100%.
+
+## Parcerias: cadastro de fonte, cronograma em tabela e plano com contrapartida (#407, especificado em 18/12/2026)
+
+Especificação em `src/modulos/parcerias/especificacao.md` (regras 29 a 35). Ficou para depois:
+
+- [ ] Aporte com o mesmo cronograma em tabela (hoje, modo e parcelas em campos soltos).
+- [ ] Editar cronograma e plano de uma fonte já cadastrada (hoje só se adiciona fonte nova).
+- [ ] Conferência "contrapartida do termo × soma das contrapartidas das fontes".
+- [ ] Converter a contrapartida antiga das fontes para as categorias do plano (hoje o Financeiro distribui à mão).
