@@ -103,6 +103,15 @@ export function dividirEmPartesIguais(valor: number, meses: string[]): Parcela[]
   return ordenados.map((mes, i) => ({ mes, valor: emReais(base + (i === ordenados.length - 1 ? resto : 0)) }));
 }
 
+/** Modo gravado do cronograma (regra 33): `iguais` só se as parcelas são exatamente a divisão em partes iguais do valor. */
+export function modoDoCronograma(valor: number, parcelas: readonly Parcela[]): 'iguais' | 'digitado' {
+  const iguais = dividirEmPartesIguais(valor, parcelas.map((p) => p.mes));
+  const mesmas = iguais.length === parcelas.length && iguais.length > 0;
+  if (!mesmas) return 'digitado';
+  const porMes = new Map(parcelas.map((p) => [p.mes, emCentavos(p.valor)]));
+  return iguais.every((i) => porMes.get(i.mes) === emCentavos(i.valor)) ? 'iguais' : 'digitado';
+}
+
 export const somaParcelas = (ps: readonly Parcela[]) => emReais(ps.reduce((s, p) => s + emCentavos(p.valor), 0));
 
 /** Aviso da regra 13: null quando a soma bate. */
@@ -225,3 +234,44 @@ export const NOME_FONTE_NUMERO: Record<FonteNumero, string> = {
   indice_cuidado: 'Índice médio de necessidade de cuidado do serviço',
   reavaliacao_em_dia: '% de pessoas com reavaliação em dia',
 };
+
+// --- plano de aplicação (regras 29 a 32) -------------------------------------------
+export interface CategoriaDoPlano {
+  categoria: string;
+  /** "Valor da parceria". */
+  valor: number;
+  /** Recurso próprio que entra na categoria. */
+  contrapartida: number;
+}
+
+/** Regra 32: nome obrigatório e único (sem acento ou maiúscula), valores não negativos. Devolve as categorias limpas. */
+export function conferirPlano(categorias: readonly { categoria: string; valor: number; contrapartida?: number | null }[], rotulo: string): CategoriaDoPlano[] {
+  const vistos = new Set<string>();
+  return categorias.map((c, i) => {
+    const nome = c.categoria.trim();
+    const linha = `Plano de aplicação ${rotulo}, linha ${i + 1}`;
+    if (!nome) throw new ErroTermo(`${linha}: informe o nome da categoria.`);
+    const chave = nomeComparavel(nome);
+    if (vistos.has(chave)) throw new ErroTermo(`${linha}: a categoria "${nome}" aparece duas vezes.`);
+    vistos.add(chave);
+    const valor = c.valor ?? 0;
+    const contrapartida = c.contrapartida ?? 0;
+    if (!Number.isFinite(valor) || !Number.isFinite(contrapartida)) throw new ErroTermo(`${linha}: os valores precisam ser números.`);
+    if (valor < 0 || contrapartida < 0) throw new ErroTermo(`${linha}: os valores não podem ser negativos.`);
+    return { categoria: nome, valor: arredondar(valor), contrapartida: arredondar(contrapartida) };
+  });
+}
+
+/**
+ * Regras 29 e 30: contrapartida da fonte = soma da coluna das categorias. Fonte antiga (sem contrapartida em nenhuma
+ * categoria, com valor antigo gravado) segue com o valor antigo e avisa para distribuir.
+ */
+export function contrapartidaDaFonte(
+  categorias: readonly { contrapartida: number }[],
+  valorAntigo: number | null,
+): { valor: number | null; antiga: boolean } {
+  const soma = categorias.reduce((s, c) => s + emCentavos(c.contrapartida), 0);
+  if (soma > 0) return { valor: emReais(soma), antiga: false };
+  if (valorAntigo !== null && valorAntigo > 0) return { valor: valorAntigo, antiga: true };
+  return { valor: categorias.length ? 0 : null, antiga: false };
+}

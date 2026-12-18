@@ -33,8 +33,8 @@ export async function popularParceriasFicticias(p: Dados): Promise<void> {
           meses: ['2026-03', '2026-06', '2026-09', '2026-12'],
           permiteRemanejar: false,
           categorias: [
-            { categoria: 'Pessoal', valor: 70000 },
-            { categoria: 'Administrativas', valor: 30000 },
+            { categoria: 'Pessoal', valor: 70000, contrapartida: 12000 },
+            { categoria: 'Administrativas', valor: 30000, contrapartida: 8000 },
           ],
         },
         {

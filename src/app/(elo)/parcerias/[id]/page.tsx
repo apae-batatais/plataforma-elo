@@ -50,7 +50,7 @@ export default async function FichaDoTermo({ params, searchParams }: { params: P
               <JanelaFormulario rotulo={<><IconeMais tamanho={16} /> Adicionar fonte</>} className={pequeno} titulo="Adicionar fonte" larga>
                 <form action={acaoAdicionarFonte} className="space-y-4">
                   <input type="hidden" name="termo_id" value={t.id} />
-                  <CamposFonte />
+                  <CamposFonte termo={{ inicio: t.inicio, fim: t.fim, vagasCusteadas: t.servicos.reduce((s, x) => s + (x.vagasCusteadas ?? 0), 0) }} />
                   <BotaoEnviar enviando="Salvando…" className="w-full">Adicionar fonte</BotaoEnviar>
                 </form>
               </JanelaFormulario>
@@ -137,13 +137,18 @@ export default async function FichaDoTermo({ params, searchParams }: { params: P
             <div>
               <h3 className="mb-1 text-sm font-semibold">Plano de aplicação</h3>
               {f.categorias.length === 0 ? <p className="text-sm text-texto-suave">Sem plano informado.</p> : (
-                <table className="w-full text-sm"><tbody>
-                  {f.categorias.map((c) => (
-                    <tr key={c.categoria}><td className="py-0.5">{c.categoria}</td><td className="py-0.5 text-right tabular-nums">{dinheiro(c.valor)}</td></tr>
-                  ))}
-                </tbody></table>
+                <table className="w-full text-sm">
+                  <thead><tr className="text-left text-texto-suave"><th className="py-0.5 font-semibold">Categoria</th><th className="py-0.5 text-right font-semibold">Valor da parceria</th><th className="py-0.5 text-right font-semibold">Contrapartida</th></tr></thead>
+                  <tbody>
+                    {f.categorias.map((c) => (
+                      <tr key={c.categoria}><td className="py-0.5">{c.categoria}</td><td className="py-0.5 text-right tabular-nums">{dinheiro(c.valor)}</td><td className="py-0.5 text-right tabular-nums">{dinheiro(c.contrapartida)}</td></tr>
+                    ))}
+                  </tbody>
+                  <tfoot><tr className="font-semibold"><td className="py-0.5">Total</td><td className="py-0.5 text-right tabular-nums">{dinheiro(f.categorias.reduce((s, c) => s + c.valor, 0))}</td><td className="py-0.5 text-right tabular-nums">{dinheiro(f.categorias.reduce((s, c) => s + c.contrapartida, 0))}</td></tr></tfoot>
+                </table>
               )}
               {f.recursosProprios !== null && <p className="mt-2 text-sm text-texto-suave">Recursos próprios previstos: {dinheiro(f.recursosProprios)}</p>}
+              {f.contrapartidaAntiga && <p className="mt-1 text-sm text-aviso">Contrapartida de {dinheiro(f.recursosProprios ?? 0)} informada antes da tabela: distribua pelas categorias.</p>}
             </div>
           </div>
         </Secao>

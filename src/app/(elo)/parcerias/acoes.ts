@@ -43,35 +43,39 @@ async function executar(pagina: string, sucesso: string, acao: (ctx: { email: st
   redirect(destino);
 }
 
+const numeroDe = (t: string) => Number(t.trim().replace(/\./g, '').replace(',', '.'));
+const lista = (f: FormData, c: string) => f.getAll(c).map((v) => String(v ?? '').trim());
+
 function fonteDoForm(f: FormData): DadosFonte {
   const forma = texto(f, 'forma') === 'per_capita' ? 'per_capita' : 'global';
-  const cronograma = texto(f, 'cronograma') === 'digitado' ? 'digitado' : 'iguais';
-  const parcelas = texto(f, 'parcelas')
-    .split('\n')
-    .map((l) => l.trim())
-    .filter(Boolean)
-    .map((l) => {
-      const [mes, valor] = l.split(/[\s;]+/);
-      return { mes, valor: Number((valor ?? '').replace(/\./g, '').replace(',', '.')) };
-    });
-  const categorias = texto(f, 'categorias')
-    .split('\n')
-    .map((l) => l.trim())
-    .filter(Boolean)
-    .map((l) => {
-      const i = l.lastIndexOf(' ');
-      return { categoria: l.slice(0, i).trim(), valor: Number(l.slice(i + 1).replace(/\./g, '').replace(',', '.')) };
-    });
+  // Cronograma em tabela (#407): uma linha por mês; linha totalmente em branco é ignorada.
+  const mesesDigitados = lista(f, 'parcela_mes');
+  const valores = lista(f, 'parcela_valor');
+  const parcelas: { mes: string; valor: number }[] = [];
+  mesesDigitados.forEach((mes, i) => {
+    const valor = valores[i] ?? '';
+    if (!mes && !valor) return;
+    if (!mes) throw new ErroTermo(`Cronograma, linha ${i + 1}: informe o mês.`);
+    const n = numeroDe(valor);
+    if (!valor || !Number.isFinite(n)) throw new ErroTermo(`Cronograma, linha ${i + 1}: informe o valor em número.`);
+    parcelas.push({ mes, valor: n });
+  });
+  const nomes = lista(f, 'cat_nome');
+  const vParc = lista(f, 'cat_valor');
+  const vContra = lista(f, 'cat_contrapartida');
+  const categorias: { categoria: string; valor: number; contrapartida: number }[] = [];
+  nomes.forEach((categoria, i) => {
+    if (!categoria && !vParc[i] && !vContra[i]) return;
+    categorias.push({ categoria, valor: vParc[i] ? numeroDe(vParc[i]) : 0, contrapartida: vContra[i] ? numeroDe(vContra[i]) : 0 });
+  });
   return {
     nome: texto(f, 'fonte_nome'),
     forma,
     valorInicial: numero(f, 'valor_inicial'),
     perCapita: numero(f, 'per_capita'),
     periodicidade: texto(f, 'periodicidade') === 'anual' ? 'anual' : texto(f, 'periodicidade') === 'mensal' ? 'mensal' : null,
-    cronograma,
-    meses: meses(f, 'meses'),
+    cronograma: 'digitado',
     parcelas,
-    recursosProprios: numero(f, 'recursos_proprios_fonte'),
     permiteRemanejar: f.get('permite_remanejar') === 'sim',
     categorias,
   };

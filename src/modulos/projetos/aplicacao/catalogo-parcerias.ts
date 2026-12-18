@@ -30,7 +30,7 @@ export interface TermoLigado {
     nome: string;
     valorAtual: number;
     cronograma: { mes: string; valor: number }[];
-    plano: { categoria: string; valor: number }[];
+    plano: { categoria: string; valor: number; contrapartida?: number }[];
   }[];
 }
 

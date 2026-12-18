@@ -16,7 +16,7 @@ export interface FonteDoCatalogo {
   aportesParcelas: ParcelaDoCatalogo[];
   recursosProprios: number | null;
   permiteRemanejar: boolean;
-  categorias: { categoria: string; valor: number }[];
+  categorias: { categoria: string; valor: number; contrapartida?: number }[];
 }
 
 export interface TermoDoCatalogo {
