@@ -1464,6 +1464,9 @@ export function montarAssuntos(ctx: {
             pode.organizacao &&
               'Serviços: os centros de custo, cada um numa área e numa unidade. "Cadastrar em lote" cadastra vários de uma vez; excluídos podem ser reativados em "Serviços excluídos".',
             pode.organizacao && 'Áreas: o nome é único; não há duas áreas com o mesmo nome.',
+            pode.organizacao &&
+              'Excluir uma área ou um serviço que ainda tem vínculo: a lixeira aparece apagada e, ao clicar, abre a janela "Não dá para excluir", que diz o motivo (serviços na área, perfis de acesso ou pessoas vinculadas) e tem o atalho "Ver serviços desta área" ou "Ver acessos". Resolva o vínculo e volte: sem vínculo, a lixeira pede a confirmação de sempre.',
+            'Menu Administração: os itens ficam em grupos por assunto (Pessoas e acesso, Estrutura, Gestão de pessoas e Sistema). O grupo da tela em que você está já vem aberto; clique no título de outro grupo para abrir ou fechar, e o Elo lembra a sua escolha. Com poucos itens, o menu é uma lista simples.',
             pode.acessos &&
               'Acessos: "Dar acesso" cadastra o e-mail institucional e o primeiro perfil (já vem marcado Funcionário, o perfil básico de quem trabalha na instituição: faz requisições e acompanha as suas); "Atribuir perfil" acrescenta outro. Em "Vale para", escolha toda a instituição, uma unidade, uma área ou um serviço.',
             pode.acessos &&

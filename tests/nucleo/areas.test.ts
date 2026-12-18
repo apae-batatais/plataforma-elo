@@ -4,7 +4,7 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Autorizador, ErroPermissao } from '@/nucleo/acesso/autorizador';
-import { cadastrarArea, cadastrarServico, editarArea, excluirArea, excluirServico, reativarArea } from '@/nucleo/acesso/gestao';
+import { cadastrarArea, cadastrarServico, editarArea, excluirArea, excluirServico, impedimentoParaExcluirArea, impedimentoParaExcluirServico, reativarArea } from '@/nucleo/acesso/gestao';
 import { lerTabela, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { Areas, Atribuicoes, PerfilPermissoes, RegistrosAuditoria, Servicos, Usuarios } from '@/nucleo/estrutura/tabelas';
 import { dadosDeTeste } from '../apoio/dados-teste';
@@ -72,5 +72,34 @@ describe('áreas', () => {
     await expect(editarArea(p, outro, a.id, a.versao, { nome: 'X' })).rejects.toBeInstanceOf(ErroPermissao);
     await expect(excluirArea(p, outro, a.id, a.versao)).rejects.toBeInstanceOf(ErroPermissao);
     await expect(reativarArea(p, outro, a.id, a.versao)).rejects.toBeInstanceOf(ErroPermissao);
+  });
+});
+
+describe('impedimentos para excluir (mesmo texto na tela e no servidor)', () => {
+  it('área com serviço: a consulta devolve o texto que a exclusão lança', async () => {
+    const adm = await admin();
+    await cadastrarServico(p, adm, { codigo: 'escola2', nome: 'Escola', unidade: 'sede', area: 'educacao', vagas: null });
+    const a = await area('educacao');
+    const [servicos, atribuicoes] = await lerTabelas(p, [Servicos, Atribuicoes] as const);
+    const motivo = impedimentoParaExcluirArea(a, servicos.ativos(), atribuicoes.ativos());
+    expect(motivo).toMatch(/serviço pertence/);
+    await expect(excluirArea(p, adm, a.id, a.versao)).rejects.toThrow(motivo!);
+  });
+
+  it('área sem vínculo: nenhum impedimento', async () => {
+    const adm = await admin();
+    await cadastrarArea(p, adm, { nome: 'Nova área' });
+    const a = await area('nova_area');
+    const [servicos, atribuicoes] = await lerTabelas(p, [Servicos, Atribuicoes] as const);
+    expect(impedimentoParaExcluirArea(a, servicos.ativos(), atribuicoes.ativos())).toBeUndefined();
+  });
+
+  it('serviço com perfil ou pessoa vinculada devolve o motivo; sem vínculo, nada', () => {
+    const s = { codigo: 'oficina', nome: 'Oficina' };
+    const perfil = { escopo_tipo: 'servico', escopo: 'oficina', fim: null };
+    const vinculo = { servico: 'oficina', saida: null };
+    expect(impedimentoParaExcluirServico(s, [perfil], [], '2026-01-01')).toMatch(/1 perfil de acesso vale/);
+    expect(impedimentoParaExcluirServico(s, [], [vinculo, vinculo], '2026-01-01')).toMatch(/2 pessoas estão vinculadas/);
+    expect(impedimentoParaExcluirServico(s, [{ ...perfil, fim: '2025-12-31' }], [{ ...vinculo, saida: '2025-12-31' }], '2026-01-01')).toBeUndefined();
   });
 });

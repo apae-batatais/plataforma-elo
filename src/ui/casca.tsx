@@ -21,6 +21,8 @@ export interface ItemNavegacao {
   rotulo: string;
   href: string;
   icone: NomeIcone;
+  /** Assunto do item (menu Administração): vira o título do grupo quando `GrupoNavegacao.agrupar`. */
+  secao?: string;
   filhos?: { rotulo: string; href: string; secao?: string }[];
   /** Família de apps (ex.: Avaliações): o item vira um grupo que abre e fecha, com um app em cada filho (terceiro nível do menu). */
   apps?: ItemNavegacao[];
@@ -31,6 +33,8 @@ export interface ItemNavegacao {
 export interface GrupoNavegacao {
   titulo?: string;
   itens: ItemNavegacao[];
+  /** Mostra os itens em grupos que abrem e fecham, pelo `secao` de cada um. */
+  agrupar?: boolean;
 }
 
 export interface UsuarioCasca {
@@ -219,6 +223,69 @@ function FamiliaDeApps({ item, caminho, aoNavegar }: { item: ItemNavegacao; cami
   );
 }
 
+/** Menu em grupos por assunto (Administração): mesma regra dos grupos de app; o da tela atual fica aberto e a escolha é lembrada. */
+function GruposDoMenu({ titulo, itens, caminho, aoNavegar }: { titulo: string; itens: ItemNavegacao[]; caminho: string; aoNavegar?: () => void }) {
+  const [escolhas, setEscolhas] = useState<EscolhaDeGrupos>({});
+  const grupos = agruparItens(itens);
+  useEffect(() => {
+    const lidas: EscolhaDeGrupos = {};
+    try {
+      for (const g of agruparItens(itens)) {
+        if (!g.titulo) continue;
+        const v = localStorage.getItem(chaveDoGrupo('administracao', g.titulo));
+        if (v) lidas[g.titulo] = v === 'aberto';
+      }
+    } catch {
+      // Navegador sem armazenamento: a escolha vale só até recarregar.
+    }
+    setEscolhas(lidas);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [titulo]);
+  const atual = itens.filter((x) => ativo(caminho, x.href)).sort((a, b) => b.href.length - a.href.length)[0];
+  function alternar(grupo: string) {
+    const novo = !grupoAberto(grupo, atual?.secao, escolhas);
+    setEscolhas((e) => ({ ...e, [grupo]: novo }));
+    try {
+      localStorage.setItem(chaveDoGrupo('administracao', grupo), novo ? 'aberto' : 'fechado');
+    } catch {
+      // Sem armazenamento, vale até recarregar.
+    }
+  }
+  return (
+    <div className="space-y-1">
+      {grupos.map((g) => {
+        const aberto = grupoAberto(g.titulo ?? '', atual?.secao, escolhas);
+        const id = `grupo-${titulo.toLowerCase()}-${(g.titulo ?? '').replace(/\W+/g, '-')}`;
+        const alerta = g.itens.find((i) => i.alerta);
+        return (
+          <div key={g.titulo}>
+            <button
+              type="button"
+              onClick={() => alternar(g.titulo ?? '')}
+              aria-expanded={aberto}
+              aria-controls={id}
+              className="flex min-h-11 w-full items-center gap-2 rounded-md px-3 text-left text-[0.95rem] font-semibold text-texto-suave hover:bg-superficie-2 hover:text-texto"
+            >
+              <IconeSeta tamanho={14} className={`shrink-0 transition-transform duration-200 ${aberto ? 'rotate-90' : ''}`} />
+              {g.titulo}
+              {alerta && !aberto && (
+                <span className="ml-auto rounded-full bg-aviso-fundo px-2 py-0.5 text-[0.75rem] font-bold text-aviso">{alerta.alerta}</span>
+              )}
+            </button>
+            {aberto && (
+              <ul id={id} className="space-y-0.5">
+                {g.itens.map((item) => (
+                  <ItemDeApp key={item.href} item={item} caminho={caminho} aoNavegar={aoNavegar} recolhido={false} />
+                ))}
+              </ul>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function Navegacao({ grupos, aoNavegar, recolhido = false }: { grupos: GrupoNavegacao[]; aoNavegar?: () => void; recolhido?: boolean }) {
   const caminho = usePathname();
   return (
@@ -226,6 +293,9 @@ function Navegacao({ grupos, aoNavegar, recolhido = false }: { grupos: GrupoNave
       {grupos.map((g, i) => (
         <div key={g.titulo ?? i}>
           {g.titulo && <p className={`mb-1.5 px-3 text-xs font-semibold tracking-wide text-texto-suave ${recolhido ? 'sr-only' : ''}`}>{g.titulo}</p>}
+          {g.agrupar && g.titulo && !recolhido ? (
+            <GruposDoMenu titulo={g.titulo} itens={g.itens} caminho={caminho} aoNavegar={aoNavegar} />
+          ) : (
           <ul className="space-y-0.5">
             {g.itens.map((item) =>
               item.apps && !recolhido ? (
@@ -238,6 +308,7 @@ function Navegacao({ grupos, aoNavegar, recolhido = false }: { grupos: GrupoNave
               ),
             )}
           </ul>
+          )}
         </div>
       ))}
     </nav>
