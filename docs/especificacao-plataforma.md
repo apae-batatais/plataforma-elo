@@ -979,3 +979,10 @@ mensagem **dentro da janela**, com o texto digitado preservado; o sucesso contin
 - Manter o `Notificacao` do topo como segunda camada: custo baixo; se a Diretoria preferir só a janela, é remover uma linha depois.
 - Não abrir ADR: é padrão de tela, não decisão de arquitetura. Se errado, vira ADR depois sem retrabalho de código.
 - Não perguntar à Diretoria antes: a proposta já indica a preferência pelo padrão da tela de Pessoas (`useActionState`).
+
+### Decisões da Diretoria na conferência (18/12/2026)
+
+1. **Erro dentro da janela, com o texto digitado preservado** (regras 1 a 4), como especificado.
+2. **Aprovado o componente novo em `src/ui/`** (formulário com estado de erro compartilhado) e a mudança em `JanelaFormulario`
+   e `FormularioConfirmado`.
+3. O aviso do topo (`Notificacao`) continua como segunda camada (regra 5); levar a mesma solução aos outros apps fica para depois.
