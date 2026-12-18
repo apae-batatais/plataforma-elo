@@ -44,6 +44,8 @@ export interface Instituicao {
   bancoProjeto?: string;
   /** Endereço de conexão do banco, **cifrado**. Nunca vai para tela, log nem navegador. */
   bancoConexao?: string;
+  /** Apps do plano contratado mais os complementos (ADR-048). Ausente = instituição isenta: todos os apps. */
+  appsLiberados?: readonly string[];
 }
 
 const esquemaGeral = z.object({

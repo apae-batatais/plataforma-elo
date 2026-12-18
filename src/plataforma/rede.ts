@@ -20,7 +20,7 @@ import { criarBancoNeon } from '@/nucleo/banco/neon';
 import { ErroConfiguracao, INSTITUICOES_DEMONSTRACAO, type ConfigGeral, type Instituicao, type Rede } from '@/nucleo/config';
 import { instituicoesCadastradas, TABELAS_DA_REDE } from '@/nucleo/rede/rede';
 import { Assinaturas, Instituicoes } from '@/nucleo/rede/tabelas';
-import { hojeEmBrasilia, somarDias } from '@/nucleo/rede/assinatura';
+import { hojeEmBrasilia, planoDaInstituicao, somarDias, type PlanoDaInstituicao } from '@/nucleo/rede/assinatura';
 
 export interface AplicacaoDaRede {
   rede: Rede;
@@ -143,4 +143,10 @@ export function instituicoesDoElo(geral: ConfigGeral): Promise<Instituicao[]> {
 
 export function esquecerInstituicoes() {
   lista = undefined;
+}
+
+/** O plano da instituição (só leitura, sem pagamentos). Nulo = isenta ou sem rede. */
+export async function planoDaInstituicaoAtual(geral: ConfigGeral, codigo: string): Promise<PlanoDaInstituicao | null> {
+  const r = await aplicacaoDaRede(geral);
+  return r ? planoDaInstituicao(r.planilhas, codigo) : null;
 }

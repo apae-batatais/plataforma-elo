@@ -1434,6 +1434,7 @@ export function montarAssuntos(ctx: {
         ...(pode.dpo ? [{ rotulo: 'Encarregado de dados', href: '/admin/encarregado' }] : []),
         ...(pode.organizacao ? [{ rotulo: 'Atualização do Elo', href: '/admin/estrutura' }] : []),
         ...(pode.banco ? [{ rotulo: 'Conexão com o banco', href: '/admin/banco' }] : []),
+        ...(pode.organizacao ? [{ rotulo: 'Plano', href: '/admin/plano' }] : []),
       ],
       conteudo: (
         <Itens
@@ -1455,6 +1456,8 @@ export function montarAssuntos(ctx: {
               'Atualização do Elo: a Administração da rede cria o banco da instituição e usa "Aplicar atualização" (perfis, permissões e configuração inicial) depois de cada versão nova do Elo; por isso, com a rede, a tela Atualização do Elo não aparece no menu (em instituição sem rede, ela fica em Administração, com o botão Aplicar atualização). Se o Elo avisar que há atualização esperando, peça a ela; depois, quem estiver usando deve sair e entrar de novo. Nada é apagado.',
             pode.banco &&
               'Conexão com o banco: em Administração › Conexão com o banco, clique em "Conferir conexão". Aparece "Funcionando" (com a região do banco e a hora da conferência) ou o motivo do problema em palavras simples, com o que fazer: chave inválida ou sem permissão, banco não encontrado, região diferente da combinada ou sem resposta. Se a instituição ainda não tem banco criado, só a chave é testada. A conferência não lê nem grava dados e fica registrada na auditoria.',
+            pode.organizacao &&
+              'Plano: em Administração › Plano, veja o plano da instituição, o vencimento e os apps incluídos. A tela só mostra; para mudar de plano ou de complementos, fale com a Administração da rede. App que não está no plano some do menu, da busca e da agenda, e o endereço dele avisa que não faz parte do plano. Os dados do app continuam guardados e voltam quando ele for incluído de novo.',
             pode.organizacao &&
               'Fotos e vídeos das requisições: ficam numa pasta de uma unidade compartilhada do Drive da instituição, com a conta de serviço do Elo como Gerente de conteúdo. O Elo cria essa pasta sozinho dentro da pasta da instituição, quando a Administração da rede aplica a atualização.',
           ]}

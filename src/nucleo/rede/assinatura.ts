@@ -117,6 +117,22 @@ export async function assinaturasDaRede(p: Dados, quem: Autorizador, hoje = hoje
   );
 }
 
+/** O que a instituição vê do próprio plano (sem pagamentos nem valores). Nulo = isenta. */
+export interface PlanoDaInstituicao {
+  plano: Plano;
+  ciclo: Ciclo;
+  complementos: Complemento[];
+  vencimento: string | null;
+  situacao: SituacaoDoPagamento;
+}
+
+/** Plano da própria instituição; a plataforma só chama com o código da instituição da requisição. */
+export async function planoDaInstituicao(p: Dados, codigo: string, hoje = hojeEmBrasilia()): Promise<PlanoDaInstituicao | null> {
+  const a = (await lerTabela(p, Assinaturas)).ativos().find((x) => x.instituicao === codigo);
+  if (!a) return null;
+  return { plano: a.plano, ciclo: a.ciclo, complementos: complementosDe(a.complementos), vencimento: a.vencimento, situacao: situacaoDoPagamento(a.vencimento, hoje) };
+}
+
 /** Quantas estão em atraso (vence hoje não conta) e quantas vencem nos próximos 7 dias. */
 export function contagemDeAtencao(linhas: Iterable<LinhaAssinatura>): { emAtraso: number; vencemEm7Dias: number } {
   let emAtraso = 0;

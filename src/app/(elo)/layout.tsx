@@ -11,6 +11,7 @@ import { navegacaoDoUsuario } from '@/plataforma/navegacao';
 import { usuarioLogado } from '@/plataforma/sessao';
 import { Casca } from '@/ui/casca';
 import { Notificacao } from '@/ui/notificacao';
+import { desligadosPorPlano } from '@/plataforma/apps-liberados';
 import { alertasDoMenu } from '@/plataforma/alertas';
 import { sair } from './acoes-sessao';
 import { ConfiguracaoInvalida } from './configuracao-invalida';
@@ -92,7 +93,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   return (
     <Documento>
       <Casca
-        grupos={navegacaoDoUsuario(usuario.autorizador, usuario.estruturaPendente, { estruturaDesatualizada, comRede: !!configGeral().rede, alertasApps: usuario.estruturaPendente ? {} : await alertasDoMenu(usuario.autorizador) })}
+        grupos={navegacaoDoUsuario(usuario.autorizador, usuario.estruturaPendente, { estruturaDesatualizada, comRede: !!configGeral().rede, desligados: desligadosPorPlano(app.instituicao.appsLiberados), alertasApps: usuario.estruturaPendente ? {} : await alertasDoMenu(usuario.autorizador) })}
         usuario={{ nome: usuario.nome, email: usuario.email, perfis: usuario.perfis.map((p) => p.nome) }}
         sair={sair}
         faixa={demonstracao ? faixaDemonstracao : undefined}

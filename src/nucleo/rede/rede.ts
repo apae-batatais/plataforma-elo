@@ -21,6 +21,7 @@ import { UNIDADES_PADRAO } from '@/nucleo/estrutura/dados-iniciais';
 import { conferirEstrutura, prepararEstrutura, type EstruturaDosModulos, type ResultadoPreparacao } from '@/nucleo/estrutura/preparar';
 import { emailDoDominio, ErroEmail, type EnviadorDeEmail } from '@/nucleo/email/email';
 import { RegistrosAuditoria } from '@/nucleo/estrutura/tabelas';
+import { appsLiberados, COMPLEMENTOS, type Complemento } from './planos';
 import { AdministradoresRede, Assinaturas, Instituicoes, Pagamentos, SITUACOES_INSTITUICAO, type RegInstituicao } from './tabelas';
 
 export class ErroRede extends Error {}
@@ -127,7 +128,13 @@ export function instituicaoDoRegistro(r: RegInstituicao): Instituicao {
 
 /** Instituições cadastradas na rede (para descobrir a instituição pelo endereço; sem pessoas). */
 export async function instituicoesCadastradas(p: Dados): Promise<Instituicao[]> {
-  return (await lerTabela(p, Instituicoes)).ativos().map((r) => instituicaoDoRegistro(r as RegInstituicao));
+  const [inst, assinaturas] = await Promise.all([lerTabela(p, Instituicoes), lerTabela(p, Assinaturas)]);
+  const liberados = new Map(assinaturas.ativos().map((a) => [a.instituicao, appsLiberados(a.plano, (a.complementos ?? '').split(',').map((c) => c.trim()).filter((c): c is Complemento => (COMPLEMENTOS as readonly string[]).includes(c)))]));
+  return inst.ativos().map((r) => {
+    const i = instituicaoDoRegistro(r as RegInstituicao);
+    const apps = liberados.get(i.codigo);
+    return apps ? { ...i, appsLiberados: apps } : i;
+  });
 }
 
 // ---------------------------------------------------------------------------
