@@ -13,6 +13,8 @@
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { PiscaOndeMudou } from './pisca-onde-mudou';
+import { CelulaMoeda } from './celula-moeda';
+import { formatarValor } from './formato';
 import { temMaisColunasADireita } from './rolagem';
 
 export type Valor = string | number | null;
@@ -45,9 +47,12 @@ const normal = (t: unknown) =>
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase();
-const reais = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const formatar = (v: Valor, tipo: ColunaDados['tipo']) =>
-  v === null || v === '' ? '—' : typeof v === 'number' ? (tipo === 'moeda' ? reais(v) : v.toLocaleString('pt-BR', { maximumFractionDigits: 2 })) : v;
+  v === null || v === '' ? '—' : typeof v === 'number' ? (tipo === 'moeda' ? formatarValor(v, 'moeda') : v.toLocaleString('pt-BR', { maximumFractionDigits: 2 })) : v;
+
+/** Célula de tabela: reais em formato contábil (R$ à esquerda, número à direita); o resto, como texto. */
+const celula = (v: Valor, tipo: ColunaDados['tipo']) =>
+  tipo === 'moeda' && typeof v === 'number' ? <CelulaMoeda valor={v} /> : formatar(v, tipo);
 
 function passaFiltro(v: Valor, filtro: string, tipo: ColunaDados['tipo']): boolean {
   const f = filtro.trim();
@@ -236,7 +241,7 @@ export function TabelaDados({
                         key={c.chave}
                         className={`border-b border-borda px-3 py-2 align-top group-hover:bg-superficie-2 group-last:border-b-0 ${alinhar} ${grande ? 'whitespace-nowrap' : ''} ${c.calculada ? 'bg-destaque-suave/40' : ''} ${ci === 0 ? 'sticky left-0 z-10 border-r bg-superficie' : ''}`}
                       >
-                        {l.celulas?.[c.chave] ?? formatar(l.valores[c.chave] ?? null, c.tipo)}
+                        {l.celulas?.[c.chave] ?? celula(l.valores[c.chave] ?? null, c.tipo)}
                       </td>
                     );
                   })}
@@ -253,7 +258,7 @@ export function TabelaDados({
                     className={`border-t-2 border-borda-forte bg-superficie-2 px-3 py-2 font-bold ${c.somar ? 'text-right tabular-nums whitespace-nowrap' : ''} ${i === 0 ? 'sticky left-0 z-30 border-r' : ''}`}
                   >
                     {c.somar
-                      ? formatar(Math.round(visiveis.reduce((s, l) => s + (Number(l.valores[c.chave]) || 0), 0) * 100) / 100, c.tipo)
+                      ? celula(Math.round(visiveis.reduce((s, l) => s + (Number(l.valores[c.chave]) || 0), 0) * 100) / 100, c.tipo)
                       : i === 0
                         ? `${totalRotulo}${visiveis.length !== linhas.length ? ' (filtrado)' : ''}`
                         : ''}

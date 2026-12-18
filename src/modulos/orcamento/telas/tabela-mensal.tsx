@@ -6,9 +6,8 @@
  */
 import { Fragment, useState } from 'react';
 import type { NoArvore } from '../aplicacao/previsao';
-import { MESES, reais } from './formato';
-
-const inteiro = (v: number) => v.toLocaleString('pt-BR', { maximumFractionDigits: 0 });
+import { CelulaMoeda } from '@/ui/celula-moeda';
+import { MESES } from './formato';
 
 function todosOsIds(n: NoArvore): string[] {
   return n.filhos?.length ? [n.id, ...n.filhos.flatMap(todosOsIds)] : [];
@@ -61,10 +60,10 @@ export function TabelaMensal({ ano, receita, despesa, resultado }: { ano: number
           </th>
           {n.mensal.map((v, k) => (
             <td key={k} className="whitespace-nowrap px-2.5 py-2 text-right tabular-nums">
-              {v ? inteiro(v) : <span className="text-texto-suave">–</span>}
+              {v ? <CelulaMoeda valor={v} /> : <span className="text-texto-suave">–</span>}
             </td>
           ))}
-          <td className="whitespace-nowrap px-4 py-2 text-right tabular-nums">{reais(n.anual)}</td>
+          <td className="whitespace-nowrap px-4 py-2 text-right tabular-nums"><CelulaMoeda valor={n.anual} /></td>
         </tr>
         {temFilhos && aberto && n.filhos!.map((f) => linhas(f, nivel + 1))}
       </Fragment>
@@ -119,10 +118,10 @@ export function TabelaMensal({ ano, receita, despesa, resultado }: { ano: number
               </th>
               {resultado.mensal.map((v, k) => (
                 <td key={k} className={`whitespace-nowrap px-2.5 py-2.5 text-right tabular-nums ${v < 0 ? 'text-erro' : ''}`}>
-                  {inteiro(v)}
+                  <CelulaMoeda valor={v} />
                 </td>
               ))}
-              <td className={`whitespace-nowrap px-4 py-2.5 text-right tabular-nums ${resultado.anual < 0 ? 'text-erro' : ''}`}>{reais(resultado.anual)}</td>
+              <td className={`whitespace-nowrap px-4 py-2.5 text-right tabular-nums ${resultado.anual < 0 ? 'text-erro' : ''}`}><CelulaMoeda valor={resultado.anual} /></td>
             </tr>
           </tfoot>
         </table>

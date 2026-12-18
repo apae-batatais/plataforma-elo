@@ -7,9 +7,8 @@
  */
 import { useState } from 'react';
 import type { CelulaPlano, ColunaPlano, LinhaPlano } from '../dominio/resultado-plano';
+import { CelulaMoeda } from '@/ui/celula-moeda';
 import { reais } from './formato';
-
-const inteiro = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
 
 function Celula({ c, total, resultado }: { c: CelulaPlano | null; total: boolean; resultado: boolean }) {
   if (!c) return <span aria-label="sem valor">—</span>;
@@ -17,10 +16,10 @@ function Celula({ c, total, resultado }: { c: CelulaPlano | null; total: boolean
   return (
     <span title={`Realizado ${reais(c.realizado)}${c.previsto === null ? '' : ` de ${reais(c.previsto)} previstos`}`}>
       <span className="block font-semibold tabular-nums">
-        {inteiro(c.realizado)}
+        <CelulaMoeda valor={c.realizado} />
         {resultado && <span className="ml-1 text-xs font-normal">{falta ? 'Falta' : c.realizado > 0 ? 'Sobra' : ''}</span>}
       </span>
-      <span className="block text-xs text-texto-suave tabular-nums">{c.previsto === null ? 'sem previsto' : `de ${inteiro(c.previsto)}`}</span>
+      <span className="block text-xs text-texto-suave tabular-nums">{c.previsto === null ? 'sem previsto' : <span className="flex gap-1"><span>de</span><span className="flex-1"><CelulaMoeda valor={c.previsto} /></span></span>}</span>
       {total && c.execucao !== null && <span className="block text-xs tabular-nums">{c.execucao.toLocaleString('pt-BR')}% executado</span>}
     </span>
   );
