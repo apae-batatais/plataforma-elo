@@ -747,6 +747,28 @@ export function montarAssuntos(ctx: {
             'Receitas e Resultado aparecem só no Total geral, porque a receita não tem Serviço nem Área no Elo. "sem previsto" quer dizer que não há previsto para comparar (não é zero).',
             'Imprimir: o botão abre a impressão do navegador em folha paisagem, só com a tabela, os filtros escritos e os Grupos que estiverem abertos.',
             'Coordenação vê só as despesas dos seus serviços; quem tem acesso só aos painéis vê a coluna Total geral.',
+            'O previsto inclui a folha prevista (a mesma da Previsão do ano). Ela aparece no Grupo que o Financeiro escolheu em Cadastros › Folha no plano de contas; enquanto ninguém escolher, numa linha "Folha de pagamento (automática)". O Painel de execução também inclui a folha prevista.',
+          ]}
+        />
+      ),
+    });
+  }
+
+  if (pode.decide) {
+    assuntos.push({
+      id: 'folha-no-plano',
+      permissoes: ['orcamento.previsao.editar'],
+      titulo: 'Escolher onde a folha prevista aparece',
+      resumo: 'O Grupo de Contas (e o Item) que recebem a folha prevista nos painéis de execução.',
+      atalhos: [{ rotulo: 'Folha no plano de contas', href: '/orcamento/previsao/folha-no-plano' }],
+      conteudo: (
+        <Itens
+          itens={[
+            'Abra Orçamento › Cadastros › Folha no plano de contas e escolha o ano.',
+            'Escolha o Grupo de Contas em que o salário é lançado e, se lançar num Item, o mesmo Item. Clique em Salvar.',
+            'Isso só muda onde o valor aparece nos painéis; o valor da folha não muda. Pode ser trocado a qualquer hora, mesmo com a Previsão aprovada.',
+            'Sem escolha no ano, vale a do ano anterior. Para desfazer, use "Voltar à linha automática".',
+            'Ao lado aparece o previsto anual da folha, o mesmo da Previsão do ano, para você conferir.',
           ]}
         />
       ),

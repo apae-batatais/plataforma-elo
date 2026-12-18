@@ -26,7 +26,7 @@ import {
   type RegDespesa, type RegFonte, type RegGrupo, type RegReceita,
 } from '../dados/tabelas';
 import { parametrosCom } from '../dominio/folha';
-import { ErroValidacaoFolha, resumoFolha } from './folha';
+import { ErroValidacaoFolha, previstoDaFolha, resumoFolha } from './folha';
 import { errosDoItemEDaArea } from './plano-lancamento';
 import { cedidosDoAno, type CedidosDoAno } from './cedidos-custo';
 import { contaComoPublico } from '../dominio/cedidos-custo';
@@ -641,20 +641,10 @@ export async function lerPrevisao(p: Dados, quem: Autorizador, anoEscolhido?: nu
       avisoFolha = `A folha cadastrada é de ${r.ano}; o RH automático entra só no exercício ${r.ano}.`;
     } else {
       const fontesFolha = new Map(fontesDaFolhaVigentes(fontesFolhaT.ativos().filter((f) => f.ano === ano)).map((f) => [f.servico, f.fonte_id]));
-      const linhas: LinhaFolha[] = r.centros.map((c) => {
+      const linhas: LinhaFolha[] = previstoDaFolha(r).map((c) => {
         const fonteId = fontesFolha.get(c.codigo) ?? null;
         return { servico: c.codigo, nome: c.nome, area: c.area ?? (c.codigo === SEM_LOTACAO ? SEM_LOTACAO : '—'), areaNome: c.areaNome, mensal: c.mensal, anual: c.anual, fonte_id: fonteId, fonteNome: nomeFonte(fonteId) };
       });
-      // Os encargos arredondados por serviço podem diferir em centavos do total da folha:
-      // a diferença vai para o maior serviço do mês, para tudo fechar com o Resumo da folha.
-      for (let m = 0; m < 12; m++) {
-        const dif = arred(r.total.mensal[m] - linhas.reduce((s, l) => s + l.mensal[m], 0));
-        if (dif !== 0 && linhas.length) {
-          const maior = linhas.reduce((a, b) => (b.mensal[m] > a.mensal[m] ? b : a));
-          maior.mensal = maior.mensal.map((v, i) => (i === m ? arred(v + dif) : v));
-        }
-      }
-      for (const l of linhas) l.anual = arred(l.mensal.reduce((s, v) => s + v, 0));
       folha = { linhas, mensal: r.total.mensal, anual: r.total.anual };
       if (r.alertas && r.alertas.semRateio + r.alertas.foraDe100 > 0) {
         avisoFolha = `${r.alertas.semRateio + r.alertas.foraDe100} funcionário(s) sem lotação válida: o custo deles aparece em "Sem lotação".`;

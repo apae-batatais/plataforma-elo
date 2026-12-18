@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { AvisoFolha } from '@/modulos/orcamento/telas/aviso-folha';
 import { redirect } from 'next/navigation';
 import { ErroPeriodo, lerResultadoPorPlano, type ResultadoPlano } from '@/modulos/orcamento/aplicacao/resultado-plano';
 import { CartaoNumero, LinhaPrevisto } from '@/modulos/orcamento/telas/execucao-partes';
@@ -98,6 +99,7 @@ export default async function ResultadoPorPlanoPagina({ searchParams }: { search
       </p>
       {r.nivel === 'escopo' && <Aviso tipo="info">Você vê só a despesa dos serviços do seu escopo. Receitas e Resultado não aparecem.</Aviso>}
       {r.nivel === 'totais' && <Aviso tipo="info">Você vê só a coluna Total geral. Áreas e serviços aparecem para a Diretoria, o Financeiro e as coordenações.</Aviso>}
+      <AvisoFolha folha={r.folha} aviso={r.avisoFolha} podeEscolher={r.podeEscolherFolha} />
       {!r.previsaoAprovada && <Aviso tipo="atencao">O previsto aparece quando a Diretoria aprovar a Previsão de {r.ano}.</Aviso>}
       <dl className="grid gap-3 print:hidden sm:grid-cols-3">
         {res && (

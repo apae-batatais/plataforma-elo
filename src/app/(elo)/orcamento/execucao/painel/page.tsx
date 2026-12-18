@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { AvisoFolha } from '@/modulos/orcamento/telas/aviso-folha';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { lerPainelExecucao } from '@/modulos/orcamento/aplicacao/execucao';
@@ -96,6 +97,7 @@ export default async function PainelDeExecucaoPagina({ searchParams }: { searchP
       {cabecalho}
       {r.nivel === 'escopo' && <Aviso tipo="info">Você vê só a despesa dos serviços do seu escopo. Receitas não aparecem.</Aviso>}
       {r.nivel === 'totais' && <Aviso tipo="info">Você vê só os totais. Serviço, grupo e fonte aparecem para a Diretoria e o Financeiro.</Aviso>}
+      <AvisoFolha folha={r.folha} aviso={r.avisoFolha} podeEscolher={r.podeEscolherFolha} />
       {!r.previsaoAprovada && <Aviso tipo="atencao">Sem Previsão aprovada em {r.ano}: mostramos só o realizado.</Aviso>}
       {pendente && (
         <div className="space-y-2">

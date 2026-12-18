@@ -280,6 +280,17 @@ export const FontesFolha = definirTabela({
 });
 
 /**
+ * Onde a folha prevista aparece nos painéis de execução (#403): Grupo de Contas e Item (opcionais) por ano.
+ * Vale a linha ativa mais recente do ano; `grupo_id` vazio = linha "Folha de pagamento (automática)".
+ */
+export const FolhaNoPlano = definirTabela({
+  schema: PLANILHA_ORCAMENTO,
+  tabela: 'FolhaNoPlano',
+  esquema: z.object({ ano: numero(), grupo_id: textoOpcional(), item_id: textoOpcional() }),
+});
+export type RegFolhaNoPlano = Registro<typeof FolhaNoPlano.esquema>;
+
+/**
  * Classificação de custo de cada Serviço (centro de custo), para a Análise por área:
  * direto (atende), indireto (apoio da área, rateado entre os diretos) ou despesa
  * (administrativo, rateado entre as áreas). Uma linha por serviço; sem linha = direto.
@@ -682,4 +693,4 @@ export type RegAreaPlano = Registro<typeof AreasPlano.esquema>;
 export type RegItemContabil = Registro<typeof ItensContabeis.esquema>;
 export type RegPlanoContas = Registro<typeof PlanoContas.esquema>;
 
-export const TABELAS_ORCAMENTO = [Postos, Componentes, Rateios, CalendarioPagamento, FeriasTiradas, SaldoFGTS, Parametros, GruposGasto, Fontes, Exercicios, Despesas, LancamentosRateio, Receitas, FontesFolha, CentrosCusto, Ajustes, ItensImportados, Contas, Saldos, AjustesConciliacao, MudancasClasse, Historico, HistoricoAnos, RegrasRateio, RegrasRateioParticipantes, BasesRateio, BasesRateioValores, FontesTermo, CategoriasPlanoOrigens, Realizado, Cedentes, Cedidos, ValoresCedidos, LotacaoCedidos, LimitesSustentabilidade, PoliticaReserva, UsosReserva, AreasPlano, ItensContabeis, PlanoContas] as const;
+export const TABELAS_ORCAMENTO = [Postos, Componentes, Rateios, CalendarioPagamento, FeriasTiradas, SaldoFGTS, Parametros, GruposGasto, Fontes, Exercicios, Despesas, LancamentosRateio, Receitas, FontesFolha, FolhaNoPlano, CentrosCusto, Ajustes, ItensImportados, Contas, Saldos, AjustesConciliacao, MudancasClasse, Historico, HistoricoAnos, RegrasRateio, RegrasRateioParticipantes, BasesRateio, BasesRateioValores, FontesTermo, CategoriasPlanoOrigens, Realizado, Cedentes, Cedidos, ValoresCedidos, LotacaoCedidos, LimitesSustentabilidade, PoliticaReserva, UsosReserva, AreasPlano, ItensContabeis, PlanoContas] as const;

@@ -315,6 +315,7 @@ const TIPOS: Record<string, Tipo> = {
   'receitas.m11': 'numero',
   'receitas.m12': 'numero',
   'fontes_folha.ano': 'inteiro',
+  'folha_no_plano.ano': 'inteiro',
   'centros_custo.atendidos': 'numero',
   'centros_custo.sessoes': 'numero',
   'centros_custo.area_m2': 'numero',
