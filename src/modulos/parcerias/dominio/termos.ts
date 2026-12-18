@@ -3,6 +3,8 @@
  * per capita, cronograma de desembolso, conferências, ocupação e alerta de vagas ociosas.
  */
 
+import { formatarValor } from '@/ui/formato';
+
 export const TIPOS_INSTRUMENTO = ['colaboracao', 'fomento', 'convenio', 'acordo_cooperacao', 'outro'] as const;
 export type TipoInstrumento = (typeof TIPOS_INSTRUMENTO)[number];
 export const NOME_TIPO: Record<TipoInstrumento, string> = {
@@ -37,7 +39,7 @@ export const nomeComparavel = (s: string) =>
 export const emCentavos = (v: number) => Math.round(v * 100);
 export const emReais = (c: number) => c / 100;
 export const arredondar = (v: number) => emReais(emCentavos(v));
-export const dinheiro = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+export const dinheiro = (v: number) => formatarValor(v, 'moeda');
 
 // --- meses ------------------------------------------------------------------
 export const mesDe = (data: string) => data.slice(0, 7);

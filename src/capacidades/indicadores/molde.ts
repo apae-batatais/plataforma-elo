@@ -3,6 +3,8 @@
  * Não lê planilha nem conhece app: cada módulo calcula os seus e devolve neste formato.
  */
 
+import { formatarValor } from '@/ui/formato';
+
 export type FormatoIndicador = 'numero' | 'pct' | 'dias' | 'moeda';
 /** "mais": quanto mais, melhor; "menos": quanto menos, melhor; "neutro": sem julgamento. */
 export type SentidoIndicador = 'mais' | 'menos' | 'neutro';
@@ -69,7 +71,7 @@ export function formatarIndicador(formato: FormatoIndicador, valor: number | nul
     case 'dias':
       return `${n(valor)} ${valor === 1 ? 'dia útil' : 'dias úteis'}`;
     case 'moeda':
-      return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+      return formatarValor(valor, 'moeda');
     default:
       return n(valor, 0);
   }
