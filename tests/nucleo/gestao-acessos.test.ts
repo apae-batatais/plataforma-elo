@@ -30,8 +30,8 @@ describe('primeiro acesso de produção', () => {
 
     const coord = await como(`coord.ur@${DOMINIO}`);
     expect(coord.autorizado).toBe(true);
-    expect(coord.temPermissao('core.pessoas.ver', { tipo: 'servico', codigo: 'ur' })).toBe(true);
-    expect(coord.temPermissao('core.pessoas.ver')).toBe(false);
+    expect(coord.temPermissao('core.pessoas.ler', { tipo: 'servico', codigo: 'ur' })).toBe(true);
+    expect(coord.temPermissao('core.pessoas.ler')).toBe(false);
 
     const painel = await painelDeAcessos(p, await admin());
     expect(painel.usuarios).toEqual([
@@ -69,11 +69,11 @@ describe('retirar acesso', () => {
   it('retirar perfil e desativar usuário não apagam nada e cortam o acesso', async () => {
     await cadastrarUsuario(p, await admin(), { email: `ana@${DOMINIO}`, nome: 'Ana' }, DOMINIO);
     await atribuirPerfil(p, await admin(), { email: `ana@${DOMINIO}`, perfil: 'diretoria', escopoTipo: 'global', escopo: null });
-    expect((await como(`ana@${DOMINIO}`)).temPermissao('core.pessoas.ver')).toBe(true);
+    expect((await como(`ana@${DOMINIO}`)).temPermissao('core.pessoas.ler')).toBe(true);
 
     const atrib = (await lerTabela(p, Atribuicoes)).todos()[0];
     await encerrarAtribuicao(p, await admin(), atrib.id, atrib.versao);
-    expect((await como(`ana@${DOMINIO}`)).temPermissao('core.pessoas.ver')).toBe(false);
+    expect((await como(`ana@${DOMINIO}`)).temPermissao('core.pessoas.ler')).toBe(false);
 
     const conta = (await lerTabela(p, Usuarios)).todos()[0];
     await desativarUsuario(p, await admin(), conta.id, conta.versao);

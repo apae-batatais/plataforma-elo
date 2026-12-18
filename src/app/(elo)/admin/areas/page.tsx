@@ -22,7 +22,9 @@ export default async function AreasAdmin({ searchParams }: { searchParams: Promi
   const usuario = await usuarioLogado();
   if (!usuario) redirect('/entrar');
   if (usuario.estruturaPendente) redirect('/admin/estrutura');
-  if (!usuario.autorizador.temPermissao('core.organizacao.gerenciar')) redirect('/');
+  if (!usuario.autorizador.temPermissao('core.areas.ler')) redirect('/');
+  const podeEscrever = usuario.autorizador.temPermissao('core.areas.escrever');
+  const podeExcluir = usuario.autorizador.temPermissao('core.areas.excluir');
   const app = await obterAplicacao();
   const [areas, servicos] = await lerTabelas(app.planilhas, [Areas, Servicos] as const);
   const ativas = areas.ativos();
@@ -36,6 +38,7 @@ export default async function AreasAdmin({ searchParams }: { searchParams: Promi
         titulo="Áreas"
         descricao="As áreas agrupam os serviços (centros de custo) no orçamento e nos perfis de acesso. O nome de cada área é único."
         acoes={
+          podeEscrever && (
           <JanelaFormulario
             rotulo={
               <>
@@ -54,10 +57,11 @@ export default async function AreasAdmin({ searchParams }: { searchParams: Promi
               </BotaoEnviar>
             </form>
           </JanelaFormulario>
+          )
         }
       />
 
-      {emEdicao && (
+      {emEdicao && podeEscrever && (
         <JanelaFormulario rotulo={null} abrirAoCarregar voltarPara="/admin/areas" titulo={`Alterar “${emEdicao.nome}”`}>
           <form action={acaoEditarArea} className="space-y-4">
             <input type="hidden" name="id" value={emEdicao.id} />
@@ -91,9 +95,12 @@ export default async function AreasAdmin({ searchParams }: { searchParams: Promi
               codigo: <span className="text-texto-suave">{a.codigo}</span>,
               acoes: (
                 <div className="flex justify-end gap-1">
+                  {podeEscrever && (
                   <LinkBotao href={`/admin/areas?editar=${a.id}`} scroll={false} variante="icone" aria-label={`Alterar ${a.nome}`} title="Alterar">
                     <IconeEditar tamanho={16} />
                   </LinkBotao>
+                  )}
+                  {podeExcluir && (
                   <FormularioConfirmado
                     acao={acaoExcluirArea}
                     campos={{ id: a.id, versao: a.versao }}
@@ -108,6 +115,7 @@ export default async function AreasAdmin({ searchParams }: { searchParams: Promi
                     }
                     confirmar="Excluir área"
                   />
+                  )}
                 </div>
               ),
             },
@@ -115,12 +123,14 @@ export default async function AreasAdmin({ searchParams }: { searchParams: Promi
         })}
       />
 
+      {podeExcluir && (
       <Excluidos
         titulo="Áreas excluídas"
         itens={areas.todos().filter((a) => a.ativo === false).map((a) => ({ id: a.id, versao: a.versao, nome: a.nome, detalhe: a.codigo }))}
         acao={acaoReativarArea}
         mensagem="A área volta a aparecer nas listas de Serviços e de Acessos."
       />
+      )}
     </div>
   );
 }

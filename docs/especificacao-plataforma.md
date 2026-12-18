@@ -900,3 +900,206 @@ também o nome novo.
 - Entrega 3: os formulários dos três apps têm a mesma seção "Quem e quando"; na Assistência Social o nome aparece só ao buscar
   a pessoa e, depois de escolhida, só as iniciais; um erro ao gravar não apaga o que foi digitado.
 - `npm run verificar` e `npm run build` verdes.
+
+## Navegação da Administração: menu por assunto, ação principal primeiro e exclusão bloqueada (proposta #382)
+
+### Objetivo e para quem
+Três melhorias de navegação, sem mudar nenhuma regra de negócio: (1) o menu "Administração" agrupado por
+assunto, como a seção "Apps"; (2) a ação principal à frente nos cabeçalhos com cadastro em lote;
+(3) o botão de excluir avisa, antes da confirmação, quando a exclusão já se sabe impossível. Para quem
+usa a Administração (diretoria, coordenação de serviço, departamento pessoal etc.).
+
+### Usuários e permissões
+Nada muda: cada item continua aparecendo só para quem tem a permissão de hoje (`navegacao.ts`), e o
+servidor continua recusando a exclusão com vínculo (`excluirArea`, `excluirServico`). O bloqueio na tela é
+só um aviso antecipado; não substitui a regra.
+
+### Entidades
+Nenhuma aba nova ou alterada. Mudança no Núcleo (a Diretoria aprova ao aprovar este PR): `src/ui/casca.tsx`,
+`src/ui/grupos-do-menu.ts`, `src/ui/confirmar.tsx` e `src/nucleo/acesso/gestao.ts`.
+
+### Regras de negócio (cada uma com teste)
+1. **Grupos do menu.** Os itens de Administração ganham o assunto (`secao`):
+   - **Pessoas e acesso:** Acessos, Encarregado de dados.
+   - **Estrutura:** Áreas, Serviços, Feriados.
+   - **Gestão de pessoas:** Cargos, Modelos de etapas, Vagas e candidatos.
+   - **Sistema:** Conexão com o banco, Atualização do Elo.
+   A ordem dentro de cada grupo e a regra de quem vê cada item não mudam.
+2. **Quando agrupar.** Com 5 itens ou menos, a lista continua simples, sem títulos (perfil com poucos
+   itens não gasta clique à toa). Com 6 ou mais, aparecem os grupos. Grupo vazio não aparece.
+3. **Abre e fecha.** Mesma regra dos grupos de app (`grupoAberto`): o grupo da tela atual fica aberto;
+   nos demais vale a escolha da pessoa, lembrada no navegador (`chaveDoGrupo('administracao', título)`);
+   sem escolha, recolhido. Alerta "Atualizar" de "Atualização do Elo" aparece também no título do grupo
+   "Sistema" quando ele está recolhido, para a pendência não sumir.
+4. **Ação principal primeiro.** Nos cabeçalhos de Acessos e Serviços a ordem passa a ser: "Dar acesso" /
+   "Adicionar serviço" (principal), depois "Atribuir perfil" e "Cadastrar em lote" (secundárias). Vale
+   para qualquer cabeçalho novo com principal e secundárias.
+5. **Exclusão já sabidamente impossível.** As verificações de `excluirArea` e `excluirServico` viram
+   funções de consulta (`impedimentoParaExcluirArea`, `impedimentoParaExcluirServico`) que devolvem o texto
+   do motivo ou nada; a própria exclusão usa as mesmas funções, para tela e servidor nunca divergirem.
+   Impedimentos de área: serviços ativos nela e perfis de acesso de escopo área. De serviço: perfis de
+   acesso de escopo serviço e pessoas vinculadas. A página lê as tabelas que já lê, mais `Atribuicoes` e
+   `VinculosServico` na de Serviços.
+6. **Testes:** (a) a navegação agrupa pelas quatro seções, com 6 itens ou mais, e fica plana com 5 ou menos
+   (perfil só com Acessos e Feriados, por exemplo); (b) cada item continua só para quem tem a permissão;
+   (c) `grupoAberto` com a chave da Administração; (d) os impedimentos devolvem o mesmo texto que a exclusão
+   lança, para área e serviço, com e sem vínculo; (e) excluir com vínculo continua recusado no servidor.
+
+### Telas
+**Menu lateral (todas as telas).** Quem usa: quem administra, e quer chegar à tela certa. Caminho: o
+grupo da tela atual já vem aberto; outra tela são 2 cliques (abrir o grupo, escolher). Componentes:
+mesma lista recolhível de `casca.tsx` usada nos apps, com título do grupo como botão (`aria-expanded`),
+sem componente novo. Menu recolhido (só ícones): mostra os itens soltos, sem títulos, como hoje. Celular
+(gaveta): igual ao computador. Teclado: Tab percorre títulos e itens; Enter/Espaço abre e fecha.
+
+**Cabeçalhos de Acessos e Serviços.** Primeira dobra: título, descrição e, à direita, a ação principal
+("Dar acesso", "Adicionar serviço") como primeiro botão, seguida das secundárias discretas. Em celular, os
+botões quebram de linha mantendo essa ordem. A ordem do teclado acompanha a visual.
+
+**Excluir em Áreas e Serviços.** Quem usa: quem organiza a estrutura. O ícone de lixeira de uma linha
+com vínculo aparece apagado (tom suave, sem vermelho no passar do mouse) e a dica diz o motivo curto
+("Tem 3 serviços; mude antes de excluir"). Ele **continua clicável**, para funcionar no celular e no
+teclado: abre uma janela com o título "Não dá para excluir “<nome>” agora", o motivo completo (o mesmo
+texto de hoje) e **um só botão, "Entendi"**; o botão vermelho "Excluir …" não existe nesse caso. Para
+quem não tem vínculo nada muda. Estados: sem vínculo = confirmação como hoje; com vínculo = janela de
+aviso; gravando e erro, como hoje (`BotaoEnviar`, `?erro=`). Componente: `FormularioConfirmado` ganha a
+propriedade opcional `bloqueio` (texto do motivo); quando presente, troca a ação por "Entendi" e apaga o
+ícone. Como o motivo não é só cor, vem em texto na dica e na janela.
+
+**Sugestões de melhoria (a Diretoria decide):**
+- Na janela de aviso de uma área, um link "Ver serviços desta área" (e, no serviço, "Ver acessos") levando à
+  tela onde se resolve. Custo: um link e um filtro por endereço por tela.
+- Cargos, Modelos de etapas e Vagas e candidatos usam o mesmo ícone de pessoas no menu; ícones distintos
+  ajudam no menu recolhido.
+- Ajuda: passo a passo "Excluir uma área ou um serviço com vínculo" (obrigatório na entrega).
+
+### Fica de fora
+Mudar quem vê cada item; mudar as regras de exclusão; menu "Administração" recolhível como um todo; mudar
+a seção "Apps"; telas de outros apps (Orçamento, Requisições etc.), que têm exclusões próprias.
+
+### Frentes
+`telas` (menu, cabeçalhos, janela de aviso, Ajuda) e `regras e dados` (funções de impedimento e testes).
+Sem `infraestrutura`.
+
+### Entregas
+Uma só, conferível na prévia.
+
+### Critérios de pronto (na prévia)
+- Como Diretoria: Administração mostra 4 grupos; só o da tela atual vem aberto; abrir e fechar fica
+  lembrado ao recarregar.
+- Em Acessos e Serviços, "Dar acesso" e "Adicionar serviço" são os primeiros botões.
+- Em Áreas, a lixeira de uma área com serviços aparece apagada e abre a janela "Não dá para excluir", só
+  com "Entendi"; de uma área sem serviços, abre a confirmação de sempre.
+- Idem em Serviços com perfil de acesso ou pessoa vinculada.
+- Perfil com poucos itens de Administração vê a lista simples.
+- Na janela "Não dá para excluir", o link "Ver serviços desta área" (área) ou "Ver acessos" (serviço) leva à
+  tela já filtrada.
+- Cargos, Modelos de etapas e Vagas e candidatos têm ícones diferentes no menu recolhido.
+- Ajuda atualizada; `npm run verificar` e `npm run build` verdes.
+
+### Decisões tomadas sozinho (e o custo se estiverem erradas)
+- **Os quatro grupos e seus nomes.** Se a Diretoria preferir outro agrupamento, é trocar a lista de seções
+  em `navegacao.ts`; custo baixo.
+- **Limite de 5 itens para agrupar.** Se quiser sempre agrupado, remove-se a regra 2; custo baixo.
+- **Janela de aviso em vez de botão desativado de vez.** Botão desativado não recebe foco nem dica no
+  celular e esconderia o motivo. Se a Diretoria preferir desativado, perde-se a explicação no celular.
+- **Principal à esquerda das secundárias** (e não só destacada pela cor). Se o costume da casa for o
+  principal à direita, desfaz-se a ordem; custo baixo.
+- **Sem critério de sucesso medido:** a proposta deixou "a confirmar"; uso o da seção acima (cliques e
+  tentativas de exclusão recusadas). Não há medição automática.
+
+### Decisões da Diretoria na conferência (18/12/2026)
+1. **Grupos do menu:** os quatro grupos e seus nomes ficam como propostos (regra 1).
+2. **Quando agrupar:** mantido o limite de 5 itens; com 5 ou menos, lista simples (regra 2).
+3. **Exclusão impossível:** janela de aviso com "Entendi", não botão desativado (Telas).
+4. **Ação principal:** à esquerda das secundárias (regra 4).
+5. **Link para resolver o vínculo:** entra nesta entrega. Na janela de aviso, "Ver serviços desta área"
+   (área) e "Ver acessos" (serviço) levam à tela filtrada pelo endereço.
+6. **Ícones distintos:** entram nesta entrega. Cargos, Modelos de etapas e Vagas e candidatos deixam de
+   usar o mesmo ícone de pessoas no menu.
+
+## Erros das ações de Administração visíveis dentro da janela (proposta #381)
+
+### Objetivo e para quem
+
+Quem administra o Elo (Acessos, Áreas, Serviços, Cargos, Modelos de etapas, Vagas, Feriados, Encarregado de dados) precisa
+saber, na hora, por que uma ação foi recusada (nome repetido, área com serviço vinculado, versão desatualizada) e não
+perder o que digitou.
+
+### O que a conferência do código mostrou (diferente da proposta)
+
+A proposta diz que as 8 telas "nunca leem o `erro`". Na leitura do código, o `executar()` de
+`src/app/(elo)/admin/acoes.ts` redireciona para `?erro=<mensagem>` e o layout `(elo)` já traz o `Notificacao`
+(`src/ui/notificacao.tsx`), que lê `?erro=` em qualquer página e mostra o aviso "Não foi possível concluir" no topo do
+conteúdo, sem sumir sozinho. Ou seja, a mensagem **deve** aparecer; o Desenvolvedor confirma isso na prévia antes de
+mexer. Se aparecer, o problema real é outro, e é ele que esta entrega resolve:
+
+1. A janela de confirmação ou de cadastro **fecha** e a recarga da página joga a pessoa para o topo; o aviso fica fora da
+   janela e longe do botão que ela apertou.
+2. Nos formulários de cadastro e edição, **o que foi digitado se perde** quando há erro (a página recarrega).
+3. O aviso é genérico e só some quando a pessoa sai da página; o endereço fica com `?erro=` (recarregar repete o aviso).
+
+Se o aviso do topo **não** aparecer em alguma das 8 telas, isso é defeito da própria tela e entra na mesma entrega.
+
+### Regras (cada uma com teste)
+
+1. Toda ação de Administração que termina em `ErroValidacao`, `ErroConflito` ou `ErroPermissao` devolve o erro **ao
+   formulário que a enviou**, sem redirecionar; o formulário e a janela continuam abertos, com os campos como a pessoa
+   deixou, e a mensagem aparece dentro da janela, acima do botão de envio (`Aviso tipo="erro"`).
+2. Em caso de sucesso nada muda: redireciona com `?ok=` e a confirmação some sozinha.
+3. Qualquer outro erro (falha inesperada) continua subindo como hoje (página de erro); nunca vira mensagem com detalhe técnico.
+4. Ação de confirmação sem campos (excluir, desativar, retirar perfil): o erro aparece **dentro da própria janela de
+   confirmação**, que continua aberta, com o botão "Fechar".
+5. Defesa em profundidade: o aviso do topo (`Notificacao`) continua valendo para qualquer ação que ainda redirecione com
+   `?erro=` (outros apps); esta entrega não o remove.
+6. Nenhuma regra de negócio muda; só a forma de devolver o erro. Quem vê e quem altera continua igual (`core.organizacao.gerenciar` e as permissões já usadas).
+
+### Telas
+
+- **Quem usa:** administrador. **Caminho mais curto:** o mesmo de hoje (abrir a janela, preencher, enviar); em caso de
+  erro, 0 cliques extras: corrige o campo e envia de novo.
+- **Primeira dobra:** a janela aberta mostra o erro logo abaixo do título do formulário, antes dos campos? Não: fica
+  acima do botão de envio, e a janela rola até ele (`role="alert"` já anuncia para leitor de tela).
+- **Componentes de `src/ui/`:** `Aviso`, `JanelaFormulario`, `FormularioConfirmado`, `BotaoEnviar`, `Campo`. Falta uma
+  peça: um formulário com estado de erro compartilhado (`useActionState`), usado pelas 8 telas. É um componente novo em
+  `src/ui/` (mudança no Núcleo; a Diretoria aprova ao aprovar este PR). `JanelaFormulario` e `FormularioConfirmado`
+  passam a aceitar uma ação que devolve `{ erro?: string }`.
+- **Estados:** gravando (botão "Cadastrando…"/"Salvando…" já existentes); erro (mensagem da regra, ex.: "Já existe uma
+  área com esse nome."); gravou (janela fecha, confirmação no topo); sem permissão (mensagem do `ErroPermissao` na janela).
+- **Formulário:** campos, rótulos e dicas como estão; só some a perda do que foi digitado.
+- **Celular e teclado:** o foco vai para o aviso de erro ao aparecer; a ordem de tabulação continua campos → enviar → fechar.
+- **Sugestão de experiência:** padronizar os textos de erro das regras (frase completa, diz o que fazer) numa revisão
+  das mensagens de `gestao.ts`; fora desta entrega.
+
+### Fica de fora
+
+Mudar mensagens das regras, outros apps (a mesma troca pode ser feita neles depois), a página "Conexão com o banco" e
+"Atualização do Elo".
+
+### Frentes
+
+`telas` (componente de formulário com erro, janelas) e `regras e dados` (as ações passam a devolver o erro em vez de
+redirecionar; testes de cada ação recusada).
+
+### Entregas
+
+Uma só entrega: componente + as 8 telas. Se passar de ~25 arquivos, dividir em Acessos/Áreas/Serviços e as demais.
+
+### Critérios de pronto (na prévia)
+
+Em cada tela: cadastrar com nome repetido, excluir área/serviço com vínculo e salvar uma edição desatualizada mostram a
+mensagem **dentro da janela**, com o texto digitado preservado; o sucesso continua mostrando a confirmação no topo.
+`npm run verificar` e `npm run build` verdes.
+
+### Decisões tomadas sozinho (e o custo se estiverem erradas)
+
+- Manter o `Notificacao` do topo como segunda camada: custo baixo; se a Diretoria preferir só a janela, é remover uma linha depois.
+- Não abrir ADR: é padrão de tela, não decisão de arquitetura. Se errado, vira ADR depois sem retrabalho de código.
+- Não perguntar à Diretoria antes: a proposta já indica a preferência pelo padrão da tela de Pessoas (`useActionState`).
+
+### Decisões da Diretoria na conferência (18/12/2026)
+
+1. **Erro dentro da janela, com o texto digitado preservado** (regras 1 a 4), como especificado.
+2. **Aprovado o componente novo em `src/ui/`** (formulário com estado de erro compartilhado) e a mudança em `JanelaFormulario`
+   e `FormularioConfirmado`.
+3. O aviso do topo (`Notificacao`) continua como segunda camada (regra 5); levar a mesma solução aos outros apps fica para depois.

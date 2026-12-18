@@ -44,6 +44,10 @@ export interface Instituicao {
   bancoProjeto?: string;
   /** Endereço de conexão do banco, **cifrado**. Nunca vai para tela, log nem navegador. */
   bancoConexao?: string;
+  /** Apps do plano contratado mais os complementos (ADR-048). Ausente = instituição isenta: todos os apps. */
+  appsLiberados?: readonly string[];
+  /** Suspensa pela rotina por falta de pagamento (a tela de suspensão explica o motivo; #357). */
+  suspensaPorPagamento?: boolean;
 }
 
 const esquemaGeral = z.object({
@@ -128,6 +132,18 @@ export const INSTITUICOES_DEMONSTRACAO: Instituicao[] = [
     codigo: 'modelo',
     nome: 'Instituição Exemplo B',
     nomeCompleto: 'Instituição Exemplo B (fictícia)',
+    dominio: 'exemplo.local',
+    enderecos: [],
+    situacao: 'ativa',
+    planilhas: {},
+    administradoresIniciais: [],
+    remetenteEmail: 'nao-responda@exemplo.local',
+    unidades: UNIDADES_FICTICIAS,
+  },
+  {
+    codigo: 'vencida',
+    nome: 'Instituição Exemplo C',
+    nomeCompleto: 'Instituição Exemplo C (fictícia)',
     dominio: 'exemplo.local',
     enderecos: [],
     situacao: 'ativa',

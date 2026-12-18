@@ -5,6 +5,7 @@ import { ErroArmazenamento, ErroEstruturaAusente } from '@/nucleo/armazenamento/
 import { lerTabelas } from '@/nucleo/dados/tabela';
 import { menuDoUsuario } from '@/nucleo/modulos/registro';
 import { obterAplicacao } from '@/plataforma/aplicacao';
+import { bloqueioDoPlano } from '../app-fora-do-plano';
 import { ConfiguracaoInvalida } from '../configuracao-invalida';
 import { usuarioLogado } from '@/plataforma/sessao';
 
@@ -12,6 +13,8 @@ export default async function LayoutOrcamento({ children }: { children: React.Re
   const usuario = await usuarioLogado();
   if (!usuario) redirect('/entrar');
   if (usuario.estruturaPendente) redirect('/admin/estrutura');
+  const foraDoPlano = await bloqueioDoPlano('orcamento');
+  if (foraDoPlano) return foraDoPlano;
   const [app] = menuDoUsuario([manifesto], usuario.autorizador.permissoes());
   if (!app) redirect('/');
   try {

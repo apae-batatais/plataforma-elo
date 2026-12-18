@@ -14,7 +14,7 @@ import { ErroPermissao, type Autorizador } from '@/nucleo/acesso/autorizador';
 import { atualizar, inserir, lerTabela, type Dados } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { appsQueSaem, CICLOS, COMPLEMENTOS, PLANOS, type Ciclo, type Complemento, type Plano } from './planos';
-import { PERMISSAO_ASSINATURAS, ErroRede } from './rede';
+import { PERMISSAO_ASSINATURAS, ErroRede, mudarSituacao } from './rede';
 import { Assinaturas, Instituicoes, Pagamentos } from './tabelas';
 
 /** Dias de tolerância depois do vencimento, antes da suspensão (decisão da Diretoria, 11/12/2026). */
@@ -115,6 +115,22 @@ export async function assinaturasDaRede(p: Dados, quem: Autorizador, hoje = hoje
       } satisfies LinhaAssinatura,
     ]),
   );
+}
+
+/** O que a instituição vê do próprio plano (sem pagamentos nem valores). Nulo = isenta. */
+export interface PlanoDaInstituicao {
+  plano: Plano;
+  ciclo: Ciclo;
+  complementos: Complemento[];
+  vencimento: string | null;
+  situacao: SituacaoDoPagamento;
+}
+
+/** Plano da própria instituição; a plataforma só chama com o código da instituição da requisição. */
+export async function planoDaInstituicao(p: Dados, codigo: string, hoje = hojeEmBrasilia()): Promise<PlanoDaInstituicao | null> {
+  const a = (await lerTabela(p, Assinaturas)).ativos().find((x) => x.instituicao === codigo);
+  if (!a) return null;
+  return { plano: a.plano, ciclo: a.ciclo, complementos: complementosDe(a.complementos), vencimento: a.vencimento, situacao: situacaoDoPagamento(a.vencimento, hoje) };
 }
 
 /** Quantas estão em atraso (vence hoje não conta) e quantas vencem nos próximos 7 dias. */
@@ -239,13 +255,20 @@ export async function preverPagamento(p: Dados, quem: Autorizador, codigo: strin
   return novoVencimento(a.ciclo, recebidoEm, a.vencimento);
 }
 
+async function reativarSePagou(p: Dados, quem: Autorizador, codigo: string): Promise<boolean> {
+  const inst = await instituicaoPorCodigo(p, codigo);
+  if (inst.situacao !== 'suspensa') return false;
+  await mudarSituacao(p, quem, inst.id, inst.versao, 'ativa');
+  return true;
+}
+
 export async function marcarPagamento(
   p: Dados,
   quem: Autorizador,
   codigo: string,
   dados: { recebidoEm?: string; valorReais?: string },
   hoje = hojeEmBrasilia(),
-): Promise<{ novoVencimento: string }> {
+): Promise<{ novoVencimento: string; reativada: boolean }> {
   exigirAssinaturas(quem);
   await instituicaoPorCodigo(p, codigo);
   const a = (await lerTabela(p, Assinaturas)).ativos().find((x) => x.instituicao === codigo);
@@ -268,7 +291,9 @@ export async function marcarPagamento(
   await registrarAuditoria(p, { usuario: quem.email, acao: 'inclusao', entidade: 'Pagamentos', registroId: pagamento.id });
   const { colunasAlteradas } = await atualizar(p, Assinaturas, a.id, a.versao, { vencimento: novo, aviso_vencimento_em: null, aviso_suspensao_em: null } as never, { email: quem.email });
   await registrarAuditoria(p, { usuario: quem.email, acao: 'alteracao', entidade: 'Assinaturas', registroId: a.id, detalhes: { colunas: colunasAlteradas.length ? colunasAlteradas : ['vencimento'] } });
-  return { novoVencimento: novo };
+  // Regra 7: pagar reativa só quem foi suspensa por falta de pagamento; suspensão à mão nunca é desfeita aqui.
+  const reativada = a.suspensa_por_falta_de_pagamento && (await reativarSePagou(p, quem, codigo));
+  return { novoVencimento: novo, reativada };
 }
 
 /** Estorna o último pagamento ainda válido: o vencimento volta ao que era antes dele. */

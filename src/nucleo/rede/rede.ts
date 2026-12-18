@@ -21,6 +21,7 @@ import { UNIDADES_PADRAO } from '@/nucleo/estrutura/dados-iniciais';
 import { conferirEstrutura, prepararEstrutura, type EstruturaDosModulos, type ResultadoPreparacao } from '@/nucleo/estrutura/preparar';
 import { emailDoDominio, ErroEmail, type EnviadorDeEmail } from '@/nucleo/email/email';
 import { RegistrosAuditoria } from '@/nucleo/estrutura/tabelas';
+import { appsLiberados, COMPLEMENTOS, type Complemento } from './planos';
 import { AdministradoresRede, Assinaturas, Instituicoes, Pagamentos, SITUACOES_INSTITUICAO, type RegInstituicao } from './tabelas';
 
 export class ErroRede extends Error {}
@@ -127,7 +128,14 @@ export function instituicaoDoRegistro(r: RegInstituicao): Instituicao {
 
 /** Instituições cadastradas na rede (para descobrir a instituição pelo endereço; sem pessoas). */
 export async function instituicoesCadastradas(p: Dados): Promise<Instituicao[]> {
-  return (await lerTabela(p, Instituicoes)).ativos().map((r) => instituicaoDoRegistro(r as RegInstituicao));
+  const [inst, assinaturas] = await Promise.all([lerTabela(p, Instituicoes), lerTabela(p, Assinaturas)]);
+  const liberados = new Map(assinaturas.ativos().map((a) => [a.instituicao, appsLiberados(a.plano, (a.complementos ?? '').split(',').map((c) => c.trim()).filter((c): c is Complemento => (COMPLEMENTOS as readonly string[]).includes(c)))]));
+  return inst.ativos().map((r) => {
+    const i = instituicaoDoRegistro(r as RegInstituicao);
+    const apps = liberados.get(i.codigo);
+    const porPagamento = assinaturas.ativos().some((a) => a.instituicao === i.codigo && a.suspensa_por_falta_de_pagamento);
+    return { ...i, ...(apps ? { appsLiberados: apps } : {}), ...(porPagamento ? { suspensaPorPagamento: true } : {}) };
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -252,6 +260,7 @@ export async function mudarSituacao(
   id: string,
   versao: number,
   situacao: (typeof SITUACOES_INSTITUICAO)[number],
+  motivo?: 'falta_de_pagamento',
 ): Promise<void> {
   exigir(quem);
   const alvo = (await lerTabela(p, Instituicoes)).porId(id);
@@ -270,8 +279,16 @@ export async function mudarSituacao(
     acao: 'alteracao',
     entidade: 'Instituicoes',
     registroId: id,
-    detalhes: { colunas: ['situacao'], situacao },
+    detalhes: motivo ? { colunas: ['situacao'], situacao, motivo } : { colunas: ['situacao'], situacao },
   });
+  // Saiu da suspensão (à mão ou ao pagar): a marca "suspensa por falta de pagamento" não vale mais (#357).
+  if (alvo.situacao === 'suspensa' && situacao !== 'suspensa') {
+    const a = (await lerTabela(p, Assinaturas)).ativos().find((x) => x.instituicao === alvo.codigo);
+    if (a?.suspensa_por_falta_de_pagamento) {
+      await atualizar(p, Assinaturas, a.id, a.versao, { suspensa_por_falta_de_pagamento: false } as never, { email: quem.email });
+      await registrarAuditoria(p, { usuario: quem.email, acao: 'alteracao', entidade: 'Assinaturas', registroId: a.id, detalhes: { colunas: ['suspensa_por_falta_de_pagamento'] } });
+    }
+  }
 }
 
 /**

@@ -6,12 +6,15 @@ import { lerTabelas } from '@/nucleo/dados/tabela';
 import { menuDoUsuario } from '@/nucleo/modulos/registro';
 import { obterAplicacao } from '@/plataforma/aplicacao';
 import { usuarioLogado } from '@/plataforma/sessao';
+import { bloqueioDoPlano } from '../app-fora-do-plano';
 import { ConfiguracaoInvalida } from '../configuracao-invalida';
 
 export default async function LayoutParcerias({ children }: { children: React.ReactNode }) {
   const usuario = await usuarioLogado();
   if (!usuario) redirect('/entrar');
   if (usuario.estruturaPendente) redirect('/admin/estrutura');
+  const foraDoPlano = await bloqueioDoPlano('parcerias');
+  if (foraDoPlano) return foraDoPlano;
   const [app] = menuDoUsuario([manifesto], usuario.autorizador.permissoes());
   if (!app) redirect('/');
   try {

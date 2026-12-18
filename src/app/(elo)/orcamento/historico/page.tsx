@@ -9,6 +9,7 @@ import { LinkBotao } from '@/ui/botao';
 import { Linhas, type Formato } from '@/ui/graficos';
 import { CabecalhoPagina, EstadoVazio, Etiqueta } from '@/ui/pagina';
 import { TabelaDados, type ColunaDados, type LinhaDados } from '@/ui/tabela-dados';
+import { formatarValor } from '@/ui/formato';
 
 export const metadata: Metadata = { title: 'Histórico — indicadores' };
 
@@ -26,7 +27,7 @@ const GRAFICOS: { chave: Chave; titulo: string; formato: Formato; explicacao: st
   { chave: 'coberturaSaldoLivre', titulo: 'Cobertura do saldo livre', formato: 'numero', explicacao: 'Quantos meses de despesa média o saldo livre do fim do ano cobre.' },
 ];
 
-const reais = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const reais = (v: number) => formatarValor(v, 'moeda');
 const pct = (v: number) => `${v.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
 
 function Bloco({ titulo, descricao, children }: { titulo: string; descricao: string; children: ReactNode }) {

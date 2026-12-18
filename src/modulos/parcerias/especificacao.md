@@ -282,3 +282,169 @@ As regras (quem vê, quem altera, cálculos de parcelas, aportes, rascunho vindo
 1. `numeric` sem casas fixas (e não `numeric(14,2)`), porque o valor per capita e o resultado de contas podem ter mais casas. Custo: se a Diretoria quiser centavos fixos, é migração nova.
 2. `projeto_origem_id` e `servico` continuam texto **sem** chave estrangeira (apontam para outro módulo e para o Núcleo; módulo não liga tabela de outro por chave).
 3. Produção: instituição com banco criado usa Parcerias no Postgres; sem banco criado, segue na planilha, como hoje.
+
+## Cadastro de fonte: cronograma em tabela, plano com contrapartida e sugestão de ligação (issue #407)
+
+- Situação: especificação de 18/12/2026, aprovada pela Diretoria em 18/12/2026 (decisões abaixo). Sem ADR: não muda a arquitetura (uma coluna nova
+  e uma leitura a mais no catálogo, ambas dentro do que as ADR-020 e ADR-042 já permitem).
+- Vale para os formulários **Novo termo** (passo das fontes) e **Adicionar fonte** (ficha do termo), que usam o mesmo componente
+  `CamposFonte` (`telas/campos-fonte.tsx`). Aporte não muda nesta entrega (ver "Fica de fora").
+- Decisões da Diretoria na issue: manter os dois cadastros (Fonte do termo em Parcerias e Fonte de Recursos no Orçamento) e
+  só facilitar a ligação; cronograma em tabela única; plano de aplicação em tabela com "Valor da parceria" e "Valor de
+  contrapartida"; o campo único de contrapartida da fonte deixa de existir.
+
+### Entidades (mudanças)
+
+| Tabela | Mudança |
+| --- | --- |
+| `TermoFonteCategorias` (`termo_fonte_categorias`) | + `contrapartida` (número opcional, padrão 0): valor de recurso próprio que entra nessa categoria. O `valor` atual passa a se chamar, na tela, "Valor da parceria" (a coluna não muda de nome) |
+| `TermoFontes` (`termo_fontes`) | `recursos_proprios` **deixa de ser gravado**: a coluna fica no banco (nada é apagado, regra 6 do `CLAUDE.md`) e é lida só como valor antigo, enquanto a fonte não tiver contrapartida por categoria |
+
+A migração `0004_parcerias.sql` não se edita (já aplicada). A mudança vem numa migração nova (próximo número livre na construção) com
+`ALTER TABLE parcerias.termo_fonte_categorias ADD COLUMN contrapartida numeric NOT NULL DEFAULT 0`. Nenhum dado é reescrito.
+`TermoFonteParcelas` e `Termos.recursos_proprios` (o do **termo**) não mudam.
+
+### Regras de negócio (com teste)
+
+29. **Contrapartida da fonte = soma da coluna "Valor de contrapartida"** das categorias ativas da fonte. É sempre calculada,
+    nunca digitada. Vale em todo lugar que hoje lê `recursosProprios` da fonte: ficha do termo, `termosParaOrcamento`,
+    `termoParaProjeto` e o catálogo do Projetos. A forma do catálogo não muda; só a origem do número.
+30. **Fonte antiga, sem contrapartida por categoria:** se a fonte tem `recursos_proprios` gravado e nenhuma categoria com
+    contrapartida, o valor antigo continua valendo como contrapartida da fonte (nada some nem muda de valor na Orçamento) e a
+    ficha mostra o aviso "Contrapartida de R$ X informada antes da tabela: distribua pelas categorias". Assim que alguma
+    categoria da fonte ganha contrapartida, vale a soma das categorias e o valor antigo deixa de contar. Não há conversão
+    automática: o Elo não adivinha em que categoria a contrapartida entra.
+31. **Conferência do plano (regra 13 ajustada):** a soma de "Valor da parceria" das categorias deve bater com o valor da fonte
+    (aviso, não bloqueia, como hoje). A **contrapartida não entra nessa soma**: ela é recurso além do valor da parceria.
+    O aviso mostra as duas somas em separado: "Valor da parceria: R$ X de R$ Y da fonte" e "Contrapartida: R$ Z".
+32. **Categoria:** nome obrigatório e único dentro da fonte (sem diferença de acento ou maiúscula). Pode ter só contrapartida
+    (valor da parceria 0) ou só valor da parceria. Valores não negativos. Linha em branco é ignorada.
+33. **Cronograma é uma lista de mês e valor** (substitui o seletor, os "meses de recebimento" e as "parcelas digitadas"). O
+    Elo grava o modo sozinho: se as parcelas são exatamente a divisão em partes iguais do valor da fonte (centavos que
+    sobrarem na última, regra 12), grava `iguais`; senão, `digitado`. Fonte `iguais` continua recalculando quando o valor
+    muda (vagas ou vigência, regra 10). Regras 11 (ao menos uma parcela, dentro da vigência, mês sem repetir) e 13 (aviso de
+    soma) continuam valendo, com teste.
+34. **Dividir em partes iguais** (botão na tabela do cronograma): pega os meses que a pessoa já marcou e preenche o valor de
+    cada um com o valor da fonte dividido igualmente, com os centavos que sobrarem na última parcela. É a mesma função de
+    domínio da regra 12 (`dividirEmPartesIguais`), nunca uma conta repetida na tela. Sem meses marcados ou sem valor da fonte,
+    o botão explica o que falta, sem preencher nada.
+35. **Sugestão de Fonte de Recursos para a fonte do termo** (só no Orçamento, tela Cadastros › Fontes dos termos, R3a). Parcerias
+    não importa o Orçamento; a sugestão nasce lá, onde os dois cadastros se encontram.
+    - Só para linha **sem ligação**. Compara o nome da fonte do termo com o nome de cada Fonte de Recursos ativa, ignorando
+      acento, maiúscula, pontuação e palavras sem valor ("de", "do", "da", "fundo", "recurso", "recursos", "fonte").
+    - Sugere quando há **uma única** Fonte de Recursos com a melhor semelhança e ela passa do mínimo (as duas têm ao menos uma
+      palavra em comum, ou o nome de uma contém o da outra). Empate ou nenhuma semelhança: **sem sugestão**, nunca chute.
+    - **A sugestão não grava nada.** Ela só pré-seleciona o campo e põe a etiqueta "Sugerida"; vale quando o Financeiro
+      clica em **Salvar ligação**, e ele pode trocar. Depois de salva, vira ligação normal ("Ligada").
+    - A sugestão é função pura do domínio do Orçamento, testada com nomes fictícios (acento, maiúscula, palavra a mais, empate,
+      sem semelhança).
+    - **Fora desta tela nada muda:** o formulário de Parcerias continua sem saber da Fonte de Recursos (módulos não se conhecem).
+
+### Telas e usabilidade
+
+**1. Cronograma de desembolso (nos dois formulários de fonte).**
+- Quem usa e o que quer: Financeiro, informando quando o dinheiro entra, mês a mês. Caminho mais curto: escolher os meses,
+  clicar **Dividir em partes iguais** e conferir (3 passos); nada de digitar "AAAA-MM" nem copiar formato.
+- Primeira dobra do passo das fontes: nome, forma do valor e valor; em seguida a tabela do cronograma. Ação principal da tabela:
+  **Dividir em partes iguais**. Ação do formulário: **Cadastrar termo** (novo) ou **Adicionar fonte** (ficha).
+- Componentes de `src/ui/`: `Campo`, `TabelaDados` (tabela editável de duas colunas, **Mês** e **Valor**, mais uma coluna de
+  remover linha), `Botao` (secundário) para **Adicionar mês**, **Dividir em partes iguais** e **Remover**, `Aviso` para a soma.
+  Mês escolhido por campo de mês do navegador (`type="month"`), que já mostra o seletor no celular; o valor vai em `inputMode="decimal"`.
+  Se faltar um componente de tabela editável em `src/ui/`, é mudança no Núcleo, **a Diretoria aprova**; senão a tabela fica dentro da
+  pasta do módulo (`telas/`).
+- A tabela começa com **uma linha vazia**. **Adicionar mês** põe uma linha (o mês seguinte ao último). Atalho: **Preencher meses da
+  vigência**, que lista todos os meses da vigência do termo (sugestão de uso; a pessoa remove os que não valem).
+- Embaixo da tabela, sempre visível enquanto a pessoa digita: **"Soma: R$ X · valor da fonte: R$ Y · diferença: R$ Z"** em texto
+  (a cor não é o único sinal). Fora de zero, é um aviso, não bloqueia (regra 13).
+- Na forma per capita, o valor usado no botão é o da conta mostrada na hora ("R$ 1.000,00 por ano × 100 alunos … = R$ 100.000,00"). No
+  formulário "Adicionar fonte" da ficha, as vagas e a vigência já são conhecidos; no "Novo termo" o botão usa os valores já digitados
+  nos passos anteriores. Sem valor calculável: botão com a explicação "Informe o valor da fonte para dividir".
+- Estados: **vazio** (nenhum mês): texto "Nenhum mês ainda. Adicione os meses em que o dinheiro entra." e o botão **Adicionar mês**;
+  **gravando**: botão com "Salvando…"; **gravou**: "Fonte adicionada." / "Termo cadastrado." (como hoje); **erro** ("Informe ao menos uma
+  parcela", "Mês fora da vigência do termo", "Mês repetido") com a linha com problema indicada pelo número e **tudo o que a pessoa
+  digitou preservado**; **sem permissão**: o botão não aparece (só `parcerias.termos.editar`).
+- Ação sem volta: nenhuma na tela; salvar é reversível pelo cancelamento já existente da fonte (encerrar, regra 6).
+- Celular: cada linha da tabela vira um cartão (mês e valor um sobre o outro) com o botão **Remover** de 44 px; a soma fica
+  colada embaixo. Teclado: Tab vai de mês a valor e à próxima linha; **Enter no último valor** adiciona a próxima linha; os botões
+  são alcançáveis por Tab, com nome acessível ("Remover parcela de março de 2027").
+
+**2. Plano de aplicação (nos dois formulários de fonte).**
+- Tabela com colunas **Categoria**, **Valor da parceria** e **Valor de contrapartida**, uma linha por categoria; linha de **Total** no
+  rodapé com as duas somas. Botão **Adicionar categoria**. O campo "Recursos próprios previstos da fonte" **sai** do formulário; o
+  `Aviso` do plano diz: "A contrapartida da fonte é a soma da coluna Valor de contrapartida."
+- Categoria com sugestões do que já existe (pessoal, administrativas, utilidades públicas, material de consumo, serviços de terceiros)
+  num `datalist`; texto livre continua permitido (regra 17).
+- Conferência (regra 31) abaixo da tabela, em texto: "Valor da parceria: R$ X de R$ Y da fonte · Contrapartida: R$ Z".
+- Formulário: rótulo sempre visível em cada coluna (no celular, cada linha vira cartão com os três rótulos), dica "Deixe em branco o que
+  não se aplica", obrigatório só o nome da categoria. Plano continua **opcional** (a fonte pode ser cadastrada sem plano), como hoje.
+- Estados: **vazio**: "Sem plano de aplicação. Você pode cadastrar depois." e **Adicionar categoria**; **erro** (categoria repetida,
+  valor negativo, valor que não é número) aponta a linha e preserva o digitado; **sem permissão** igual ao cronograma.
+- Ficha do termo: a lista de categorias da fonte mostra as duas colunas e o total de cada; o texto "Recursos próprios previstos" da
+  fonte passa a mostrar a soma calculada (e, para fonte antiga, o valor antigo com o aviso da regra 30).
+- "Permite remanejar entre categorias" continua como está, logo abaixo da tabela.
+
+**3. Cadastros › Fontes dos termos, no Orçamento (sugestão, regra 35).**
+- Mesma tela da R3a; muda só o campo **Fonte do cadastro** das linhas sem ligação: vem pré-selecionado com a sugestão, com a
+  `Etiqueta` "Sugerida" ao lado e a dica "Confira e clique em Salvar ligação". Sem sugestão, o campo continua vazio (hoje).
+- O aviso "N fontes de termos ainda sem ligação" continua contando as linhas **não salvas**, mesmo as com sugestão.
+- Estados novos: nenhum (a linha sem sugestão e a ligada seguem como em R3a). Teclado e celular: como R3a, sem mudança.
+
+**Melhorias de experiência de uso (sugestões, para a Diretoria decidir; não entram agora):**
+1. O **aporte** usa os mesmos campos soltos de cronograma (modo, meses, parcelas digitadas); passar para a mesma tabela deixaria o
+   cadastro coerente. Fica no roadmap.
+2. **Editar** o cronograma e o plano de uma fonte já cadastrada (hoje só se adiciona fonte nova): sem isso, corrigir uma categoria
+   exige encerrar a fonte e cadastrar outra. Roadmap.
+3. O campo "Recursos próprios previstos do **termo**" (na aba `Termos`) continua e agora tem o mesmo sentido da soma das fontes;
+   uma conferência "termo × soma das fontes" ficaria bem simples. Roadmap, se a Diretoria quiser.
+
+### Fica de fora
+
+- Aporte (cronograma e categoria de destino): continua como está.
+- Editar cronograma ou plano de fonte já cadastrada.
+- Converter sozinho a contrapartida antiga para categorias (regra 30).
+- Unificar os dois cadastros de fonte (decisão da Diretoria: fica para outra proposta, se um dia for necessário).
+- Indicador novo no Orçamento: o comprometimento e a contrapartida por serviço (R4b) só passam a ler a contrapartida calculada.
+
+### Frentes
+
+`telas` (formulário de fonte do módulo e o campo de Fonte do cadastro no Orçamento), `regras e dados` (coluna nova, soma da
+contrapartida, modo do cronograma, sugestão). Sem `infraestrutura`.
+
+**Fora do módulo (precisa de aprovação da Diretoria ao aprovar este PR):** (a) `src/modulos/orcamento/` ganha a função de
+sugestão e o pré-preenchimento da tela Fontes dos termos; (b) os catálogos de Parcerias para o Orçamento e para o Projetos
+ganham o campo **opcional** `contrapartida` em cada categoria do plano (acréscimo; nada que já lê muda); (c) a migração SQL nova
+fica em `src/nucleo/banco/migracoes/`.
+
+### Entregas
+
+Uma só entrega é suficiente (poucos arquivos e conferível na mesma prévia). Se o Desenvolvedor preferir cortar, a ordem é: 1)
+cronograma e plano em tabela no módulo Parcerias (com a coluna nova); 2) sugestão no Orçamento. Cada uma é conferível sozinha.
+
+### Decisões da Diretoria na conferência (18/12/2026)
+
+1. **A sugestão de Fonte de Recursos fica na tela do Orçamento** (Cadastros › Fontes dos termos), como na regra 35; não no
+   formulário de Parcerias ao digitar o nome.
+2. **Autorizado mexer fora do módulo**: função de sugestão e pré-preenchimento no Orçamento, campo opcional `contrapartida` nos
+   catálogos de Parcerias para o Orçamento e o Projetos, e a migração SQL nova.
+3. **As três melhorias de experiência** (aporte em tabela, editar fonte já cadastrada, conferência termo × soma das fontes)
+   **ficam no roadmap**, fora desta entrega.
+4. As demais decisões do Arquiteto (regra 30 para fonte antiga, regra 35 só com uma melhor candidata, modo do cronograma gravado
+   pelo Elo) foram aceitas com a especificação.
+
+### Critérios de pronto
+
+- [ ] Regras 29 a 35 com testes, incluindo quem vê e quem altera (só `parcerias.termos.editar` grava; sem permissão, nada é gravado)
+- [ ] Testes de contrapartida: soma por categoria, fonte antiga com valor antigo e aviso, valor antigo deixa de contar quando há
+      contrapartida por categoria, contrapartida fora da conferência do valor da fonte, catálogo do Orçamento e do Projetos com o
+      mesmo número da ficha
+- [ ] Testes de cronograma: Dividir (centavos na última), modo gravado `iguais` ou `digitado`, mês repetido, fora da vigência,
+      nenhuma parcela, soma diferente avisa sem bloquear, valor digitado preservado no erro
+- [ ] Testes da sugestão: acento e maiúscula, palavra sem valor, nome contido no outro, empate sem sugestão, sem semelhança sem
+      sugestão, nunca grava sozinha
+- [ ] Migração nova (a aplicada não é editada); fonte antiga abre sem erro; "Nada é apagado" respeitado
+- [ ] Textos sem nome próprio de instituição, cidade ou marca; Ajuda (Suporte › Ajuda) atualizada com o cadastro de fonte e com a
+      sugestão; teclado, 44 px, tema claro e escuro e celular conferidos
+- [ ] `npm run verificar` e `npm run build` verdes
+- [ ] Na prévia: em **Novo termo**, cadastrar uma fonte com três meses e clicar **Dividir em partes iguais** (centavos na última);
+      alterar um valor e ver a diferença no aviso; preencher o plano com valor da parceria e contrapartida e ver as somas; abrir a
+      ficha e conferir; no Orçamento, abrir **Cadastros › Fontes dos termos** e ver a fonte nova com "Sugerida"
