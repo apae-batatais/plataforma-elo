@@ -565,7 +565,7 @@ Decisões tomadas durante a construção (a Diretoria pode rever):
 - **Limite diário contado na auditoria**, sem tabela nova; o dia é o de Brasília. O uso conta mesmo se o serviço falhar.
 - **Modelo padrão `claude-haiku-5-5`** (mais barato); `ANTHROPIC_MODELO` troca sem mexer no código.
 
-## Divulgação pública do Talentos (#380, especificado em 16/12/2026, ADR-050)
+## Divulgação pública do Talentos (#380, especificado em 16/12/2026, ADR-051)
 
 ### Objetivo e para quem
 
@@ -635,7 +635,7 @@ do `CLAUDE.md`. Nenhuma coluna é dado pessoal; `sigilo` vazio.
    `registrarArquivoEnviado`), não só pelo navegador.
 10. Retirar imagem marca `ativo = FALSE` e abre espaço de posição; trocar a ordem regrava as posições
     (versão lida). Nada é apagado do Drive.
-11. Rota pública `/talentos/imagem/<id>` (ADR-050): entrega só linha ativa, com cabeçalho de tipo
+11. Rota pública `/talentos/imagem/<id>` (ADR-051): entrega só linha ativa, com cabeçalho de tipo
     conferido; id inexistente, retirado ou de outra instituição responde "não encontrada". Teste de
     isolamento entre instituições (ADR-012) também aqui.
 12. A página pública não lê nenhuma tabela de candidato; teste confere que visitante não consegue,
@@ -755,7 +755,7 @@ Sem sub-issues; dois PRs de entrega na própria #380:
   escolher, é uma coluna `destaque` na vaga e um campo na tela de vagas.
 - **Sem rastreio de visitas.** Custo: não há taxa exata de conversão da página; só a tendência de
   cadastros por mês.
-- **Imagens públicas pela rota do Elo, com exceção registrada na ADR-050.** Custo: se a Diretoria não
+- **Imagens públicas pela rota do Elo, com exceção registrada na ADR-051.** Custo: se a Diretoria não
   aceitar nenhuma exceção ao ADR-014, o carrossel precisa de imagens fixas no código (sem edição pela
   instituição), contrariando a decisão 1.
 - **Até 6 imagens, 2 MB, JPEG/PNG/WebP, texto alternativo obrigatório.** Custo: limites mudam com uma

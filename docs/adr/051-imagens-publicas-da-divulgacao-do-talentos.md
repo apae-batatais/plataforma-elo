@@ -1,4 +1,4 @@
-# ADR-050 — Imagens públicas da divulgação do Talentos
+# ADR-051 — Imagens públicas da divulgação do Talentos
 
 Situação: proposta (aprovada junto com a especificação da #380)
 Data: 16/12/2026

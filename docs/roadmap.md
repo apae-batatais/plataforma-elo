@@ -418,7 +418,7 @@ Especificada em 10/12/2026. Ficou para depois:
 - [ ] Motivo ao encerrar papel (exige coluna nova em `Papeis`).
 - [ ] Etiquetas de todos os papéis ao lado do nome na lista de Pessoas (sugestão).
 
-## Talentos: divulgação pública (#380, especificado em 16/12/2026, ADR-050)
+## Talentos: divulgação pública (#380, especificado em 16/12/2026, ADR-051)
 
 Especificação em `src/modulos/talentos/especificacao.md`, seção "Divulgação pública do Talentos".
 Ficou para depois (sugestões, a Diretoria decide):
