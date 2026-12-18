@@ -10,7 +10,10 @@
 import { ErroPermissao, type Autorizador } from '@/nucleo/acesso/autorizador';
 import { lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { Areas, Servicos } from '@/nucleo/estrutura/tabelas';
-import { Ajustes, Despesas, Exercicios, Fontes, GruposGasto, Realizado, Receitas, type RegRealizado } from '../dados/tabelas';
+import { Ajustes, Despesas, Exercicios, Fontes, FolhaNoPlano, FontesFolha, GruposGasto, ItensContabeis, Realizado, Receitas, type RegRealizado } from '../dados/tabelas';
+import { escolhaDoAno, GRUPO_FOLHA_AUTOMATICA, NOME_FOLHA_AUTOMATICA } from './folha-no-plano';
+import { previstoDaFolha, resumoFolhaParaPainel } from './folha';
+import { fontesDaFolhaVigentes } from './previsao';
 import { deltasDosAjustes, mesesComAjuste } from '../dominio/ajustes';
 import {
   adiantamentoEmAtencao, diasEmAberto, execucaoPercentual, mesesComparaveis, periodoDaExecucao, saldoDoTermo, somar,
@@ -19,6 +22,7 @@ import {
 import { ROTULO_NATUREZA, type Natureza } from '../dominio/realizado';
 import { mesAtualBrasilia } from '../dominio/tesouraria';
 
+const SEM_LOTACAO = '__sem_lotacao__';
 const PERM = { ver: 'orcamento.execucao.ver', editar: 'orcamento.realizado.editar', painel: 'orcamento.painel.ver' } as const;
 const NOMES_MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 
@@ -62,6 +66,17 @@ export interface PainelExecucao {
   linhas: LinhaExecucao[];
   pendencias: { mesesSemDado: string[]; adiantamentosAcimaDoLimite: number };
   podeInformar: boolean;
+  /** Folha prevista incluída no previsto (#403); null sem folha no ano. */
+  folha: FolhaNoPainel | null;
+  avisoFolha: string | null;
+  podeEscolherFolha: boolean;
+}
+
+/** Folha prevista como os painéis mostram (#403): onde caiu, com os nomes. */
+export interface FolhaNoPainel { ano: number; anual: number; grupo: string; item: string | null; automatica: boolean }
+export function folhaDoPainel(b: Base): FolhaNoPainel | null {
+  if (!b.folha) return null;
+  return { ano: b.folha.ano, anual: b.folha.anual, grupo: b.grupoNome.get(b.folha.grupoId) ?? '?', item: b.folha.itemId ? (b.itemNome.get(b.folha.itemId) ?? '?') : null, automatica: b.folha.automatica };
 }
 
 const arred = (v: number) => Math.round(v * 100) / 100;
@@ -87,18 +102,23 @@ export interface Base {
   fonteNome: Map<string, string>;
   fonteNatureza: Map<string, 'publica' | 'propria'>;
   grupoNome: Map<string, string>;
+  itemNome: Map<string, string>;
   servicoNome: (codigo: string | null) => string;
   areaDe: (codigo: string | null) => string;
   /** Previsto por mês (12) de cada combinação, do ano pedido; vazio sem Previsão aprovada. */
-  previsto: { tipo: 'despesa' | 'receita'; servico: string | null; grupoId: string | null; itemId: string | null; fonteId: string; meses: number[] }[];
+  previsto: { tipo: 'despesa' | 'receita'; servico: string | null; grupoId: string | null; itemId: string | null; fonteId: string; meses: number[]; origem?: 'folha' }[];
   previsaoAprovada: boolean;
+  /** Folha prevista (#403): onde caiu e o que avisar. null = Previsão não aprovada ou sem folha cadastrada. */
+  folha: { ano: number; anual: number; grupoId: string; itemId: string | null; automatica: boolean } | null;
+  /** Aviso sobre a folha prevista (outro ano ou Previsão em elaboração). */
+  avisoFolha: string | null;
   todas: RegRealizado[];
 }
 
 export async function carregar(p: Dados, quem: Autorizador, ano: number): Promise<Base> {
   const nivel = nivelDe(quem);
-  const [exercicios, despesasT, receitasT, gruposT, fontesT, servicosT, areasT, ajustesT, realizadoT] = await lerTabelas(p, [
-    Exercicios, Despesas, Receitas, GruposGasto, Fontes, Servicos, Areas, Ajustes, Realizado,
+  const [exercicios, despesasT, receitasT, gruposT, fontesT, servicosT, areasT, ajustesT, realizadoT, folhaNoPlanoT, itensT, fontesFolhaT] = await lerTabelas(p, [
+    Exercicios, Despesas, Receitas, GruposGasto, Fontes, Servicos, Areas, Ajustes, Realizado, FolhaNoPlano, ItensContabeis, FontesFolha,
   ] as const);
   const todas = realizadoT.ativos();
   const visiveis = todas.filter((r) => (r.tipo === 'despesa' ? veServico(quem, nivel, r.servico) : nivel !== 'escopo'));
@@ -107,6 +127,8 @@ export async function carregar(p: Dados, quem: Autorizador, ano: number): Promis
   const servico = new Map(servicosT.todos().map((s) => [s.codigo, s]));
   const area = new Map(areasT.todos().map((a) => [a.codigo, a.nome]));
   const previsto: Base['previsto'] = [];
+  let folha: Base['folha'] = null;
+  let avisoFolha: string | null = null;
   if (previsaoAprovada) {
     const deltas = deltasDosAjustes(ajustesT.ativos().filter((a) => a.ano === ano && a.situacao === 'aprovado'));
     const meses = (r: object, id: string) =>
@@ -114,6 +136,25 @@ export async function carregar(p: Dados, quem: Autorizador, ano: number): Promis
     for (const d of despesasT.ativos().filter((x) => x.ano === ano && x.situacao === 'aceito' && x.fonte_id)) {
       if (!veServico(quem, nivel, d.servico)) continue;
       previsto.push({ tipo: 'despesa', servico: d.servico, grupoId: d.grupo_id, itemId: d.item_id ?? null, fonteId: d.fonte_id!, meses: meses(d, d.id) });
+    }
+    // Folha prevista (#403): a mesma da Previsão, por Serviço da lotação. O filtro de escopo vem antes de somar.
+    const r = await resumoFolhaParaPainel(p, { todas: nivel !== 'escopo', ve: (c) => veServico(quem, nivel, c) });
+    if (r.ano !== ano) {
+      avisoFolha = `A folha cadastrada é de ${r.ano}; o previsto da folha entra só em ${r.ano}.`;
+    } else {
+      const itens = itensT.ativos();
+      const escolha = escolhaDoAno(folhaNoPlanoT.ativos(), ano, (i, g) => itens.some((x) => x.id === i && x.grupo_id === g));
+      const grupoOk = !!escolha.grupoId && gruposT.todos().some((g) => g.id === escolha.grupoId);
+      const grupoId = grupoOk ? escolha.grupoId! : GRUPO_FOLHA_AUTOMATICA;
+      const itemId = grupoOk ? escolha.itemId : null;
+      const fontes = new Map(fontesDaFolhaVigentes(fontesFolhaT.ativos().filter((f) => f.ano === ano)).map((f) => [f.servico, f.fonte_id]));
+      let anual = 0;
+      for (const l of previstoDaFolha(r)) {
+        const codigo = l.codigo === SEM_LOTACAO ? null : l.codigo;
+        previsto.push({ tipo: 'despesa', servico: codigo, grupoId, itemId, fonteId: fontes.get(l.codigo) ?? '', meses: l.mensal, origem: 'folha' });
+        anual += Math.round(l.anual * 100);
+      }
+      folha = { ano, anual: anual / 100, grupoId, itemId, automatica: !grupoOk };
     }
     if (nivel !== 'escopo') {
       for (const r of receitasT.ativos().filter((x) => x.ano === ano)) previsto.push({ tipo: 'receita', servico: null, grupoId: null, itemId: null, fonteId: r.fonte_id, meses: meses(r, r.id) });
@@ -128,13 +169,16 @@ export async function carregar(p: Dados, quem: Autorizador, ano: number): Promis
     anos: [...new Set([...todas.map((r) => r.ano), anoDoMes(mesAtualBrasilia())])].sort(),
     visiveis,
     fonteUso: new Map(fontesT.todos().map((f) => [f.id, f.uso])),
-    fonteNome: new Map(fontesT.todos().map((f) => [f.id, f.nome])),
+    fonteNome: new Map([...fontesT.todos().map((f) => [f.id, f.nome] as [string, string]), ['', 'Sem fonte']]),
     fonteNatureza: new Map(fontesT.todos().map((f) => [f.id, f.natureza])),
-    grupoNome: new Map(gruposT.todos().map((g) => [g.id, g.nome])),
+    grupoNome: new Map([...gruposT.todos().map((g) => [g.id, g.nome] as [string, string]), [GRUPO_FOLHA_AUTOMATICA, NOME_FOLHA_AUTOMATICA]]),
+    itemNome: new Map(itensT.todos().map((i) => [i.id, i.nome])),
     servicoNome: (c) => (c ? (servico.get(c)?.nome ?? c) : SERVICO_COMUM),
     areaDe: nomeArea,
     previsto,
     previsaoAprovada,
+    folha,
+    avisoFolha,
     todas,
   };
 }
@@ -247,6 +291,9 @@ export async function lerPainelExecucao(p: Dados, quem: Autorizador, pedido: { a
     linhas,
     pendencias: { mesesSemDado: periodo.semDado, adiantamentosAcimaDoLimite: adiantamentos?.termos.filter((t) => t.atencao).length ?? 0 },
     podeInformar: quem.temPermissao(PERM.editar),
+    folha: folhaDoPainel(b),
+    avisoFolha: b.avisoFolha,
+    podeEscolherFolha: quem.temPermissao('orcamento.previsao.editar'),
   };
 }
 
