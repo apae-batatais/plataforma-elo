@@ -291,14 +291,16 @@ const dataBr = (d: string | null) => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${
 export async function acaoMarcarPagamento(f: FormData) {
   const volta = texto(f, 'volta') === 'pagamentos' ? `/rede/pagamentos/${texto(f, 'codigo')}` : '/rede';
   let vencimento = '';
+  let reativada = false;
   await executar(
     volta,
     'Pagamento registrado.',
     async (a) => {
       const r = await marcarPagamento(a.app.planilhas, a.autorizador, texto(f, 'codigo'), { recebidoEm: texto(f, 'recebidoEm'), valorReais: texto(f, 'valor') });
       vencimento = dataBr(r.novoVencimento);
+      reativada = r.reativada;
     },
-    () => `Pagamento registrado. Novo vencimento: ${vencimento}`,
+    () => `Pagamento registrado. Novo vencimento: ${vencimento}${reativada ? '. O acesso da instituição foi reativado.' : ''}`,
   );
 }
 

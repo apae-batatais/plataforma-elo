@@ -15,4 +15,10 @@ Especificação: `docs/especificacao-rede.md` (seção "Assinatura, planos e con
 - [x] Tela Administração › Plano (só leitura) e Ajuda
 - [x] Testes `tests/plataforma/apps-por-plano.test.ts`
 - [x] Verificar, build e PR
-## Entrega 3 de 3: avisos e suspensão automática, manual e Ajuda (não começou)
+## Entrega 3 de 3: avisos e suspensão automática, manual e Ajuda
+- [x] `nucleo/rede/cobranca.ts`: rotina `rodarCobranca` (aviso no vencimento, aviso no 5º dia, suspensão no 6º), idempotente, usuário `sistema`
+- [x] Reativação ao pagar só se suspensa por falta de pagamento; reativar à mão limpa a marca
+- [x] Rotina da plataforma (`rodarRotina` ganha `cobranca`), faixa de aviso no layout, texto da suspensão por pagamento
+- [x] Demonstração: instituição fictícia 3 vencida há 3 dias
+- [x] Ajuda (Rede e Administração) e testes `tests/nucleo/rede-cobranca.test.ts`
+- [ ] Verificar, build e PR

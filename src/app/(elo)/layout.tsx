@@ -11,6 +11,9 @@ import { navegacaoDoUsuario } from '@/plataforma/navegacao';
 import { usuarioLogado } from '@/plataforma/sessao';
 import { Casca } from '@/ui/casca';
 import { Notificacao } from '@/ui/notificacao';
+import { Aviso } from '@/ui/aviso';
+import { planoDaInstituicaoAtual } from '@/plataforma/rede';
+import { avisoDoPlano } from '@/nucleo/rede/cobranca';
 import { desligadosPorPlano } from '@/plataforma/apps-liberados';
 import { alertasDoMenu } from '@/plataforma/alertas';
 import { sair } from './acoes-sessao';
@@ -47,6 +50,20 @@ const faixaDemonstracao = (
   </div>
 );
 
+/** Faixa de aviso do vencimento, só para a Administração da plataforma da instituição (sem valores). */
+async function faixaDoPlano(codigo: string, administra: boolean) {
+  if (!administra) return null;
+  const plano = await planoDaInstituicaoAtual(configGeral(), codigo).catch(() => null);
+  const texto = plano ? avisoDoPlano(plano.situacao, plano.vencimento) : null;
+  return texto ? (
+    <div className="mb-4 print:hidden">
+      <Aviso tipo="atencao" titulo="Plano perto de vencer">
+        {texto}
+      </Aviso>
+    </div>
+  ) : null;
+}
+
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   let app, usuario;
   try {
@@ -67,7 +84,9 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           ? `${erro.message} Confira o endereço digitado. Se a sua instituição está chegando ao Elo agora, o endereço é ativado pela Administração da rede.`
           : erro.motivo === 'preparacao'
             ? `${erro.message} A Administração da rede ativa o acesso assim que o banco e a configuração inicial estiverem conferidos.`
-            : `${erro.message} Fale com a Administração da rede.`,
+            : erro.porPagamento
+              ? 'O acesso está suspenso por falta de pagamento. Os dados continuam guardados; ao regularizar, o acesso volta sozinho. Fale com a Administração da rede.'
+              : `${erro.message} Fale com a Administração da rede.`,
         { desconhecida: 'Endereço não cadastrado', preparacao: 'Instituição em preparação', suspensa: 'Acesso suspenso' }[erro.motivo],
       );
     }
@@ -100,6 +119,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         instituicao={app.instituicao.nome}
         comBusca={!usuario.estruturaPendente}
       >
+        {await faixaDoPlano(app.instituicao.codigo, usuario.autorizador.temPermissao('core.organizacao.gerenciar'))}
         <Suspense>
           <Notificacao />
         </Suspense>
