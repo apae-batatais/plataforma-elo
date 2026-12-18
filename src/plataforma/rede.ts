@@ -101,6 +101,27 @@ async function montarRede(geral: ConfigGeral): Promise<AplicacaoDaRede | null> {
         autor,
       );
     }
+    // A terceira venceu há 3 dias (em tolerância): mostra a faixa de aviso; a rotina suspende no 6º dia.
+    const terceira = INSTITUICOES_DEMONSTRACAO[2];
+    if (terceira) {
+      await inserir(
+        planilhas,
+        Assinaturas,
+        {
+          instituicao: terceira.codigo,
+          plano: 'basico',
+          ciclo: 'mensal',
+          complementos: null,
+          vencimento: somarDias(hojeEmBrasilia(), -3),
+          contato_cobranca: `cobranca@${dominioFicticio(terceira.codigo)}`,
+          suspensa_por_falta_de_pagamento: false,
+          aviso_vencimento_em: null,
+          aviso_suspensao_em: null,
+          observacao: null,
+        },
+        autor,
+      );
+    }
     return { rede: geral.rede, planilhas, pastas: new PastasDaDemonstracao() };
   }
   if (!geral.rede) return null;

@@ -414,7 +414,7 @@ no Núcleo, pedida pela proposta). Preço **não** entra no catálogo nem no Elo
 | --- | --- |
 | Administração da rede | Cadastra e altera a assinatura de cada instituição, marca pagamento, vê vencimentos e histórico. Permissão nova `rede.assinaturas.gerenciar`, só do perfil da Administração da rede |
 | Administração da plataforma da instituição | Vê só o plano da própria instituição, o vencimento e o aviso (tela "Plano" na Administração); não altera nada nem vê pagamentos de outras |
-| Demais perfis | Veem só a faixa de aviso quando o vencimento passou (sem valores) |
+| Demais perfis | Não veem a faixa de aviso nem o plano (decisão da Diretoria, 18/12/2026: a faixa é só da Administração da plataforma da instituição) |
 | Sistema (rotina) | Envia avisos e suspende; registra auditoria com usuário `sistema` |
 
 A Administração da rede continua sem ver dados das instituições (regra 4 da Rede): a assinatura é

@@ -1481,6 +1481,8 @@ export function montarAssuntos(ctx: {
             pode.organizacao &&
               'Plano: em Administração › Plano, veja o plano da instituição, o vencimento e os apps incluídos. A tela só mostra; para mudar de plano ou de complementos, fale com a Administração da rede. App que não está no plano some do menu, da busca e da agenda, e o endereço dele avisa que não faz parte do plano. Os dados do app continuam guardados e voltam quando ele for incluído de novo.',
             pode.organizacao &&
+              'Plano e vencimento: no dia do vencimento aparece, no alto de todas as telas, uma faixa avisando a Administração da instituição, e um e-mail vai para o contato de cobrança. Há 5 dias de tolerância, em que tudo continua funcionando. No último desses dias sai um segundo e-mail; depois, se o pagamento não foi registrado, o acesso é suspenso. Os dados continuam guardados e, quando a Administração da rede registrar o pagamento, o acesso volta sozinho. Quem recebe o aviso é o e-mail de cobrança cadastrado pela Administração da rede.',
+            pode.organizacao &&
               'Fotos e vídeos das requisições: ficam numa pasta de uma unidade compartilhada do Drive da instituição, com a conta de serviço do Elo como Gerente de conteúdo. O Elo cria essa pasta sozinho dentro da pasta da instituição, quando a Administração da rede aplica a atualização.',
           ]}
         />

@@ -20,7 +20,10 @@ import type { TarefaDaRotina } from './tarefa-da-rotina';
 
 export type { TarefaDaRotina };
 import { configGeral } from './instituicao';
-import { instituicoesDoElo } from './rede';
+import { aplicacaoDaRede, esquecerInstituicoes, instituicoesDoElo } from './rede';
+import { hojeEmBrasilia } from '@/nucleo/rede/assinatura';
+import { rodarCobranca } from '@/nucleo/rede/cobranca';
+import { enviadorDaInstituicao } from './email';
 
 
 /** Envio automático de release e artigo da Comunicação (ADR-027). */
@@ -45,6 +48,8 @@ export interface ResultadoDaRotina {
   instituicoes: number;
   /** Por instituição (código) e tarefa: contagens, ou "falhou". */
   tarefas: Record<string, Record<string, Record<string, number> | 'falhou'>>;
+  /** Tarefa da rede, não de uma instituição: avisos de vencimento e suspensão por falta de pagamento (ADR-048). */
+  cobranca?: Record<string, number> | 'falhou';
 }
 
 /** Confere a chave da rotina em tempo constante. Sem `ROTINA_TOKEN` configurado, nenhuma chamada passa. */
@@ -79,5 +84,20 @@ export async function rodarRotina(agora = new Date(), tarefas: readonly TarefaDa
       }
     }
   }
+  resultado.cobranca = await rodarCobrancaDaRede(geral, agora);
   return resultado;
+}
+
+/** Avisos e suspensão da rede (#357). A falha aqui não derruba o resto da rotina. */
+async function rodarCobrancaDaRede(geral: ReturnType<typeof configGeral>, agora: Date): Promise<Record<string, number> | 'falhou' | undefined> {
+  try {
+    const rede = await aplicacaoDaRede(geral);
+    if (!rede) return undefined;
+    const todas = await instituicoesDoElo(geral);
+    const r = await rodarCobranca(rede.planilhas, { enviadorDe: (codigo) => { const i = todas.find((x) => x.codigo === codigo); return i ? enviadorDaInstituicao(geral, i) : null; } }, hojeEmBrasilia(agora));
+    if (r.suspensas) esquecerInstituicoes();
+    return r;
+  } catch {
+    return 'falhou';
+  }
 }
