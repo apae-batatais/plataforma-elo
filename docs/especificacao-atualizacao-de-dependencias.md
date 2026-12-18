@@ -31,7 +31,7 @@ sozinho").
 | Alertas | Pacote (versão atual) | Gravidade | Correção |
 | --- | --- | --- | --- |
 | #7, #8, #9 | Next.js 15.5.28 (direto) | 3 moderados | Subir para **15.5.29**, mesma versão maior (o `npm audit` confirma que resolve). Trocar também `eslint-config-next` para a mesma versão. |
-| #1, #3, #4, #5 | PostCSS 8.4.31 (embutido no Next.js) | 1 alto + 1 alto + 2 moderados | A 15.5.29 do Next.js resolve a cópia embutida (segundo o `npm audit`). A outra cópia (8.5.31, via Tailwind e Vite) sobe com `npm update postcss`, sem mudar `package.json`. |
+| #1, #3, #4, #5 | PostCSS 8.4.31 (embutido no Next.js) | 1 alto + 1 alto + 2 moderados | **Correção na construção (16/12/2026):** a 15.5.29 do Next.js ainda embute o PostCSS 8.4.31; a saída foi um `overrides` do `next` para `postcss ^8.5.35`. A outra cópia (8.5.31, via Tailwind e Vite) sobe com `npm update postcss`, sem mudar `package.json`. |
 
 Por que primeiro: são os únicos que rodam no site publicado e vêm de uma atualização de mesma versão
 maior. Entrega 1.

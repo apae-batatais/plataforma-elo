@@ -17,17 +17,19 @@ export function navegacaoDoUsuario(
     alertasApps?: Record<string, string>;
     /** Com a Rede (ADR-018), só a Administração da rede prepara a estrutura: a tela sai do menu. */
     comRede?: boolean;
+    /** Apps fora do plano da instituição (ADR-048): não entram no menu. */
+    desligados?: ReadonlySet<string>;
   } = {},
 ): GrupoNavegacao[] {
   const grupos: GrupoNavegacao[] = [];
   if (!estruturaPendente) {
-    const apps = menuDoUsuario(MODULOS, autorizador.permissoes());
+    const apps = menuDoUsuario(MODULOS.filter((m) => !opcoes.desligados?.has(m.id)), autorizador.permissoes());
     grupos.push({
       itens: [
         { rotulo: 'Início', href: '/', icone: 'inicio' },
         { rotulo: 'Agenda', href: '/agenda', icone: 'agenda' },
         // Quem não pode ver pessoas (ex.: Funcionário) veria uma lista vazia.
-        ...(autorizador.temPermissaoAlgumEscopo('core.pessoas.ver') ? [{ rotulo: 'Pessoas', href: '/nucleo/pessoas', icone: 'pessoas' as const }] : []),
+        ...(autorizador.temPermissaoAlgumEscopo('core.pessoas.ler') ? [{ rotulo: 'Pessoas', href: '/nucleo/pessoas', icone: 'pessoas' as const }] : []),
         ...(autorizador.temPermissao('plataforma.indicadores.ver') ? [{ rotulo: 'Indicadores', href: '/indicadores', icone: 'indicadores' as const }] : []),
         // Ficha do serviço (ligações entre apps). "Fichas de serviço" evita confundir com o cadastro, em Administração.
         ...(autorizador.temPermissaoAlgumEscopo('plataforma.servicos.ver') ? [{ rotulo: 'Fichas de serviço', href: '/servicos', icone: 'servicos' as const }] : []),
@@ -58,16 +60,18 @@ export function navegacaoDoUsuario(
     }
   }
   const admin: GrupoNavegacao['itens'] = [];
-  if (!estruturaPendente && autorizador.temPermissao('core.acessos.gerenciar')) admin.push({ rotulo: 'Acessos', href: '/admin/acessos', icone: 'acessos' });
-  if (!estruturaPendente && autorizador.temPermissao('core.organizacao.gerenciar'))
-    admin.push({ rotulo: 'Áreas', href: '/admin/areas', icone: 'areas' }, { rotulo: 'Serviços', href: '/admin/servicos', icone: 'servicos' });
+  if (!estruturaPendente && autorizador.temPermissao('core.acessos.ler')) admin.push({ rotulo: 'Acessos', href: '/admin/acessos', icone: 'acessos' });
+  if (!estruturaPendente && autorizador.temPermissao('core.perfis.gerenciar')) admin.push({ rotulo: 'Perfis de acesso', href: '/admin/perfis', icone: 'acessos' });
+  if (!estruturaPendente && autorizador.temPermissao('core.areas.ler')) admin.push({ rotulo: 'Áreas', href: '/admin/areas', icone: 'areas' });
+  if (!estruturaPendente && autorizador.temPermissao('core.servicos.ler')) admin.push({ rotulo: 'Serviços', href: '/admin/servicos', icone: 'servicos' });
   if (!estruturaPendente && autorizador.temPermissao('core.feriados.gerenciar')) admin.push({ rotulo: 'Feriados', href: '/admin/feriados', icone: 'agenda' });
-  if (!estruturaPendente && autorizador.temPermissao('talentos.cargos.gerenciar')) admin.push({ rotulo: 'Cargos', href: '/admin/cargos', icone: 'pessoas' });
-  if (!estruturaPendente && autorizador.temPermissao('talentos.modelos_etapas.gerenciar')) admin.push({ rotulo: 'Modelos de etapas', href: '/admin/modelos-etapas', icone: 'pessoas' });
-  if (!estruturaPendente && (autorizador.temPermissao('talentos.vagas.gerenciar') || autorizador.temPermissao('talentos.candidaturas.ver_todas') || autorizador.temPermissaoAlgumEscopo('talentos.candidaturas.avancar')))
+  if (!estruturaPendente && !opcoes.desligados?.has('talentos') && autorizador.temPermissao('talentos.cargos.gerenciar')) admin.push({ rotulo: 'Cargos', href: '/admin/cargos', icone: 'pessoas' });
+  if (!estruturaPendente && !opcoes.desligados?.has('talentos') && autorizador.temPermissao('talentos.modelos_etapas.gerenciar')) admin.push({ rotulo: 'Modelos de etapas', href: '/admin/modelos-etapas', icone: 'pessoas' });
+  if (!estruturaPendente && !opcoes.desligados?.has('talentos') && (autorizador.temPermissao('talentos.vagas.gerenciar') || autorizador.temPermissao('talentos.candidaturas.ver_todas') || autorizador.temPermissaoAlgumEscopo('talentos.candidaturas.avancar')))
     admin.push({ rotulo: 'Vagas e candidatos', href: '/admin/vagas', icone: 'pessoas' });
   if (!estruturaPendente && autorizador.temPermissao('core.dpo.gerenciar')) admin.push({ rotulo: 'Encarregado de dados', href: '/admin/encarregado', icone: 'acessos' });
   if (!estruturaPendente && autorizador.temPermissao('core.banco.conferir')) admin.push({ rotulo: 'Conexão com o banco', href: '/admin/banco', icone: 'planilhas' });
+  if (opcoes.comRede && !estruturaPendente && autorizador.temPermissao('core.organizacao.gerenciar')) admin.push({ rotulo: 'Plano', href: '/admin/plano', icone: 'planilhas' });
   if (!opcoes.comRede && autorizador.temPermissao('core.organizacao.gerenciar'))
     admin.push({
       rotulo: 'Atualização do Elo',

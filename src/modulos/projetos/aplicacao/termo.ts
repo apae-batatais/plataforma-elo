@@ -13,6 +13,7 @@ import { ErroProjetos, type ConfigProjetos } from '../dominio/projeto';
 import { conteudoDe, podeGerenciar, termoAprovado } from './fases';
 import { auditar, autoriaDe, designado, equipesAtivas, lerConfig, podeVerProjeto, registrarHistorico, type Opcoes } from './comum';
 import type { CatalogoTermos, TermoLigado } from './catalogo-parcerias';
+import { formatarValor } from '@/ui/formato';
 
 export type { CatalogoTermos, TermoLigado, PedidoRascunhoDeTermo } from './catalogo-parcerias';
 
@@ -119,7 +120,7 @@ export interface LigacaoTermo {
   rascunhoPendente: boolean;
 }
 
-const dinheiro = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const dinheiro = (v: number) => formatarValor(v, 'moeda');
 
 /** Lê a ligação com o termo para a aba Ligações. Devolve `null` se a pessoa não vê o projeto. */
 export async function lerLigacaoTermo(p: Dados, quem: Autorizador, projetoId: string, catalogo: CatalogoTermos | null | undefined, opcoes: Opcoes = {}): Promise<LigacaoTermo | null> {

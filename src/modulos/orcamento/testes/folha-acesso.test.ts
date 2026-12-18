@@ -5,7 +5,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Autorizador, ErroPermissao } from '@/nucleo/acesso/autorizador';
 import { armazenamentoOrcamentoNoBanco } from './apoio-banco';
-import { lerTabela, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
+import { inserir, lerTabela, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { popularDadosFicticios } from '@/nucleo/estrutura/dados-ficticios';
 import { prepararEstrutura, type EstruturaDosModulos } from '@/nucleo/estrutura/preparar';
 import { Atribuicoes, PerfilPermissoes, Perfis, RegistrosAuditoria, Servicos, Usuarios } from '@/nucleo/estrutura/tabelas';
@@ -13,7 +13,7 @@ import {
   encerrarPosto, ErroValidacaoFolha, fichaDoPosto, gradeDeRateio, listarPostos, resumoFolha, salvarParametros, salvarPosto, salvarRateios,
 } from '../aplicacao/folha';
 import { popularFolhaFicticia } from '../dados/ficticios';
-import { Postos, TABELAS_ORCAMENTO } from '../dados/tabelas';
+import { Componentes, Postos, TABELAS_ORCAMENTO } from '../dados/tabelas';
 import { componentesZerados, parametrosCom } from '../dominio/folha';
 import { manifesto } from '../manifesto';
 
@@ -154,6 +154,41 @@ describe('cadastro do posto e do rateio', () => {
     expect(transporte.mensal[6] - transporte.mensal[5]).toBeCloseTo(saiu, 1);
     // Nada foi apagado: as linhas do rateio antigo continuam na planilha.
     expect((await lerTabela(p, Postos)).todos().filter((x) => x.id === id)).toHaveLength(1);
+  });
+
+  describe('vigência ao mudar o início (#385)', () => {
+    const anual = async (id: string) => (await listarPostos(p, await dp())).postos.find((x) => x.id === id)!;
+
+    it('início antes da primeira vigência ancora os valores no início', async () => {
+      const id = await salvarPosto(p, await dp(), novoPosto({ inicio: '2027-01-01' }));
+      const ficha = await fichaDoPosto(p, await dp(), id);
+      await salvarPosto(p, await dp(), { ...novoPosto({ inicio: '2026-03-10', vigencia: '2027-01-01' }), id, versao: ficha.posto!.versao });
+      const f = await fichaDoPosto(p, await dp(), id);
+      expect(f.vigencia).toBe('2026-03-01');
+      const comp = (await lerTabela(p, Componentes)).todos().filter((x) => x.posto_id === id);
+      expect(comp.map((x) => x.vigencia).sort()).toEqual(['2026-03-01', '2027-01-01']);
+    });
+
+    it('mudar só a data grava valores e lotação novos; sem mudança nada é gravado', async () => {
+      const id = await salvarPosto(p, await dp(), novoPosto());
+      const ficha = await fichaDoPosto(p, await dp(), id);
+      const base = { ...novoPosto({ vigencia: ficha.vigencia!.slice(0, 7) + '-01' }), id, versao: ficha.posto!.versao };
+      await salvarPosto(p, await dp(), base);
+      expect((await lerTabela(p, Componentes)).todos().filter((x) => x.posto_id === id)).toHaveLength(1);
+      await salvarPosto(p, await dp(), { ...base, vigencia: '2021-05-01' });
+      expect((await lerTabela(p, Componentes)).todos().filter((x) => x.posto_id === id)).toHaveLength(2);
+      expect((await fichaDoPosto(p, await dp(), id)).vigencia).toBe('2021-05-01');
+    });
+
+    it('a Folha completa avisa quando os valores só começam depois do ano da folha', async () => {
+      // Dado legado: posto ativo em 2027 cujos valores só valem a partir de 2030.
+      const posto = await inserir(p, Postos, { ficha: '9100', colaborador: null, cargo: 'VAGA', departamento: null, carga_horaria: 150, inicio: '2020-02-01', observacao: null }, { email: 'dp@exemplo.local' });
+      await inserir(p, Componentes, { posto_id: posto.id, vigencia: '2030-01-01', ...componentesZerados(5), salario_atual: 3000 }, { email: 'dp@exemplo.local' });
+      const id = posto.id;
+      expect((await anual(id)).avisoVigencia).toMatch(/^Valores a partir de 01\/2030: fora de \d{4}$/);
+      const normal = await salvarPosto(p, await dp(), novoPosto({ ficha: '9002', inicio: '2020-02-01' }));
+      expect((await anual(normal)).avisoVigencia).toBeNull();
+    });
   });
 
   it('desligamento tira o custo dos meses seguintes', async () => {

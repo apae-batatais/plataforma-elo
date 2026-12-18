@@ -127,7 +127,7 @@ export async function servicosParaVincular(p: Dados, quem: Autorizador): Promise
 }
 
 export function podeCadastrarPessoa(quem: Autorizador): boolean {
-  return quem.temPermissaoAlgumEscopo('core.pessoas.editar');
+  return quem.temPermissaoAlgumEscopo('core.pessoas.escrever');
 }
 
 // ---------------------------------------------------------------------------
@@ -329,7 +329,7 @@ export async function encerrarPapel(
   const { papeis, vinculos, dados: cadastro } = await lerCadastro(p);
   const papel = papeis.porId(dados.papelId);
   if (!papel || !papel.ativo) throw new ErroValidacao('Papel não encontrado.');
-  if (!quem.podeEditarPessoa(papel.pessoa_id, cadastro)) throw new ErroPermissao();
+  if (!quem.podeEncerrarPessoa(papel.pessoa_id, cadastro)) throw new ErroPermissao();
   if (papel.fim) throw new ErroValidacao('Este papel já foi encerrado.');
   if (papel.papel === 'atendido' && vinculos.ativos().some((v) => v.pessoa_id === papel.pessoa_id && !v.saida)) {
     throw new ErroValidacao('Encerre antes os vínculos com serviço desta pessoa.');
@@ -371,7 +371,7 @@ export async function abrirPessoa(p: Dados, quem: Autorizador, id: string, agora
     papeis: papeis
       .ativos()
       .filter((x) => x.pessoa_id === id)
-      .map((x) => ({ id: x.id, versao: x.versao, papel: x.papel, inicio: x.inicio, fim: x.fim, podeEncerrar: !x.fim && quem.podeEditarPessoa(id, cadastro) }))
+      .map((x) => ({ id: x.id, versao: x.versao, papel: x.papel, inicio: x.inicio, fim: x.fim, podeEncerrar: !x.fim && quem.podeEncerrarPessoa(id, cadastro) }))
       .sort((a, b) => Number(Boolean(a.fim)) - Number(Boolean(b.fim)) || (b.inicio ?? '').localeCompare(a.inicio ?? '')),
     vinculos: vinculos
       .ativos()

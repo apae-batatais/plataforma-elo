@@ -71,12 +71,17 @@ O Elo pode enviar avisos por e-mail, sempre de um endereço institucional do tip
 (nunca da conta pessoal de alguém). Sem esse endereço, o Elo funciona igual, só sem e-mail.
 
 **Quem administra o Google Workspace da instituição faz uma vez:**
-1. Crie o usuário (ou grupo com envio permitido) `nao-responda@<domínio>`.
+1. Crie o **usuário** `nao-responda@<domínio>` (ativo, com licença do Workspace e Gmail ativado). Use usuário,
+   não grupo. Quem faz a delegação (passo 3) precisa ser **superadministrador** do Google Workspace; se quem
+   administra o Elo na instituição não for, use a mensagem-modelo do manual.
 2. No Google Cloud do Elo, ative a **Gmail API** (a Operadora faz isso uma vez para a rede).
 3. No Admin do Google Workspace: Segurança › Acesso e controle de dados › Controles da API ›
    **Delegação em todo o domínio** › Adicionar. Informe o **ID do cliente** da conta de serviço do Elo
    (a Operadora informa) e o único escopo `https://www.googleapis.com/auth/gmail.send`.
    O Elo nunca recebe a senha de ninguém.
+
+A versão atual deste passo a passo, com as mensagens de erro do E-mail de teste e a mensagem pronta para o
+superadministrador, está no manual (assunto "Administração da rede", em `/rede/ajuda` e em `/ajuda/manual`).
 
 **A Operadora faz:** na área da rede, em Instituições › Alterar, preenche **E-mail de envio** (precisa ser do
 domínio da instituição) e salva; depois clica em **E-mail de teste** na linha da instituição. O teste chega

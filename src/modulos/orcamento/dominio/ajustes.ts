@@ -3,6 +3,7 @@
  * O item original nunca muda: os ajustes aprovados somam ou tiram valor por mês.
  */
 import { arred } from './previsao';
+import { formatarValor } from '@/ui/formato';
 
 export interface AjusteSimples {
   tipo: 'remanejamento' | 'suplementacao';
@@ -46,12 +47,12 @@ export function conferirAjuste(a: AjusteSimples, saldo: (id: string, mes: number
     const disponivel = saldo(a.origem_id, a.mes);
     if (disponivel === null) throw new ErroAjuste('Item de origem não encontrado no exercício.');
     if (arred(disponivel - a.valor) < 0) {
-      throw new ErroAjuste(`A origem só tem ${disponivel.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} nesse mês.`);
+      throw new ErroAjuste(`A origem só tem ${formatarValor(disponivel, 'moeda')} nesse mês.`);
     }
   } else if (a.valor < 0) {
     const disponivel = saldo(a.destino_id, a.mes) ?? 0;
     if (arred(disponivel + a.valor) < 0) {
-      throw new ErroAjuste(`A redução passa do valor do mês (${disponivel.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}).`);
+      throw new ErroAjuste(`A redução passa do valor do mês (${formatarValor(disponivel, 'moeda')}).`);
     }
   }
 }

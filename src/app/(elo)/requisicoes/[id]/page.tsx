@@ -37,10 +37,11 @@ import { CabecalhoPagina, Etiqueta, Secao } from '@/ui/pagina';
 import { acaoCancelar, acaoConcluir, acaoDecidir, acaoFecharReserva, acaoFecharVeiculo, acaoReceber } from '../acoes';
 import { BotaoImprimir } from './imprimir';
 import { PiscaOndeMudou } from '@/ui/pisca-onde-mudou';
+import { formatarValor } from '@/ui/formato';
 
 export const metadata: Metadata = { title: 'Requisição' };
 
-const moedaBR = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const moedaBR = (v: number) => formatarValor(v, 'moeda');
 const numeroBR = (v: number) => v.toLocaleString('pt-BR', { maximumFractionDigits: 3 });
 
 function Dado({ rotulo, children }: { rotulo: string; children: ReactNode }) {

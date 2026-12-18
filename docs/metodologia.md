@@ -55,6 +55,8 @@ etiqueta e o fluxo da Aprovação funcionam do mesmo jeito.
   (revisão de 20/11/2026 da ADR-031); **desde que o repositório voltou a privado em 10/12/2026**
   (ADR-046), **a cota volta a valer** (revisão de 10/12/2026 da ADR-031): o DevOps mostra no raio-x
   o gasto estimado, o custo médio por entrega e quantas entregas ainda cabem.
+  **Desde 16/12/2026 o repositório é público de novo (ADR-050)**: os minutos deixam de ser cota
+  limitante e a trava de 70%/85% fica suspensa; o DevOps confere a visibilidade real antes de pausar.
 - **No máximo 3 entregas em construção** (eram 2 até 20/11/2026), evitando duas do mesmo app ao mesmo tempo. Especificação aprovada entra na fila; entrega aprovada
   abre vaga e a esteira chama a próxima. Quem espera resposta da Diretoria não ocupa vaga.
 - **Acima de 70%** do mês: aviso à Diretoria no raio-x do DevOps. **Acima de 85%**: pendência da Diretoria com a

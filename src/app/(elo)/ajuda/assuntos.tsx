@@ -6,20 +6,10 @@ import { navegacaoDoUsuario } from '@/plataforma/navegacao';
 import { ESTRUTURA_DOS_MODULOS } from '@/plataforma/registro-modulos';
 import type { GrupoNavegacao, ItemNavegacao } from '@/ui/casca';
 import { NOME_PLATAFORMA, textoVersao } from '@/ui/marca';
+import { assuntoDaRede } from './assunto-rede';
+import type { Assunto } from './tipo-assunto';
 
-/**
- * Assuntos da Ajuda: fonte única do passo a passo (ADR-040). A Ajuda mostra só os do perfil de quem
- * está vendo; o manual completo (`/ajuda/manual`) mostra todos, cada um com "Para: <perfis>".
- */
-export interface Assunto {
-  id: string;
-  titulo: string;
-  resumo: string;
-  conteudo: ReactNode;
-  atalhos?: { rotulo: string; href: string }[];
-  /** Permissões (qualquer uma) que dão acesso à tela; vazio = vale para todos os perfis. */
-  permissoes?: string[];
-}
+export type { Assunto };
 
 function Passos({ itens }: { itens: ReactNode[] }) {
   return (
@@ -55,12 +45,14 @@ export function calcularPode(v: Verificador, todos = false) {
     propor: todos || (v.temPermissaoAlgumEscopo('orcamento.previsao.propor') && !decide),
     cotar: v.temPermissao('orcamento.previsao.cotar'),
     paineis: v.temPermissao('orcamento.painel.ver') || decide,
+    resultadoPlano: v.temPermissao('orcamento.painel.ver') || v.temPermissao('orcamento.execucao.ver') || v.temPermissaoAlgumEscopo('orcamento.execucao.ver'),
     folhaResumo: v.temPermissaoAlgumEscopo('orcamento.folha.ver'),
     folhaCompleta: v.temPermissao('orcamento.folha.ver_individual'),
     folhaEditar: v.temPermissao('orcamento.folha.editar'),
     parametros: v.temPermissao('orcamento.parametros.editar'),
     organizacao: v.temPermissao('core.organizacao.gerenciar'),
-    acessos: v.temPermissao('core.acessos.gerenciar'),
+    acessos: v.temPermissao('core.acessos.ler'),
+    perfis: v.temPermissao('core.perfis.gerenciar'),
     requisitar: v.temPermissaoAlgumEscopo('requisicoes.solicitar'),
     aprovarRequisicao: v.temPermissaoAlgumEscopo('requisicoes.aprovar'),
     atenderRequisicao: v.temPermissaoAlgumEscopo('requisicoes.atender'),
@@ -103,8 +95,8 @@ export function calcularPode(v: Verificador, todos = false) {
     resultadoInstagram: v.temPermissao('comunicacao.revisar'),
     aprovarComunicacao: v.temPermissao('comunicacao.aprovar'),
     indicadoresComunicacao: v.temPermissao('comunicacao.indicadores'),
-    pessoas: v.temPermissaoAlgumEscopo('core.pessoas.ver'),
-    editarPessoas: v.temPermissaoAlgumEscopo('core.pessoas.editar'),
+    pessoas: v.temPermissaoAlgumEscopo('core.pessoas.ler'),
+    editarPessoas: v.temPermissaoAlgumEscopo('core.pessoas.escrever'),
     indicadores: v.temPermissao('plataforma.indicadores.ver'),
     servicos: v.temPermissaoAlgumEscopo('plataforma.servicos.ver'),
     feriados: v.temPermissao('core.feriados.gerenciar'),
@@ -131,6 +123,7 @@ export function perfisPara(permissoes: string[] | undefined): string[] {
 }
 
 export function textoPara(a: Assunto): string {
+  if (a.somenteRede) return 'Administração da rede';
   const p = perfisPara(a.permissoes);
   return p.length ? p.join(', ') : 'todos os perfis';
 }
@@ -139,6 +132,8 @@ export function montarAssuntos(ctx: {
   pode: Pode;
   instituicao: { nome: string };
   encarregado: { nome: string; email: string } | null;
+  /** Manual completo: inclui o assunto da Administração da rede. */
+  incluirRede?: boolean;
 }): Assunto[] {
   const { pode, instituicao, encarregado } = ctx;
   const assuntos: Assunto[] = [
@@ -643,13 +638,22 @@ export function montarAssuntos(ctx: {
             O exercício passa por três situações: em elaboração (tudo pode ser lançado), aprovado (só muda por remanejamento ou suplementação aprovados pela
             Diretoria) e encerrado.
           </p>
+          <Sub>Abrir o exercício</Sub>
+          <Itens
+            itens={[
+              'Quem abre o exercício é o Financeiro. A Diretoria aprova depois, mas não abre. Se você é da Diretoria e o exercício ainda não foi aberto, peça ao Financeiro.',
+              pode.decide && 'Antes de abrir, confira em Cadastros os Grupos de contas e as Fontes de recurso.',
+              pode.decide && 'Em Previsão do ano, use "Abrir exercício…", escolha o ano (o anterior, o atual ou o seguinte) e confirme.',
+              pode.decide && 'Para registrar um ano que já passou, abra o ano anterior do mesmo jeito. Ele abre vazio, em elaboração, e abrir não muda o Ano da folha dos Parâmetros.',
+              'Um exercício aberto não pode ser desfeito. Quando o ano acabar, a Diretoria o encerra.',
+            ]}
+          />
           {pode.decide && (
             <>
               <Sub>Lançar</Sub>
               <Itens
                 itens={[
-                  'Antes de tudo, confira em Cadastros os Grupos de contas (marque os de Recursos Humanos) e as Fontes de recurso (natureza e uso). "Cadastrar em lote" cadastra vários de uma vez, colando uma lista da planilha.',
-                  'Em Previsão do ano, use Abrir exercício para começar um ano novo.',
+                  'Antes de lançar, confira em Cadastros os Grupos de contas (marque os de Recursos Humanos) e as Fontes de recurso (natureza e uso). "Cadastrar em lote" cadastra vários de uma vez, colando uma lista da planilha.',
                   'Despesas › Lançar despesa: serviço, grupo, fonte (pode ficar "a definir" na elaboração), quantidade × vezes × valor unitário e os meses.',
                   'Despesa dividida entre vários serviços: Despesas › Despesas por rateio › Novo lançamento. Preencha como uma despesa comum, escolha a Regra de rateio e use "Ver como ficaria" para conferir quanto cada serviço recebe. Ao salvar, o Elo gera uma despesa por serviço.',
                   'As despesas geradas aparecem na lista de Despesas com a etiqueta "Gerada por rateio" e não podem ser alteradas ali: use "Ver lançamento de origem". Enquanto o exercício está em elaboração, elas se recalculam sozinhas quando muda o lançamento, a regra, uma base própria, os números de um serviço (atendidos, m², vagas) ou a lotação. Depois de aprovado, ficam como estão. Excluir o lançamento encerra todas as despesas geradas.',
@@ -726,6 +730,51 @@ export function montarAssuntos(ctx: {
     });
   }
 
+  if (pode.resultadoPlano) {
+    assuntos.push({
+      id: 'resultado-plano',
+      permissoes: ['orcamento.painel.ver', 'orcamento.execucao.ver'],
+      titulo: 'Ver o resultado por plano de contas',
+      resumo: 'Previsto e realizado por Grupo de Contas, Item, Área e Serviço.',
+      atalhos: [{ rotulo: 'Resultado por plano de contas', href: '/orcamento/execucao/resultado' }],
+      conteudo: (
+        <Itens
+          itens={[
+            'Abra Orçamento › Execução › Resultado por plano de contas e escolha o ano. Cada valor mostra o realizado e, embaixo, "de R$ …" (o previsto). Nas colunas de total aparece também a porcentagem executada.',
+            'Clique na seta de um Grupo para ver os Itens dele. "Abrir todos" e "Fechar todos" ficam acima da tabela.',
+            'Use De e Até para escolher um mês ou um intervalo, e Origem (pública ou própria) e Uso (livre ou restrita) para filtrar a fonte do recurso. Os filtros aplicam sozinhos. Meses sem realizado informado ficam fora, dos dois lados.',
+            'Em "Colunas" você esconde Áreas e Serviços. Isso só tira a coluna da tela e da impressão: os totais continuam somando tudo.',
+            'Receitas e Resultado aparecem só no Total geral, porque a receita não tem Serviço nem Área no Elo. "sem previsto" quer dizer que não há previsto para comparar (não é zero).',
+            'Imprimir: o botão abre a impressão do navegador em folha paisagem, só com a tabela, os filtros escritos e os Grupos que estiverem abertos.',
+            'Coordenação vê só as despesas dos seus serviços; quem tem acesso só aos painéis vê a coluna Total geral.',
+            'O previsto inclui a folha prevista (a mesma da Previsão do ano). Ela aparece no Grupo que o Financeiro escolheu em Cadastros › Folha no plano de contas; enquanto ninguém escolher, numa linha "Folha de pagamento (automática)". O Painel de execução também inclui a folha prevista.',
+          ]}
+        />
+      ),
+    });
+  }
+
+  if (pode.decide) {
+    assuntos.push({
+      id: 'folha-no-plano',
+      permissoes: ['orcamento.previsao.editar'],
+      titulo: 'Escolher onde a folha prevista aparece',
+      resumo: 'O Grupo de Contas (e o Item) que recebem a folha prevista nos painéis de execução.',
+      atalhos: [{ rotulo: 'Folha no plano de contas', href: '/orcamento/previsao/folha-no-plano' }],
+      conteudo: (
+        <Itens
+          itens={[
+            'Abra Orçamento › Cadastros › Folha no plano de contas e escolha o ano.',
+            'Escolha o Grupo de Contas em que o salário é lançado e, se lançar num Item, o mesmo Item. Clique em Salvar.',
+            'Isso só muda onde o valor aparece nos painéis; o valor da folha não muda. Pode ser trocado a qualquer hora, mesmo com a Previsão aprovada.',
+            'Sem escolha no ano, vale a do ano anterior. Para desfazer, use "Voltar à linha automática".',
+            'Ao lado aparece o previsto anual da folha, o mesmo da Previsão do ano, para você conferir.',
+          ]}
+        />
+      ),
+    });
+  }
+
   if (pode.folhaResumo) {
     assuntos.push({
       id: 'folha',
@@ -739,6 +788,7 @@ export function montarAssuntos(ctx: {
             itens={[
               'Resumo da folha: total do mês escolhido e do ano, com os quadros CEBAS e FGTS e o total por serviço. Você vê os totais do seu escopo.',
               pode.folhaCompleta && 'Folha completa: todas as colunas, com as calculadas destacadas. Abrir a ficha de uma pessoa fica registrado.',
+            pode.folhaCompleta && 'Na ficha, o campo "Os valores e a lotação valem a partir de" mostra a data gravada; mudar só essa data já grava. Se o início for anterior a ela, os valores passam a valer desde o mês do início. Quem está sem valores em todo o ano da folha aparece com o aviso "Valores a partir de MM/AAAA: fora de AAAA".',
               pode.folhaEditar && 'Lotação: em quais serviços cada funcionário trabalha, em percentual. Cada funcionário precisa somar exatamente 100%.',
               pode.parametros && 'Parâmetros: ano da folha, reajuste, hora atividade e percentuais de encargos.',
             ]}
@@ -1295,7 +1345,7 @@ export function montarAssuntos(ctx: {
   if (pode.pessoas) {
     assuntos.push({
       id: 'pessoas',
-      permissoes: ['core.pessoas.ver'],
+      permissoes: ['core.pessoas.ler'],
       titulo: 'Pessoas',
       resumo: 'Cadastro único de atendidos, familiares e equipe: cadastrar, corrigir e vincular a um serviço.',
       atalhos: [{ rotulo: 'Pessoas', href: '/nucleo/pessoas' }],
@@ -1392,19 +1442,21 @@ export function montarAssuntos(ctx: {
     });
   }
 
-  if (pode.organizacao || pode.acessos || pode.feriados || pode.dpo || pode.banco) {
+  if (pode.organizacao || pode.acessos || pode.perfis || pode.feriados || pode.dpo || pode.banco) {
     assuntos.push({
       id: 'administracao',
-      permissoes: ['core.organizacao.gerenciar', 'core.acessos.gerenciar', 'core.feriados.gerenciar', 'core.dpo.gerenciar', 'core.banco.conferir'],
+      permissoes: ['core.organizacao.gerenciar', 'core.acessos.ler', 'core.perfis.gerenciar', 'core.feriados.gerenciar', 'core.dpo.gerenciar', 'core.banco.conferir'],
       titulo: 'Administração',
       resumo: 'Serviços, áreas, acessos, feriados, encarregado de dados, atualização do Elo e conexão com o banco.',
       atalhos: [
         ...(pode.acessos ? [{ rotulo: 'Acessos', href: '/admin/acessos' }] : []),
+        ...(pode.perfis ? [{ rotulo: 'Perfis de acesso', href: '/admin/perfis' }] : []),
         ...(pode.organizacao ? [{ rotulo: 'Áreas', href: '/admin/areas' }, { rotulo: 'Serviços', href: '/admin/servicos' }] : []),
         ...(pode.feriados ? [{ rotulo: 'Feriados', href: '/admin/feriados' }] : []),
         ...(pode.dpo ? [{ rotulo: 'Encarregado de dados', href: '/admin/encarregado' }] : []),
         ...(pode.organizacao ? [{ rotulo: 'Atualização do Elo', href: '/admin/estrutura' }] : []),
         ...(pode.banco ? [{ rotulo: 'Conexão com o banco', href: '/admin/banco' }] : []),
+        ...(pode.organizacao ? [{ rotulo: 'Plano', href: '/admin/plano' }] : []),
       ],
       conteudo: (
         <Itens
@@ -1416,6 +1468,8 @@ export function montarAssuntos(ctx: {
               'Acessos: "Dar acesso" cadastra o e-mail institucional e o primeiro perfil (já vem marcado Funcionário, o perfil básico de quem trabalha na instituição: faz requisições e acompanha as suas); "Atribuir perfil" acrescenta outro. Em "Vale para", escolha toda a instituição, uma unidade, uma área ou um serviço.',
             pode.acessos &&
               'Acessos em lote: "Cadastrar em lote" recebe uma lista copiada da planilha com Nome, E-mail, Perfil (opcional, padrão Funcionário) e Vale para (opcional: unidade, área ou serviço). Confira a prévia: quem já tem acesso só ganha o perfil, acesso desativado é reativado e as linhas com problema ficam de fora.',
+            pode.perfis &&
+              'Perfis de acesso: em Administração › Perfis de acesso, clique em "Novo perfil", dê um nome e marque o que o perfil pode fazer em cada cadastro (Pessoas, Serviços, Acessos, Áreas e Unidades): Ver, Cadastrar e editar, Encerrar e reativar. Marcar um nível de cima marca os de baixo. Depois clique em "Salvar perfil" e atribua o perfil a alguém em Acessos. Para mudar um perfil que já existe, clique nele na lista; a mudança vale já na próxima ação de quem o usa. "Encerrar" nunca apaga de verdade, e as permissões dos apps aparecem só para consulta.',
             pode.feriados &&
               'Feriados: dias que não contam como úteis nos prazos de Requisições e Comunicação. Em Incluir feriados, escolha o ano e clique em "Incluir feriados nacionais" (entra também o 9 de julho); para um feriado municipal ou ponto facultativo, informe a data e o nome e clique em "Incluir feriado". O ícone da lixeira tira um dia da lista, depois de confirmar.',
             pode.dpo &&
@@ -1424,6 +1478,10 @@ export function montarAssuntos(ctx: {
               'Atualização do Elo: a Administração da rede cria o banco da instituição e usa "Aplicar atualização" (perfis, permissões e configuração inicial) depois de cada versão nova do Elo; por isso, com a rede, a tela Atualização do Elo não aparece no menu (em instituição sem rede, ela fica em Administração, com o botão Aplicar atualização). Se o Elo avisar que há atualização esperando, peça a ela; depois, quem estiver usando deve sair e entrar de novo. Nada é apagado.',
             pode.banco &&
               'Conexão com o banco: em Administração › Conexão com o banco, clique em "Conferir conexão". Aparece "Funcionando" (com a região do banco e a hora da conferência) ou o motivo do problema em palavras simples, com o que fazer: chave inválida ou sem permissão, banco não encontrado, região diferente da combinada ou sem resposta. Se a instituição ainda não tem banco criado, só a chave é testada. A conferência não lê nem grava dados e fica registrada na auditoria.',
+            pode.organizacao &&
+              'Plano: em Administração › Plano, veja o plano da instituição, o vencimento e os apps incluídos. A tela só mostra; para mudar de plano ou de complementos, fale com a Administração da rede. App que não está no plano some do menu, da busca e da agenda, e o endereço dele avisa que não faz parte do plano. Os dados do app continuam guardados e voltam quando ele for incluído de novo.',
+            pode.organizacao &&
+              'Plano e vencimento: no dia do vencimento aparece, no alto de todas as telas, uma faixa avisando a Administração da instituição, e um e-mail vai para o contato de cobrança. Há 5 dias de tolerância, em que tudo continua funcionando. No último desses dias sai um segundo e-mail; depois, se o pagamento não foi registrado, o acesso é suspenso. Os dados continuam guardados e, quando a Administração da rede registrar o pagamento, o acesso volta sozinho. Quem recebe o aviso é o e-mail de cobrança cadastrado pela Administração da rede.',
             pode.organizacao &&
               'Fotos e vídeos das requisições: ficam numa pasta de uma unidade compartilhada do Drive da instituição, com a conta de serviço do Elo como Gerente de conteúdo. O Elo cria essa pasta sozinho dentro da pasta da instituição, quando a Administração da rede aplica a atualização.',
           ]}
@@ -1446,6 +1504,7 @@ export function montarAssuntos(ctx: {
           'Perguntas: em "Características e perguntas", cadastre a característica e escreva frases para a pessoa concordar ou discordar (de 1 a 5). Característica sem pergunta não entra no questionário.',
           'Aderência: por característica, comparamos a média das respostas com o nível do cargo. Diferença de até 1 ponto é aderência alta, até 2 é média, acima disso é baixa. A tela mostra só a faixa, nunca o número.',
           'Desativar: cargo, característica ou pergunta desativados ficam guardados e podem ser reativados. Deixam de aparecer em questionários novos, mas quem já respondeu mantém a resposta e a aderência da época.',
+          'Se o item não aparece em Administração, peça a quem administra o Elo para clicar em Aplicar atualização (Administração › Atualização do Elo).',
         ]}
       />
     ),
@@ -1464,6 +1523,7 @@ export function montarAssuntos(ctx: {
           'Toda vaga começa pela etapa "Questionário" (as perguntas do fit cultural do cargo). Ela é fixa e não entra no modelo.',
           'Modelo usado por uma vaga aberta não pode mudar nem ser desativado. Use "Copiar para um modelo novo" e edite a cópia.',
           'Etapa retirada de um modelo fica guardada; nada é apagado.',
+          'Se o item não aparece em Administração, peça a quem administra o Elo para clicar em Aplicar atualização (Administração › Atualização do Elo).',
         ]}
       />
     ),
@@ -1495,7 +1555,11 @@ export function montarAssuntos(ctx: {
           ]}
         />
         <Sub>Cuidados</Sub>
-        <Itens itens={['Candidato não é funcionário: abrir a lista ou o currículo dele fica registrado na auditoria (só o fato de ter lido, nunca o conteúdo).', 'Duas pessoas movendo a mesma candidatura ao mesmo tempo: só a primeira vale; a outra vê um aviso para conferir e tentar de novo.']} />
+        <Itens itens={[
+          'Candidato não é funcionário: abrir a lista ou o currículo dele fica registrado na auditoria (só o fato de ter lido, nunca o conteúdo).',
+          'Duas pessoas movendo a mesma candidatura ao mesmo tempo: só a primeira vale; a outra vê um aviso para conferir e tentar de novo.',
+          'Se o item não aparece em Administração, peça a quem administra o Elo para clicar em Aplicar atualização (Administração › Atualização do Elo).',
+        ]} />
       </>
     ),
   });
@@ -1594,6 +1658,7 @@ export function montarAssuntos(ctx: {
     ),
   });
 
+  if (ctx.incluirRede) assuntos.push(assuntoDaRede());
   return assuntos;
 }
 

@@ -4,6 +4,7 @@
  * Nada aqui lê ou grava dados.
  */
 import { normalizar, paraNumero, type AbaImportada, type CelulaImportada } from './importacao';
+import { formatarValor } from '@/ui/formato';
 
 const arred = (v: number) => Math.round(v * 100) / 100;
 const arred1 = (v: number) => Math.round(v * 10) / 10;
@@ -125,7 +126,7 @@ export function conferirTotal(linhas: { valor: number }[], totalPlanilha: number
   if (totalPlanilha === null || !Number.isFinite(totalPlanilha)) return 'Informe o "Total das receitas" da planilha de origem para conferir.';
   const dif = centavos(somaReceitas(linhas)) - centavos(totalPlanilha);
   if (dif === 0) return '';
-  const f = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const f = (v: number) => formatarValor(v, 'moeda');
   return `O total das linhas (${f(somaReceitas(linhas))}) não bate com o total da planilha (${f(totalPlanilha)}): diferença de ${f(Math.abs(dif) / 100)}. Nada foi gravado.`;
 }
 
