@@ -1648,6 +1648,13 @@ módulo: nenhuma mudança no Núcleo nem em outro módulo. Ao construir: linha d
 permissão `orcamento.previsao.editar`), rota em `src/app/(elo)/orcamento/previsao/folha-no-plano/`, entrada da Ajuda e
 linha no `CLAUDE.md` do módulo. **Depende do PR do #396** (mesmo `aplicacao/execucao.ts`): construir depois dele entrar.
 
+### Decisões da Diretoria na conferência (18/12/2026)
+
+- Decisão 1 (pessoal cedido fora do previsto dos painéis): **aceita**.
+- Decisão 2 (quem vê o painel vê o previsto da folha do seu escopo, sem `folha.ver`): **aceita**.
+- Decisão 6 (um único Grupo e Item para toda a folha): **aceita**; o salário é lançado num Grupo só.
+- As demais decisões, de custo baixo, foram aceitas com a especificação.
+
 ### Decisões tomadas sozinho (custo se estiverem erradas)
 
 1. **Pessoal cedido fora** do previsto dos painéis; o total confere com a Previsão "sem cedidos". *Custo:* médio, se a
