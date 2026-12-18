@@ -82,7 +82,7 @@ describe('acessos em lote', () => {
     await expect(cadastrarUsuariosEmLote(p, adm, linhas, null)).rejects.toThrow(/já foi cadastrada/);
     // A Ana entra e só vê o básico: pedir e acompanhar as próprias requisições.
     const ana = await como('ana.exemplo@inst-a-exemplo.org.br');
-    expect(ana.temPermissao('core.acessos.gerenciar')).toBe(false);
+    expect(ana.temPermissao('core.acessos.escrever')).toBe(false);
     // Sem permissão de ver pessoas, o item Pessoas some do menu (a lista viria vazia).
     const menu = (aut: Autorizador) => navegacaoDoUsuario(aut, false).flatMap((g) => g.itens.map((i) => i.rotulo));
     expect(menu(ana)).not.toContain('Pessoas');

@@ -51,7 +51,8 @@ export function calcularPode(v: Verificador, todos = false) {
     folhaEditar: v.temPermissao('orcamento.folha.editar'),
     parametros: v.temPermissao('orcamento.parametros.editar'),
     organizacao: v.temPermissao('core.organizacao.gerenciar'),
-    acessos: v.temPermissao('core.acessos.gerenciar'),
+    acessos: v.temPermissao('core.acessos.ler'),
+    perfis: v.temPermissao('core.perfis.gerenciar'),
     requisitar: v.temPermissaoAlgumEscopo('requisicoes.solicitar'),
     aprovarRequisicao: v.temPermissaoAlgumEscopo('requisicoes.aprovar'),
     atenderRequisicao: v.temPermissaoAlgumEscopo('requisicoes.atender'),
@@ -94,8 +95,8 @@ export function calcularPode(v: Verificador, todos = false) {
     resultadoInstagram: v.temPermissao('comunicacao.revisar'),
     aprovarComunicacao: v.temPermissao('comunicacao.aprovar'),
     indicadoresComunicacao: v.temPermissao('comunicacao.indicadores'),
-    pessoas: v.temPermissaoAlgumEscopo('core.pessoas.ver'),
-    editarPessoas: v.temPermissaoAlgumEscopo('core.pessoas.editar'),
+    pessoas: v.temPermissaoAlgumEscopo('core.pessoas.ler'),
+    editarPessoas: v.temPermissaoAlgumEscopo('core.pessoas.escrever'),
     indicadores: v.temPermissao('plataforma.indicadores.ver'),
     servicos: v.temPermissaoAlgumEscopo('plataforma.servicos.ver'),
     feriados: v.temPermissao('core.feriados.gerenciar'),
@@ -1322,7 +1323,7 @@ export function montarAssuntos(ctx: {
   if (pode.pessoas) {
     assuntos.push({
       id: 'pessoas',
-      permissoes: ['core.pessoas.ver'],
+      permissoes: ['core.pessoas.ler'],
       titulo: 'Pessoas',
       resumo: 'Cadastro único de atendidos, familiares e equipe: cadastrar, corrigir e vincular a um serviço.',
       atalhos: [{ rotulo: 'Pessoas', href: '/nucleo/pessoas' }],
@@ -1419,14 +1420,15 @@ export function montarAssuntos(ctx: {
     });
   }
 
-  if (pode.organizacao || pode.acessos || pode.feriados || pode.dpo || pode.banco) {
+  if (pode.organizacao || pode.acessos || pode.perfis || pode.feriados || pode.dpo || pode.banco) {
     assuntos.push({
       id: 'administracao',
-      permissoes: ['core.organizacao.gerenciar', 'core.acessos.gerenciar', 'core.feriados.gerenciar', 'core.dpo.gerenciar', 'core.banco.conferir'],
+      permissoes: ['core.organizacao.gerenciar', 'core.acessos.ler', 'core.perfis.gerenciar', 'core.feriados.gerenciar', 'core.dpo.gerenciar', 'core.banco.conferir'],
       titulo: 'Administração',
       resumo: 'Serviços, áreas, acessos, feriados, encarregado de dados, atualização do Elo e conexão com o banco.',
       atalhos: [
         ...(pode.acessos ? [{ rotulo: 'Acessos', href: '/admin/acessos' }] : []),
+        ...(pode.perfis ? [{ rotulo: 'Perfis de acesso', href: '/admin/perfis' }] : []),
         ...(pode.organizacao ? [{ rotulo: 'Áreas', href: '/admin/areas' }, { rotulo: 'Serviços', href: '/admin/servicos' }] : []),
         ...(pode.feriados ? [{ rotulo: 'Feriados', href: '/admin/feriados' }] : []),
         ...(pode.dpo ? [{ rotulo: 'Encarregado de dados', href: '/admin/encarregado' }] : []),
@@ -1443,6 +1445,8 @@ export function montarAssuntos(ctx: {
               'Acessos: "Dar acesso" cadastra o e-mail institucional e o primeiro perfil (já vem marcado Funcionário, o perfil básico de quem trabalha na instituição: faz requisições e acompanha as suas); "Atribuir perfil" acrescenta outro. Em "Vale para", escolha toda a instituição, uma unidade, uma área ou um serviço.',
             pode.acessos &&
               'Acessos em lote: "Cadastrar em lote" recebe uma lista copiada da planilha com Nome, E-mail, Perfil (opcional, padrão Funcionário) e Vale para (opcional: unidade, área ou serviço). Confira a prévia: quem já tem acesso só ganha o perfil, acesso desativado é reativado e as linhas com problema ficam de fora.',
+            pode.perfis &&
+              'Perfis de acesso: em Administração › Perfis de acesso, clique em "Novo perfil", dê um nome e marque o que o perfil pode fazer em cada cadastro (Pessoas, Serviços, Acessos, Áreas e Unidades): Ver, Cadastrar e editar, Encerrar e reativar. Marcar um nível de cima marca os de baixo. Depois clique em "Salvar perfil" e atribua o perfil a alguém em Acessos. Para mudar um perfil que já existe, clique nele na lista; a mudança vale já na próxima ação de quem o usa. "Encerrar" nunca apaga de verdade, e as permissões dos apps aparecem só para consulta.',
             pode.feriados &&
               'Feriados: dias que não contam como úteis nos prazos de Requisições e Comunicação. Em Incluir feriados, escolha o ano e clique em "Incluir feriados nacionais" (entra também o 9 de julho); para um feriado municipal ou ponto facultativo, informe a data e o nome e clique em "Incluir feriado". O ícone da lixeira tira um dia da lista, depois de confirmar.',
             pode.dpo &&

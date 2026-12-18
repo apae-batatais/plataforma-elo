@@ -71,7 +71,9 @@ export default async function ServicosAdmin({ searchParams }: { searchParams: Pr
   const usuario = await usuarioLogado();
   if (!usuario) redirect('/entrar');
   if (usuario.estruturaPendente) redirect('/admin/estrutura');
-  if (!usuario.autorizador.temPermissao('core.organizacao.gerenciar')) redirect('/');
+  if (!usuario.autorizador.temPermissao('core.servicos.ler')) redirect('/');
+  const podeEscrever = usuario.autorizador.temPermissao('core.servicos.escrever');
+  const podeExcluir = usuario.autorizador.temPermissao('core.servicos.excluir');
   const app = await obterAplicacao();
   const [servicos, unidades, areas] = await lerTabelas(app.planilhas, [Servicos, Unidades, Areas] as const);
   const nomeUnidade = new Map(unidades.todos().map((u) => [u.codigo, u.nome]));
@@ -90,6 +92,7 @@ export default async function ServicosAdmin({ searchParams }: { searchParams: Pr
         titulo="Serviços"
         descricao="Os serviços são os centros de custo da folha e organizam atendidos, equipes e perfis de acesso. Cada serviço pertence a uma área e a uma unidade."
         acoes={
+          podeEscrever && (
           <>
             <JanelaFormulario
               rotulo="Cadastrar em lote"
@@ -118,10 +121,11 @@ export default async function ServicosAdmin({ searchParams }: { searchParams: Pr
               </form>
             </JanelaFormulario>
           </>
+          )
         }
       />
 
-      {emEdicao && (
+      {emEdicao && podeEscrever && (
         <JanelaFormulario rotulo={null} abrirAoCarregar voltarPara="/admin/servicos" titulo={`Alterar “${emEdicao.nome}”`}>
           <form action={acaoEditarServico} className="space-y-4">
             <input type="hidden" name="id" value={emEdicao.id} />
@@ -161,9 +165,12 @@ export default async function ServicosAdmin({ searchParams }: { searchParams: Pr
               codigo: <span className="text-texto-suave">{s.codigo}</span>,
               acoes: (
                 <div className="flex justify-end gap-1">
+                  {podeEscrever && (
                   <LinkBotao href={`/admin/servicos?editar=${s.id}`} scroll={false} variante="icone" aria-label={`Alterar ${s.nome}`} title="Alterar">
                     <IconeEditar tamanho={16} />
                   </LinkBotao>
+                  )}
+                  {podeExcluir && (
                   <FormularioConfirmado
                     acao={acaoExcluirServico}
                     campos={{ id: s.id, versao: s.versao }}
@@ -174,6 +181,7 @@ export default async function ServicosAdmin({ searchParams }: { searchParams: Pr
                     mensagem="O serviço deixa de aparecer nas listas, na lotação da folha e nos perfis de acesso. Ele não é apagado: fica em “Serviços excluídos” e pode ser reativado. Se houver funcionários lotados nele, mude a lotação deles na folha."
                     confirmar="Excluir serviço"
                   />
+                  )}
                 </div>
               ),
             },
@@ -181,7 +189,7 @@ export default async function ServicosAdmin({ searchParams }: { searchParams: Pr
         />
       )}
 
-      {excluidos.length > 0 && (
+      {excluidos.length > 0 && podeExcluir && (
         <details className="mt-6 rounded-cartao border border-borda bg-superficie">
           <summary className="cursor-pointer select-none px-5 py-3 text-sm">
             <span className="font-semibold">Serviços excluídos ({excluidos.length})</span>

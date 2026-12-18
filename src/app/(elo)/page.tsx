@@ -294,7 +294,7 @@ export default async function Portal() {
       });
     }
   }
-  if (a.temPermissao('core.acessos.gerenciar')) {
+  if (a.temPermissao('core.acessos.ler')) {
     const painel = await painelDeAcessos(app.planilhas, a);
     const semPerfil = painel.usuarios.filter((u) => u.ativo && !u.atribuicoes.some((x) => x.vigente)).length;
     if (semPerfil > 0) {
@@ -372,7 +372,7 @@ export default async function Portal() {
           Seus apps
         </h2>
         <ul className="mt-3 grid gap-4 md:grid-cols-2">
-          {usuario.autorizador.temPermissaoAlgumEscopo('core.pessoas.ver') && (
+          {usuario.autorizador.temPermissaoAlgumEscopo('core.pessoas.ler') && (
             <CartaoApp
               href="/nucleo/pessoas"
               icone={<IconePessoas tamanho={24} />}
@@ -411,13 +411,13 @@ export default async function Portal() {
               />
             );
           })}
-          {a.temPermissao('core.acessos.gerenciar') && (
+          {a.temPermissao('core.acessos.ler') && (
             <CartaoApp href="/admin/acessos" icone={<IconeChave tamanho={24} />} nome="Acessos" descricao="Quem entra na plataforma e com qual perfil." />
           )}
-          {a.temPermissao('core.organizacao.gerenciar') && (
+          {a.temPermissao('core.areas.ler') && (
             <CartaoApp href="/admin/areas" icone={<IconeAreas tamanho={24} />} nome="Áreas" descricao="Áreas que agrupam os serviços (centros de custo)." />
           )}
-          {a.temPermissao('core.organizacao.gerenciar') && (
+          {a.temPermissao('core.servicos.ler') && (
             <CartaoApp href="/admin/servicos" icone={<IconeServicos tamanho={24} />} nome="Serviços" descricao="Serviços da instituição, por área e unidade." />
           )}
         </ul>

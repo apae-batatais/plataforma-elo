@@ -31,20 +31,24 @@ export const PERFIS_INICIAIS = [
 
 export const PERMISSOES_INICIAIS: { perfil: string; permissao: string }[] = [
   { perfil: 'administrador_plataforma', permissao: 'core.organizacao.gerenciar' },
-  { perfil: 'administrador_plataforma', permissao: 'core.acessos.gerenciar' },
+  // Níveis dos cadastros do Núcleo e edição de perfis (ADR-049).
+  ...['servicos', 'areas', 'unidades', 'acessos'].flatMap((c) => ['ler', 'escrever', 'excluir'].map((n) => ({ perfil: 'administrador_plataforma', permissao: `core.${c}.${n}` }))),
+  { perfil: 'administrador_plataforma', permissao: 'core.perfis.gerenciar' },
   { perfil: 'administrador_plataforma', permissao: 'core.auditoria.ver' },
   { perfil: 'administrador_plataforma', permissao: 'core.feriados.gerenciar' },
   // Conferir a conexão com o banco da instituição (ADR-042): só a Administração da plataforma.
   { perfil: 'administrador_plataforma', permissao: 'core.banco.conferir' },
-  { perfil: 'diretoria', permissao: 'core.pessoas.ver' },
-  { perfil: 'diretoria', permissao: 'core.pessoas.editar' },
+  { perfil: 'diretoria', permissao: 'core.pessoas.ler' },
+  { perfil: 'diretoria', permissao: 'core.pessoas.escrever' },
+  { perfil: 'diretoria', permissao: 'core.pessoas.excluir' },
   { perfil: 'diretoria', permissao: 'core.vinculos.editar' },
   { perfil: 'diretoria', permissao: 'core.auditoria.ver' },
   { perfil: 'diretoria', permissao: 'core.dpo.gerenciar' },
-  { perfil: 'coordenacao_servico', permissao: 'core.pessoas.ver' },
-  { perfil: 'coordenacao_servico', permissao: 'core.pessoas.editar' },
+  { perfil: 'coordenacao_servico', permissao: 'core.pessoas.ler' },
+  { perfil: 'coordenacao_servico', permissao: 'core.pessoas.escrever' },
+  { perfil: 'coordenacao_servico', permissao: 'core.pessoas.excluir' },
   { perfil: 'coordenacao_servico', permissao: 'core.vinculos.editar' },
-  { perfil: 'tecnico_avaliador', permissao: 'core.pessoas.ver' },
+  { perfil: 'tecnico_avaliador', permissao: 'core.pessoas.ler' },
   // Ficha do serviço (ligações entre apps): global para quem acompanha tudo, no escopo para quem coordena ou avalia.
   { perfil: 'diretoria', permissao: 'plataforma.servicos.ver' },
   { perfil: 'financeiro', permissao: 'plataforma.servicos.ver' },
