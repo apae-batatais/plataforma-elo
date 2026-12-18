@@ -285,7 +285,7 @@ As regras (quem vê, quem altera, cálculos de parcelas, aportes, rascunho vindo
 
 ## Cadastro de fonte: cronograma em tabela, plano com contrapartida e sugestão de ligação (issue #407)
 
-- Situação: especificação de 18/12/2026, aguardando aprovação da Diretoria. Sem ADR: não muda a arquitetura (uma coluna nova
+- Situação: especificação de 18/12/2026, aprovada pela Diretoria em 18/12/2026 (decisões abaixo). Sem ADR: não muda a arquitetura (uma coluna nova
   e uma leitura a mais no catálogo, ambas dentro do que as ADR-020 e ADR-042 já permitem).
 - Vale para os formulários **Novo termo** (passo das fontes) e **Adicionar fonte** (ficha do termo), que usam o mesmo componente
   `CamposFonte` (`telas/campos-fonte.tsx`). Aporte não muda nesta entrega (ver "Fica de fora").
@@ -419,6 +419,17 @@ fica em `src/nucleo/banco/migracoes/`.
 
 Uma só entrega é suficiente (poucos arquivos e conferível na mesma prévia). Se o Desenvolvedor preferir cortar, a ordem é: 1)
 cronograma e plano em tabela no módulo Parcerias (com a coluna nova); 2) sugestão no Orçamento. Cada uma é conferível sozinha.
+
+### Decisões da Diretoria na conferência (18/12/2026)
+
+1. **A sugestão de Fonte de Recursos fica na tela do Orçamento** (Cadastros › Fontes dos termos), como na regra 35; não no
+   formulário de Parcerias ao digitar o nome.
+2. **Autorizado mexer fora do módulo**: função de sugestão e pré-preenchimento no Orçamento, campo opcional `contrapartida` nos
+   catálogos de Parcerias para o Orçamento e o Projetos, e a migração SQL nova.
+3. **As três melhorias de experiência** (aporte em tabela, editar fonte já cadastrada, conferência termo × soma das fontes)
+   **ficam no roadmap**, fora desta entrega.
+4. As demais decisões do Arquiteto (regra 30 para fonte antiga, regra 35 só com uma melhor candidata, modo do cronograma gravado
+   pelo Elo) foram aceitas com a especificação.
 
 ### Critérios de pronto
 
