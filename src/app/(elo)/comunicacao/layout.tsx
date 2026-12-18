@@ -7,6 +7,7 @@ import { menuDoUsuario } from '@/nucleo/modulos/registro';
 import { obterAplicacao } from '@/plataforma/aplicacao';
 import { usuarioLogado } from '@/plataforma/sessao';
 import { EstadoVazio } from '@/ui/pagina';
+import { bloqueioDoPlano } from '../app-fora-do-plano';
 import { ConfiguracaoInvalida } from '../configuracao-invalida';
 
 /** Quem não administra a plataforma não tem o que consertar: só vê um aviso simples. */
@@ -22,6 +23,8 @@ export default async function LayoutComunicacao({ children }: { children: React.
   const usuario = await usuarioLogado();
   if (!usuario) redirect('/entrar');
   if (usuario.estruturaPendente) redirect('/admin/estrutura');
+  const foraDoPlano = await bloqueioDoPlano('comunicacao');
+  if (foraDoPlano) return foraDoPlano;
   const [app] = menuDoUsuario([manifesto], usuario.autorizador.permissoes());
   if (!app) redirect('/');
   try {

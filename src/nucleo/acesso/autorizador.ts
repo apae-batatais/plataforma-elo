@@ -18,6 +18,7 @@ import type {
   RegVinculoFamiliar,
   RegVinculoServico,
 } from '@/nucleo/estrutura/tabelas';
+import { PERMISSAO_GERENCIAR_PERFIS, TODAS_AS_PERMISSOES_DE_NIVEL } from './permissoes';
 
 export interface DadosDeAcesso {
   usuarios: RegUsuario[];
@@ -68,7 +69,7 @@ export class Autorizador {
     }
     if (opcoes.administradorInicial) {
       const adm = this.permissoesPorPerfil.get('administrador_plataforma') ?? new Set<string>();
-      ['core.organizacao.gerenciar', 'core.acessos.gerenciar', 'core.auditoria.ver'].forEach((p) => adm.add(p));
+      ['core.organizacao.gerenciar', 'core.auditoria.ver', PERMISSAO_GERENCIAR_PERFIS, ...TODAS_AS_PERMISSOES_DE_NIVEL.filter((x) => !x.startsWith('core.pessoas.'))].forEach((p) => adm.add(p));
       this.permissoesPorPerfil.set('administrador_plataforma', adm);
     }
   }
@@ -87,6 +88,11 @@ export class Autorizador {
     const s = new Set<string>();
     for (const a of this.atribuicoes) this.permissoesPorPerfil.get(a.perfil)?.forEach((p) => s.add(p));
     return s;
+  }
+
+  /** Perfis que a pessoa usa agora, em qualquer escopo. */
+  perfisEmUso(): string[] {
+    return [...new Set(this.atribuicoes.map((a) => a.perfil))];
   }
 
   temPermissaoAlgumEscopo(permissao: string): boolean {
@@ -109,17 +115,17 @@ export class Autorizador {
   }
 
   /**
-   * Quem pode ver uma pessoa: quem tem "core.pessoas.ver" global; a própria
+   * Quem pode ver uma pessoa: quem tem "core.pessoas.ler" global; a própria
    * pessoa; quem tem a permissão no serviço em que ela está; quem tem a
    * permissão no serviço de um atendido de quem ela é familiar; e quem a
    * cadastrou, enquanto ela ainda não tem vínculo com serviço.
    */
   podeVerPessoa(pessoaId: string, d: DadosDePessoas): boolean {
-    if (this.temPermissao('core.pessoas.ver')) return true;
+    if (this.temPermissao('core.pessoas.ler')) return true;
     if (this.pessoaId === pessoaId) return true;
     const vinculosAtivos = (id: string) => d.vinculosServico.filter((v) => v.ativo && v.pessoa_id === id && !v.saida);
     const noEscopo = (id: string) =>
-      vinculosAtivos(id).some((v) => this.temPermissao('core.pessoas.ver', { tipo: 'servico', codigo: v.servico }));
+      vinculosAtivos(id).some((v) => this.temPermissao('core.pessoas.ler', { tipo: 'servico', codigo: v.servico }));
     if (noEscopo(pessoaId)) return true;
     const familiarDeAtendido = d.vinculosFamiliares.some(
       (vf) => vf.ativo && !vf.fim && vf.relacionado_id === pessoaId && noEscopo(vf.pessoa_id),
@@ -130,7 +136,12 @@ export class Autorizador {
   }
 
   podeEditarPessoa(pessoaId: string, d: DadosDePessoas): boolean {
-    return this.podeVerPessoa(pessoaId, d) && this.temPermissaoAlgumEscopo('core.pessoas.editar');
+    return this.podeVerPessoa(pessoaId, d) && this.temPermissaoAlgumEscopo('core.pessoas.escrever');
+  }
+
+  /** Encerrar papel de uma pessoa é o nível "excluir" de Pessoas (nada é apagado). */
+  podeEncerrarPessoa(pessoaId: string, d: DadosDePessoas): boolean {
+    return this.podeVerPessoa(pessoaId, d) && this.temPermissaoAlgumEscopo('core.pessoas.excluir');
   }
 }
 

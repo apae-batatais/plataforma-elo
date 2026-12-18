@@ -114,6 +114,7 @@ export function assuntoDaRede(): Assunto {
             <li><a className="underline" href="#rede-atualizar">Atualizar banco e Aplicar atualização</a></li>
             <li><a className="underline" href="#rede-email">E-mail de envio</a></li>
             <li><a className="underline" href="#rede-mensagem">Mensagem para o superadministrador</a></li>
+            <li><a className="underline" href="#rede-pagamento">Planos e pagamento</a></li>
           </ol>
         </nav>
 
@@ -194,6 +195,26 @@ export function assuntoDaRede(): Assunto {
             <p key={p}>{p}</p>
           ))}
         </CopiarMensagem>
+
+        <Sub id="rede-pagamento">5. Planos e pagamento</Sub>
+        <p>
+          O Elo não cobra: a cobrança é feita por fora e você avisa o Elo de que o pagamento chegou. Instituição sem plano cadastrado é <strong>isenta</strong> e funciona como sempre.
+        </p>
+        <Passos
+          itens={[
+            'Em Instituições, abra o cadastro e preencha Plano e cobrança: plano, ciclo, complementos e o e-mail que recebe os avisos.',
+            'Quando o pagamento chegar, clique em Marcar pagamento, confira a data de recebimento e confirme. O novo vencimento é mostrado na hora (30 dias no mensal, 1 ano no anual; se o pagamento veio adiantado, soma ao vencimento atual).',
+            'Enquanto não houver o primeiro pagamento, o botão Ativar fica bloqueado.',
+            'Para corrigir um lançamento errado, abra Pagamentos na linha da instituição e use Estornar último pagamento: o vencimento volta ao que era e o estorno fica registrado. Nada é apagado.',
+          ]}
+        />
+        <h4 className="mt-3 font-semibold">O que acontece no vencimento</h4>
+        <ul className="mt-1 list-disc space-y-1 pl-5">
+          <li>No dia do vencimento, o Elo manda um e-mail ao contato de cobrança e mostra uma faixa de aviso para a Administração da instituição.</li>
+          <li>Há 5 dias de tolerância. No último, sai um segundo e-mail avisando que o acesso será suspenso à meia-noite.</li>
+          <li>Passada a tolerância sem pagamento, o Elo suspende a instituição sozinho (a rotina roda a cada 15 minutos, então pode haver pequeno atraso). Os dados continuam guardados.</li>
+          <li>Ao marcar o pagamento, o acesso volta sozinho, mas só se a suspensão foi por falta de pagamento. Uma suspensão feita por você, à mão, nunca é desfeita por um pagamento.</li>
+        </ul>
       </>
     ),
   };

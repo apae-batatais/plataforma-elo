@@ -7,9 +7,10 @@ import type { Autorizador } from '@/nucleo/acesso/autorizador';
 import { lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { Servicos } from '@/nucleo/estrutura/tabelas';
 import { Fontes, GruposGasto, ItensContabeis } from '../dados/tabelas';
+import { GRUPO_FOLHA_AUTOMATICA, NOME_FOLHA_AUTOMATICA } from './folha-no-plano';
 import { somar } from '../dominio/execucao';
 import { montarLinhas, type ColunaPlano, type Fato, type LinhaPlano, type NomesPlano } from '../dominio/resultado-plano';
-import { anoPedido, carregar, mesesInformados, type NivelExecucao } from './execucao';
+import { anoPedido, carregar, folhaDoPainel, type FolhaNoPainel, mesesInformados, type NivelExecucao } from './execucao';
 
 export interface FiltroResultado {
   ano?: number;
@@ -39,6 +40,10 @@ export interface ResultadoPlano {
   /** Total do Painel de execução para conferência: despesas e receitas realizadas. */
   totais: { despesa: number; receita: number | null };
   podeInformar: boolean;
+  /** Folha prevista nos painéis (#403). */
+  folha: FolhaNoPainel | null;
+  avisoFolha: string | null;
+  podeEscolherFolha: boolean;
 }
 
 const mesDoAno = (m: string | null | undefined, ano: number) => (m && /^\d{4}-\d{2}$/.test(m) && m.startsWith(`${ano}-`) && Number(m.slice(5)) >= 1 && Number(m.slice(5)) <= 12 ? m : null);
@@ -58,7 +63,7 @@ export async function lerResultadoPorPlano(p: Dados, quem: Autorizador, filtro: 
   const [grupos, itens, fontes, servicos] = await lerTabelas(p, [GruposGasto, ItensContabeis, Fontes, Servicos] as const);
   void fontes;
   const nomes: NomesPlano = {
-    grupo: new Map(grupos.todos().map((g) => [g.id, { nome: g.nome, ativo: g.ativo !== false }])),
+    grupo: new Map([...grupos.todos().map((g) => [g.id, { nome: g.nome, ativo: g.ativo !== false }] as [string, { nome: string; ativo: boolean }]), [GRUPO_FOLHA_AUTOMATICA, { nome: NOME_FOLHA_AUTOMATICA, ativo: true }]]),
     item: new Map(itens.todos().map((i) => [i.id, { nome: i.nome, ativo: i.ativo !== false }])),
     fonte: b.fonteNome,
     servico: new Map(servicos.todos().map((s) => [s.codigo, s.nome])),
@@ -82,7 +87,7 @@ export async function lerResultadoPorPlano(p: Dados, quem: Autorizador, filtro: 
     for (const x of b.previsto) {
       if (!fonteOk(x.fonteId)) continue;
       const valor = contam.reduce((s, m) => s + centavos(x.meses[Number(m.slice(5)) - 1] ?? 0), 0);
-      fatos.push({ medida: 'previsto', tipo: x.tipo, servico: x.servico, area: x.tipo === 'despesa' ? b.areaDe(x.servico) : '', grupoId: x.grupoId, itemId: x.itemId, fonteId: x.fonteId, centavos: valor });
+      fatos.push({ medida: 'previsto', tipo: x.tipo, servico: x.servico, area: x.tipo === 'despesa' ? b.areaDe(x.servico) : '', grupoId: x.grupoId, itemId: x.itemId, fonteId: x.fonteId, centavos: valor, ...(x.origem ? { origem: x.origem } : {}) });
     }
   }
   const comReceita = b.nivel !== 'escopo';
@@ -93,5 +98,8 @@ export async function lerResultadoPorPlano(p: Dados, quem: Autorizador, filtro: 
     meses, contam, de, ate, colunas, linhas,
     totais: { despesa: soma('despesa'), receita: comReceita ? soma('receita') : null },
     podeInformar: quem.temPermissao('orcamento.realizado.editar'),
+    folha: folhaDoPainel(b),
+    avisoFolha: b.avisoFolha,
+    podeEscolherFolha: quem.temPermissao('orcamento.previsao.editar'),
   };
 }

@@ -1,8 +1,7 @@
 /**
  * Gestão de acessos e da organização (camada de aplicação).
  *
- * - Acessos (usuários e perfis): exige "core.acessos.gerenciar".
- * - Serviços: exige "core.organizacao.gerenciar".
+ * - Cadastros (Acessos, Serviços, Áreas): exigem os níveis "core.<cadastro>.ler/escrever/excluir" (ADR-049).
  * Toda alteração é auditada (só nomes de colunas, nunca valores pessoais).
  * Nada é apagado: atribuições são encerradas (fim) e usuários desativados.
  */
@@ -40,7 +39,7 @@ export interface PainelAcessos {
 }
 
 export async function painelDeAcessos(p: Dados, quem: Autorizador): Promise<PainelAcessos> {
-  exigir(quem, 'core.acessos.gerenciar');
+  exigir(quem, 'core.acessos.ler');
   const [usuarios, atribuicoes, perfis, servicos, unidades, areas, pessoas] = await lerTabelas(p, [
     Usuarios, Atribuicoes, Perfis, Servicos, Unidades, Areas, Pessoas,
   ] as const);
@@ -94,7 +93,7 @@ export async function cadastrarUsuario(
   dados: { email: string; nome: string; perfil?: string | null },
   dominio: string | null,
 ): Promise<void> {
-  exigir(quem, 'core.acessos.gerenciar');
+  exigir(quem, 'core.acessos.escrever');
   if (dados.perfil) {
     // Com perfil: mesmo caminho do lote (cadastra ou reativa e dá o perfil para toda a instituição).
     const [linha] = await analisarUsuariosEmLote(p, quem, [dados.nome, dados.email, dados.perfil].join('\t'), dominio);
@@ -127,7 +126,7 @@ export async function cadastrarUsuario(
 }
 
 export async function desativarUsuario(p: Dados, quem: Autorizador, id: string, versao: number): Promise<void> {
-  exigir(quem, 'core.acessos.gerenciar');
+  exigir(quem, 'core.acessos.excluir');
   const [usuarios] = await lerTabelas(p, [Usuarios] as const);
   const alvo = usuarios.porId(id);
   if (!alvo) throw new ErroValidacao('Usuário não encontrado.');
@@ -145,7 +144,7 @@ export async function atribuirPerfil(
   quem: Autorizador,
   dados: { email: string; perfil: string; escopoTipo: EscopoTipo; escopo: string | null },
 ): Promise<void> {
-  exigir(quem, 'core.acessos.gerenciar');
+  exigir(quem, 'core.acessos.escrever');
   const [usuarios, perfis, servicos, unidades, areas, atribuicoes] = await lerTabelas(p, [
     Usuarios, Perfis, Servicos, Unidades, Areas, Atribuicoes,
   ] as const);
@@ -168,7 +167,7 @@ export async function atribuirPerfil(
 }
 
 export async function encerrarAtribuicao(p: Dados, quem: Autorizador, id: string, versao: number): Promise<void> {
-  exigir(quem, 'core.acessos.gerenciar');
+  exigir(quem, 'core.acessos.excluir');
   const ontem = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
   const { colunasAlteradas } = await atualizar(p, Atribuicoes, id, versao, { fim: ontem }, { email: quem.email });
   await registrarAuditoria(p, { usuario: quem.email, acao: 'encerramento', entidade: 'Atribuicoes', registroId: id, detalhes: { colunas: colunasAlteradas } });
@@ -183,7 +182,7 @@ export async function cadastrarServico(
   quem: Autorizador,
   dados: { codigo: string; nome: string; unidade: string; area: string; vagas: number | null },
 ): Promise<void> {
-  exigir(quem, 'core.organizacao.gerenciar');
+  exigir(quem, 'core.servicos.escrever');
   const codigo = dados.codigo.trim().toLowerCase();
   if (!/^[a-z0-9_]+$/.test(codigo)) throw new ErroValidacao('Código em minúsculas, sem espaços nem acentos (ex.: centro_dia).');
   const [servicos, unidades, areas] = await lerTabelas(p, [Servicos, Unidades, Areas] as const);
@@ -252,7 +251,7 @@ function acharPorNome<T extends { codigo: string; nome: string }>(lista: T[], te
  * Não grava nada: devolve o que seria cadastrado, para a pessoa conferir.
  */
 export async function analisarServicosEmLote(p: Dados, quem: Autorizador, texto: string): Promise<LinhaServicoLote[]> {
-  exigir(quem, 'core.organizacao.gerenciar');
+  exigir(quem, 'core.servicos.escrever');
   const [servicos, unidades, areas] = await lerTabelas(p, [Servicos, Unidades, Areas] as const);
   const usados = new Set(servicos.todos().map((s) => s.codigo));
   const nomesExistentes = new Set(servicos.todos().map((s) => semAcento(s.nome)));
@@ -315,7 +314,7 @@ export async function cadastrarServicosEmLote(
   quem: Autorizador,
   linhas: { codigo: string; nome: string; area: string; unidade: string; vagas: number | null }[],
 ): Promise<number> {
-  exigir(quem, 'core.organizacao.gerenciar');
+  exigir(quem, 'core.servicos.escrever');
   if (linhas.length === 0) throw new ErroValidacao('Não há serviços para cadastrar.');
   const [servicos, unidades, areas] = await lerTabelas(p, [Servicos, Unidades, Areas] as const);
   const codigos = new Set(servicos.todos().map((s) => s.codigo));
@@ -356,7 +355,7 @@ export async function editarServico(
   versao: number,
   dados: { nome: string; unidade: string; area: string; vagas: number | null },
 ): Promise<void> {
-  exigir(quem, 'core.organizacao.gerenciar');
+  exigir(quem, 'core.servicos.escrever');
   const [servicos, unidades, areas] = await lerTabelas(p, [Servicos, Unidades, Areas] as const);
   const alvo = servicos.porId(id);
   if (!alvo || alvo.ativo === false) throw new ErroValidacao('Serviço não encontrado.');
@@ -383,7 +382,7 @@ export async function editarServico(
  * perfis de acesso ou atendidos ligados a ele.
  */
 export async function excluirServico(p: Dados, quem: Autorizador, id: string, versao: number): Promise<void> {
-  exigir(quem, 'core.organizacao.gerenciar');
+  exigir(quem, 'core.servicos.excluir');
   const [servicos, atribuicoes, vinculos] = await lerTabelas(p, [Servicos, Atribuicoes, VinculosServico] as const);
   const alvo = servicos.porId(id);
   if (!alvo || alvo.ativo === false) throw new ErroValidacao('Serviço não encontrado.');
@@ -408,7 +407,7 @@ export async function excluirServico(p: Dados, quem: Autorizador, id: string, ve
 
 /** Volta a mostrar um serviço excluído por engano. */
 export async function reativarServico(p: Dados, quem: Autorizador, id: string, versao: number): Promise<void> {
-  exigir(quem, 'core.organizacao.gerenciar');
+  exigir(quem, 'core.servicos.excluir');
   const [servicos] = await lerTabelas(p, [Servicos] as const);
   const alvo = servicos.porId(id);
   if (!alvo || alvo.ativo !== false) throw new ErroValidacao('Serviço não encontrado entre os excluídos.');
@@ -437,7 +436,7 @@ function conferirNomeDeArea(lista: { id: string; nome: string; ativo: boolean }[
 
 /** Cadastra uma área. O nome é único (sem diferença de acento ou maiúsculas); o código é gerado do nome. */
 export async function cadastrarArea(p: Dados, quem: Autorizador, dados: { nome: string }): Promise<string> {
-  exigir(quem, 'core.organizacao.gerenciar');
+  exigir(quem, 'core.areas.escrever');
   const nome = dados.nome.trim().replace(/\s+/g, ' ');
   const [areas] = await lerTabelas(p, [Areas] as const);
   conferirNomeDeArea(areas.todos(), nome);
@@ -449,7 +448,7 @@ export async function cadastrarArea(p: Dados, quem: Autorizador, dados: { nome: 
 
 /** Muda o nome da área (o código fica o mesmo, os serviços continuam ligados). */
 export async function editarArea(p: Dados, quem: Autorizador, id: string, versao: number, dados: { nome: string }): Promise<void> {
-  exigir(quem, 'core.organizacao.gerenciar');
+  exigir(quem, 'core.areas.escrever');
   const nome = dados.nome.trim().replace(/\s+/g, ' ');
   const [areas] = await lerTabelas(p, [Areas] as const);
   const alvo = areas.porId(id);
@@ -462,7 +461,7 @@ export async function editarArea(p: Dados, quem: Autorizador, id: string, versao
 
 /** "Excluir" uma área: sai das listas (ativo = FALSE). Só se nenhum serviço ou perfil de acesso usar a área. */
 export async function excluirArea(p: Dados, quem: Autorizador, id: string, versao: number): Promise<void> {
-  exigir(quem, 'core.organizacao.gerenciar');
+  exigir(quem, 'core.areas.excluir');
   const [areas, servicos, atribuicoes] = await lerTabelas(p, [Areas, Servicos, Atribuicoes] as const);
   const alvo = areas.porId(id);
   if (!alvo || alvo.ativo === false) throw new ErroValidacao('Área não encontrada.');
@@ -485,7 +484,7 @@ export async function excluirArea(p: Dados, quem: Autorizador, id: string, versa
 
 /** Volta a mostrar uma área excluída (se nenhuma ativa tiver o mesmo nome). */
 export async function reativarArea(p: Dados, quem: Autorizador, id: string, versao: number): Promise<void> {
-  exigir(quem, 'core.organizacao.gerenciar');
+  exigir(quem, 'core.areas.excluir');
   const [areas] = await lerTabelas(p, [Areas] as const);
   const alvo = areas.porId(id);
   if (!alvo || alvo.ativo !== false) throw new ErroValidacao('Área não encontrada entre as excluídas.');
@@ -528,7 +527,7 @@ const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
  * serviço; vazio = toda a instituição). Não grava nada.
  */
 export async function analisarUsuariosEmLote(p: Dados, quem: Autorizador, texto: string, dominio: string | null): Promise<LinhaUsuarioLote[]> {
-  exigir(quem, 'core.acessos.gerenciar');
+  exigir(quem, 'core.acessos.escrever');
   const [usuarios, atribuicoes, perfis, servicos, unidades, areas] = await lerTabelas(p, [Usuarios, Atribuicoes, Perfis, Servicos, Unidades, Areas] as const);
   const h = hoje();
   const padrao = perfis.ativos().find((x) => x.codigo === PERFIL_PADRAO);
@@ -602,7 +601,7 @@ export async function cadastrarUsuariosEmLote(
   linhas: { nome: string; email: string; perfil: string; escopoTipo: EscopoTipo; escopo: string | null }[],
   dominio: string | null,
 ): Promise<{ novos: number; reativados: number; perfis: number }> {
-  exigir(quem, 'core.acessos.gerenciar');
+  exigir(quem, 'core.acessos.escrever');
   if (linhas.length === 0) throw new ErroValidacao('Não há ninguém para cadastrar.');
   const texto = linhas.map((l) => [l.nome, l.email, l.perfil, l.escopo ? `${l.escopoTipo}:${l.escopo}` : ''].join('\t')).join('\n');
   const conferidas = await analisarUsuariosEmLote(p, quem, texto, dominio);

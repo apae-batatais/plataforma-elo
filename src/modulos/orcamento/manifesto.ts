@@ -29,6 +29,7 @@ export const manifesto = defineModulo({
     { rotulo: 'Importar despesas e receitas', caminho: '/previsao/importar', permissao: 'orcamento.previsao.editar', secao: 'Planejamento' },
     { rotulo: 'Grupos de contas', caminho: '/previsao/grupos', permissao: 'orcamento.previsao.editar', secao: 'Cadastros' },
     { rotulo: 'Áreas do plano', caminho: '/previsao/areas-plano', permissao: 'orcamento.previsao.editar', secao: 'Cadastros' },
+    { rotulo: 'Folha no plano de contas', caminho: '/previsao/folha-no-plano', permissao: 'orcamento.previsao.editar', secao: 'Cadastros' },
     { rotulo: 'Fontes de recurso', caminho: '/previsao/fontes', permissao: 'orcamento.previsao.editar', secao: 'Cadastros' },
     { rotulo: 'Quem cede', caminho: '/cedidos/cedentes', permissao: 'orcamento.folha.ver_individual', secao: 'Folha de pagamento' },
     { rotulo: 'Fontes dos termos', caminho: '/previsao/fontes-termo', permissao: 'orcamento.painel.ver', secao: 'Cadastros' },

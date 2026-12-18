@@ -13,14 +13,14 @@ async function abrir() {
 }
 
 describe('Orçamento no banco', () => {
-  it('as 40 abas viram tabelas nos três schemas do módulo', async () => {
+  it('as 41 abas viram tabelas nos três schemas do módulo', async () => {
     const { banco } = await abrir();
     const t = await banco.consultar<{ s: string; n: number }>(
       "SELECT table_schema AS s, count(*)::int AS n FROM information_schema.tables WHERE table_schema LIKE 'orcamento%' GROUP BY 1 ORDER BY 1",
     );
-    expect(t.reduce((a, x) => a + x.n, 0)).toBe(40);
+    expect(t.reduce((a, x) => a + x.n, 0)).toBe(41);
     expect(t.map((x) => x.s)).toEqual(['orcamento', 'orcamento_execucao', 'orcamento_folha']);
-    expect(TABELAS_ORCAMENTO).toHaveLength(40);
+    expect(TABELAS_ORCAMENTO).toHaveLength(41);
   });
 
   it('datas, números e a marcação de sigilo voltam como a aplicação gravou; o papel da aplicação não apaga', async () => {

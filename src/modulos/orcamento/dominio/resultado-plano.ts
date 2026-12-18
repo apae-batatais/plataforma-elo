@@ -18,6 +18,8 @@ export interface Fato {
   itemId: string | null;
   fonteId: string;
   centavos: number;
+  /** Previsto que vem da folha (#403). */
+  origem?: 'folha';
 }
 
 export interface ColunaPlano {
@@ -43,6 +45,8 @@ export interface LinhaPlano {
   /** Id da linha-mãe (grupo do item, bloco do grupo ou da fonte). */
   pai: string | null;
   encerrado: boolean;
+  /** Previsto da folha incluído nesta linha (#403), em reais; ausente quando não há. */
+  incluiFolha?: number;
   celulas: Record<string, CelulaPlano | null>;
 }
 
@@ -131,7 +135,14 @@ export function montarLinhas(
   const porGrupo = new Map<string, Map<string, Soma>>();
   const porItem = new Map<string, Map<string, Soma>>();
   const itensDoGrupo = new Map<string, Set<string>>();
+  const folhaGrupo = new Map<string, number>();
+  const folhaItem = new Map<string, number>();
   for (const f of despesas) {
+    if (f.origem === 'folha' && f.medida === 'previsto') {
+      const g0 = f.grupoId ?? '';
+      folhaGrupo.set(g0, (folhaGrupo.get(g0) ?? 0) + f.centavos);
+      folhaItem.set(`${g0}|${f.itemId ?? ''}`, (folhaItem.get(`${g0}|${f.itemId ?? ''}`) ?? 0) + f.centavos);
+    }
     const g = f.grupoId ?? '';
     const i = f.itemId ?? '';
     soma(porGrupo, g, chavesDe(f), f);
@@ -156,7 +167,7 @@ export function montarLinhas(
   const grupos = [...itensDoGrupo.keys()].sort((a, b) => (a === '' ? 1 : b === '' ? -1 : porNome(nomeGrupo(a), nomeGrupo(b))));
   for (const g of grupos) {
     const idG = `grupo:${g}`;
-    linhas.push({ id: idG, rotulo: nomeGrupo(g), tipo: 'grupo', pai: idDespesas, encerrado: !!g && nomes.grupo.get(g)?.ativo === false, celulas: paraCelulas(porGrupo.get(g)) });
+    linhas.push({ id: idG, rotulo: nomeGrupo(g), tipo: 'grupo', pai: idDespesas, encerrado: !!g && nomes.grupo.get(g)?.ativo === false, ...(folhaGrupo.get(g) ? { incluiFolha: emReais(folhaGrupo.get(g)!) } : {}), celulas: paraCelulas(porGrupo.get(g)) });
     const itens = [...itensDoGrupo.get(g)!].sort((a, b) => (a === '' ? 1 : b === '' ? -1 : porNome(nomes.item.get(a)?.nome ?? '?', nomes.item.get(b)?.nome ?? '?')));
     for (const i of itens) {
       linhas.push({
@@ -165,6 +176,7 @@ export function montarLinhas(
         tipo: 'item',
         pai: idG,
         encerrado: !!i && nomes.item.get(i)?.ativo === false,
+        ...(folhaItem.get(`${g}|${i}`) ? { incluiFolha: emReais(folhaItem.get(`${g}|${i}`)!) } : {}),
         celulas: paraCelulas(porItem.get(`${g}|${i}`)),
       });
     }

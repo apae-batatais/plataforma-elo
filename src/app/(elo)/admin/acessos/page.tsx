@@ -31,7 +31,9 @@ export default async function Acessos({ searchParams }: { searchParams: Promise<
   const usuario = await usuarioLogado();
   if (!usuario) redirect('/entrar');
   if (usuario.estruturaPendente) redirect('/admin/estrutura');
-  if (!usuario.autorizador.temPermissao('core.acessos.gerenciar')) redirect('/');
+  if (!usuario.autorizador.temPermissao('core.acessos.ler')) redirect('/');
+  const podeEscrever = usuario.autorizador.temPermissao('core.acessos.escrever');
+  const podeExcluir = usuario.autorizador.temPermissao('core.acessos.excluir');
   const app = await obterAplicacao();
   const [painel, est] = await Promise.all([painelDeAcessos(app.planilhas, usuario.autorizador), situacaoDaEstrutura()]);
   const dominio = app.config.modo === 'producao' ? app.config.dominio : null;
@@ -94,6 +96,7 @@ export default async function Acessos({ searchParams }: { searchParams: Promise<
         titulo="Acessos"
         descricao="Quem pode entrar na plataforma e o que cada pessoa pode fazer. Um perfil vale para toda a instituição ou só para uma unidade, área ou serviço."
         acoes={
+          podeEscrever && (
           <>
             <JanelaFormulario
               rotulo="Cadastrar em lote"
@@ -147,10 +150,11 @@ export default async function Acessos({ searchParams }: { searchParams: Promise<
               </form>
             </JanelaFormulario>
           </>
+          )
         }
       />
 
-      {pessoaDoPerfil && (
+      {pessoaDoPerfil && podeEscrever && (
         <JanelaFormulario
           rotulo={null}
           abrirAoCarregar
@@ -205,6 +209,7 @@ export default async function Acessos({ searchParams }: { searchParams: Promise<
                           <span className="font-semibold">{x.perfil}</span>
                           <span className="text-texto-suave"> · {x.escopo}</span>
                         </span>
+                        {podeExcluir && (
                         <FormularioConfirmado
                           acao={acaoEncerrarAtribuicao}
                           campos={{ id: x.id, versao: x.versao }}
@@ -215,12 +220,14 @@ export default async function Acessos({ searchParams }: { searchParams: Promise<
                           mensagem={`${u.nome} perde as permissões deste perfil (${x.escopo}) a partir de hoje. O registro fica no histórico.`}
                           confirmar="Retirar perfil"
                         />
+                        )}
                       </li>
                     ))}
                   </ul>
                 ),
               acoes: (
                 <div className="flex justify-end gap-1">
+                  {podeEscrever && (
                   <LinkBotao
                     href={`/admin/acessos?perfil=${u.id}`}
                     scroll={false}
@@ -230,7 +237,8 @@ export default async function Acessos({ searchParams }: { searchParams: Promise<
                   >
                     <IconeChave tamanho={16} />
                   </LinkBotao>
-                  {u.email !== usuario.email && (
+                  )}
+                  {podeExcluir && u.email !== usuario.email && (
                     <FormularioConfirmado
                       acao={acaoDesativarUsuario}
                       campos={{ id: u.id, versao: u.versao }}
