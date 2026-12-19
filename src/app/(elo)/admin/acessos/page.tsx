@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { painelDeAcessos } from '@/nucleo/acesso/gestao';
 import { obterAplicacao } from '@/plataforma/aplicacao';
 import { situacaoDaEstrutura } from '@/plataforma/estrutura';
+import { FormularioComErro } from '@/ui/formulario-com-erro';
 import { Aviso } from '@/ui/aviso';
 import { usuarioLogado } from '@/plataforma/sessao';
 import { BotaoEnviar } from '@/ui/botao-enviar';
@@ -44,7 +45,7 @@ export default async function Acessos({ searchParams }: { searchParams: Promise<
   const pessoaDoPerfil = perfilPara ? ativos.find((u) => u.id === perfilPara) : undefined;
 
   const FormPerfil = ({ email }: { email?: string }) => (
-    <form action={acaoAtribuirPerfil} className="space-y-4">
+    <FormularioComErro acao={acaoAtribuirPerfil} className="space-y-4">
       {email ? (
         <input type="hidden" name="email" value={email} />
       ) : (
@@ -86,7 +87,7 @@ export default async function Acessos({ searchParams }: { searchParams: Promise<
       <BotaoEnviar enviando="Atribuindo…" className="w-full" disabled={ativos.length === 0}>
         Atribuir perfil
       </BotaoEnviar>
-    </form>
+    </FormularioComErro>
   );
 
   return (
@@ -127,7 +128,7 @@ export default async function Acessos({ searchParams }: { searchParams: Promise<
               titulo="Dar acesso"
               descricao="A pessoa entra com a conta Google institucional."
             >
-              <form action={acaoCadastrarUsuario} className="space-y-4">
+              <FormularioComErro acao={acaoCadastrarUsuario} className="space-y-4">
                 <Campo rotulo="Nome completo" obrigatorio>
                   <input name="nome" required autoComplete="off" className={estiloEntrada} />
                 </Campo>
@@ -147,7 +148,7 @@ export default async function Acessos({ searchParams }: { searchParams: Promise<
                 <BotaoEnviar enviando="Cadastrando…" className="w-full">
                   Dar acesso
                 </BotaoEnviar>
-              </form>
+              </FormularioComErro>
             </JanelaFormulario>
           </>
           )

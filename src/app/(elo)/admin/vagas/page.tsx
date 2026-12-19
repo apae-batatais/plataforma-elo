@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { listarVagas, opcoesParaAbrirVaga } from '@/modulos/talentos/aplicacao/vagas';
+import { FormularioComErro } from '@/ui/formulario-com-erro';
 import { BotaoEnviar } from '@/ui/botao-enviar';
 import { Campo, estiloEntrada } from '@/ui/campo';
 import { FormularioConfirmado } from '@/ui/confirmar';
@@ -40,7 +41,7 @@ export default async function Vagas() {
               {opcoes.modelos.length === 0 && <>Cadastre um modelo em <Link href="/admin/modelos-etapas" className="font-semibold underline">Modelos de etapas</Link>.</>}
             </EstadoVazio>
           ) : (
-            <form action={acaoAbrirVaga} className="grid gap-3 sm:grid-cols-2">
+            <FormularioComErro acao={acaoAbrirVaga} className="grid gap-3 sm:grid-cols-2">
               <Campo rotulo="Título" obrigatorio>
                 <input name="titulo" required maxLength={120} className={estiloEntrada} />
               </Campo>
@@ -80,7 +81,7 @@ export default async function Vagas() {
               <div className="sm:col-span-2">
                 <BotaoEnviar enviando="Abrindo…">Abrir vaga</BotaoEnviar>
               </div>
-            </form>
+            </FormularioComErro>
           )}
         </Secao>
       )}

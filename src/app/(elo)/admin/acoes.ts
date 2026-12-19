@@ -25,24 +25,21 @@ import {
 } from '@/nucleo/acesso/gestao';
 import { ErroConflito } from '@/nucleo/dados/tabela';
 import { ESCOPOS, type EscopoTipo } from '@/nucleo/estrutura/tabelas';
+import type { ResultadoAcao } from '@/ui/formulario-com-erro';
 import { obterAplicacao } from '@/plataforma/aplicacao';
 import { usuarioLogado } from '@/plataforma/sessao';
 
-/** Executa um caso de uso e volta para a página com uma mensagem de sucesso ou de erro. */
-async function executar(pagina: string, sucesso: string, acao: (ctx: Awaited<ReturnType<typeof contexto>>) => Promise<void>) {
+/** Executa um caso de uso: em sucesso volta para a página com a confirmação; se a regra recusa, devolve o erro ao formulário. */
+async function executar(pagina: string, sucesso: string, acao: (ctx: Awaited<ReturnType<typeof contexto>>) => Promise<void>): Promise<ResultadoAcao> {
   const ctx = await contexto();
-  let destino: string;
   try {
     await acao(ctx);
-    destino = `${pagina}?ok=${encodeURIComponent(sucesso)}`;
   } catch (erro) {
-    if (erro instanceof ErroValidacao || erro instanceof ErroConflito || erro instanceof ErroPermissao) {
-      destino = `${pagina}?erro=${encodeURIComponent(erro.message)}`;
-    } else {
-      throw erro;
-    }
+    // A recusa volta ao formulário que enviou, que a mostra dentro da janela sem apagar o que foi digitado.
+    if (erro instanceof ErroValidacao || erro instanceof ErroConflito || erro instanceof ErroPermissao) return { erro: erro.message };
+    throw erro;
   }
-  redirect(destino);
+  redirect(`${pagina}?ok=${encodeURIComponent(sucesso)}`);
 }
 
 async function contexto() {
@@ -55,20 +52,20 @@ async function contexto() {
 const texto = (f: FormData, campo: string) => String(f.get(campo) ?? '').trim();
 
 export async function acaoCadastrarUsuario(f: FormData) {
-  await executar('/admin/acessos', 'Usuário cadastrado.', ({ usuario, app, dominio }) =>
+  return executar('/admin/acessos', 'Usuário cadastrado.', ({ usuario, app, dominio }) =>
     cadastrarUsuario(app.planilhas, usuario.autorizador, { email: texto(f, 'email'), nome: texto(f, 'nome'), perfil: texto(f, 'perfil') || null }, dominio),
   );
 }
 
 export async function acaoDesativarUsuario(f: FormData) {
-  await executar('/admin/acessos', 'Acesso desativado.', ({ usuario, app }) =>
+  return executar('/admin/acessos', 'Acesso desativado.', ({ usuario, app }) =>
     desativarUsuario(app.planilhas, usuario.autorizador, texto(f, 'id'), Number(texto(f, 'versao'))),
   );
 }
 
 export async function acaoAtribuirPerfil(f: FormData) {
   const [tipo, codigo] = texto(f, 'escopo').split(':');
-  await executar('/admin/acessos', 'Perfil atribuído.', ({ usuario, app }) => {
+  return executar('/admin/acessos', 'Perfil atribuído.', ({ usuario, app }) => {
     if (!(ESCOPOS as readonly string[]).includes(tipo)) throw new ErroValidacao('Escolha onde o perfil vale.');
     return atribuirPerfil(app.planilhas, usuario.autorizador, {
       email: texto(f, 'email'),
@@ -80,14 +77,14 @@ export async function acaoAtribuirPerfil(f: FormData) {
 }
 
 export async function acaoEncerrarAtribuicao(f: FormData) {
-  await executar('/admin/acessos', 'Perfil retirado.', ({ usuario, app }) =>
+  return executar('/admin/acessos', 'Perfil retirado.', ({ usuario, app }) =>
     encerrarAtribuicao(app.planilhas, usuario.autorizador, texto(f, 'id'), Number(texto(f, 'versao'))),
   );
 }
 
 export async function acaoCadastrarServico(f: FormData) {
   const vagas = texto(f, 'vagas');
-  await executar('/admin/servicos', 'Serviço cadastrado.', ({ usuario, app }) =>
+  return executar('/admin/servicos', 'Serviço cadastrado.', ({ usuario, app }) =>
     cadastrarServico(app.planilhas, usuario.autorizador, {
       codigo: texto(f, 'codigo'),
       nome: texto(f, 'nome'),
@@ -100,7 +97,7 @@ export async function acaoCadastrarServico(f: FormData) {
 
 export async function acaoEditarServico(f: FormData) {
   const vagas = texto(f, 'vagas');
-  await executar('/admin/servicos', 'Serviço alterado.', ({ usuario, app }) =>
+  return executar('/admin/servicos', 'Serviço alterado.', ({ usuario, app }) =>
     editarServico(app.planilhas, usuario.autorizador, texto(f, 'id'), Number(texto(f, 'versao')), {
       nome: texto(f, 'nome'),
       unidade: texto(f, 'unidade'),
@@ -111,13 +108,13 @@ export async function acaoEditarServico(f: FormData) {
 }
 
 export async function acaoExcluirServico(f: FormData) {
-  await executar('/admin/servicos', 'Serviço excluído. Ele fica guardado em “Serviços excluídos”.', ({ usuario, app }) =>
+  return executar('/admin/servicos', 'Serviço excluído. Ele fica guardado em “Serviços excluídos”.', ({ usuario, app }) =>
     excluirServico(app.planilhas, usuario.autorizador, texto(f, 'id'), Number(texto(f, 'versao'))),
   );
 }
 
 export async function acaoReativarServico(f: FormData) {
-  await executar('/admin/servicos', 'Serviço reativado.', ({ usuario, app }) =>
+  return executar('/admin/servicos', 'Serviço reativado.', ({ usuario, app }) =>
     reativarServico(app.planilhas, usuario.autorizador, texto(f, 'id'), Number(texto(f, 'versao'))),
   );
 }
@@ -212,25 +209,25 @@ export async function acaoCadastrarUsuariosEmLote(estado: EstadoLoteUsuarios, f:
 // ---------------------------------------------------------------------------
 
 export async function acaoCadastrarArea(f: FormData) {
-  await executar('/admin/areas', 'Área cadastrada.', async ({ usuario, app }) => {
+  return executar('/admin/areas', 'Área cadastrada.', async ({ usuario, app }) => {
     await cadastrarArea(app.planilhas, usuario.autorizador, { nome: texto(f, 'nome') });
   });
 }
 
 export async function acaoEditarArea(f: FormData) {
-  await executar('/admin/areas', 'Área alterada.', ({ usuario, app }) =>
+  return executar('/admin/areas', 'Área alterada.', ({ usuario, app }) =>
     editarArea(app.planilhas, usuario.autorizador, texto(f, 'id'), Number(texto(f, 'versao')), { nome: texto(f, 'nome') }),
   );
 }
 
 export async function acaoExcluirArea(f: FormData) {
-  await executar('/admin/areas', 'Área excluída. Ela fica guardada em “Áreas excluídas”.', ({ usuario, app }) =>
+  return executar('/admin/areas', 'Área excluída. Ela fica guardada em “Áreas excluídas”.', ({ usuario, app }) =>
     excluirArea(app.planilhas, usuario.autorizador, texto(f, 'id'), Number(texto(f, 'versao'))),
   );
 }
 
 export async function acaoReativarArea(f: FormData) {
-  await executar('/admin/areas', 'Área reativada.', ({ usuario, app }) =>
+  return executar('/admin/areas', 'Área reativada.', ({ usuario, app }) =>
     reativarArea(app.planilhas, usuario.autorizador, texto(f, 'id'), Number(texto(f, 'versao'))),
   );
 }

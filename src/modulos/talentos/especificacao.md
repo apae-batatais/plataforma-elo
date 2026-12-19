@@ -565,6 +565,222 @@ Decisões tomadas durante a construção (a Diretoria pode rever):
 - **Limite diário contado na auditoria**, sem tabela nova; o dia é o de Brasília. O uso conta mesmo se o serviço falhar.
 - **Modelo padrão `claude-haiku-5-5`** (mais barato); `ANTHROPIC_MODELO` troca sem mexer no código.
 
+## Divulgação pública do Talentos (#380, especificado em 16/12/2026, ADR-051)
+
+### Objetivo e para quem
+
+Dar ao `/talentos` uma porta de entrada de divulgação, em vez do redirecionamento de hoje: frases
+afirmativas sobre se candidatar, apresentação da instituição (missão e carrossel de imagens), prévia
+das vagas e o caminho claro para criar conta ou entrar. Para quem chega de fora (rede social,
+indicação), para quem já é candidato e para a instituição, que ganha uma vitrine.
+
+### Decisões da Diretoria (da issue #380)
+
+1. Missão e imagens são editáveis pela instituição, numa tela em Administração.
+2. Sem URL nova: o endereço é o domínio que a instituição já usa no Elo, mais `/talentos`.
+3. **Todos veem a divulgação primeiro**, inclusive quem já tem conta (muda o redirecionamento de hoje).
+   A pessoa logada vê a página e um botão para ir ao currículo ou às candidaturas.
+4. Vagas: prévia na divulgação e link "Ver todas as vagas" para `/talentos/vagas` (que continua).
+5. O conteúdo fica só dentro do Talentos; não vira "perfil público da instituição" no Núcleo.
+6. Frases afirmativas só na divulgação; cadastro, entrar e confirmação continuam como hoje.
+
+### Usuários e permissões
+
+- **Visitante e candidato logado:** veem a divulgação (sem login, sem `Autorizador`, como o resto da
+  porta do candidato). Nenhum dado de candidato aparece nela.
+- **Quem edita:** nova permissão `talentos.divulgacao.gerenciar`, para `departamento_pessoal` e
+  `diretoria` (mesmos perfis que gerenciam cargos). Seguindo o ADR-049, o perfil continua editável na
+  tela de Acessos; a permissão entra nos dados iniciais.
+- Nenhuma mudança no Núcleo: a permissão é do módulo, igual às de `talentos.*`.
+
+### Entidades (banco, schema `talentos`; migração nova, próximo número livre na construção)
+
+Declaradas com `definirTabela` (só para o armazenamento do banco, como o resto do módulo); ver regra 5
+do `CLAUDE.md`. Nenhuma coluna é dado pessoal; `sigilo` vazio.
+
+| Tabela | Colunas além das padrão (`id`, `versao`, `ativo`, auditoria, `ordem`) |
+| --- | --- |
+| `divulgacao` (no máximo uma linha ativa) | `titulo` (texto, opcional), `missao` (texto, até 1.500 caracteres), `processo_seletivo` (texto, até 1.500 caracteres) |
+| `divulgacao_imagens` | `arquivo_id` (código do Drive, nunca vai ao navegador), `nome_original`, `tipo` (JPEG, PNG ou WebP), `tamanho`, `texto_alternativo` (obrigatório, até 200 caracteres), `posicao` (inteiro 1 a 6), `enviado_em` |
+
+- Única linha: índice único parcial em `divulgacao` que impede duas ativas. Posição de imagem ativa
+  única por `posicao`, como em `etapas_do_modelo`. Só integridade no SQL; regra na aplicação.
+- Imagens: máximo 6 ativas; JPEG, PNG ou WebP; até 2 MB cada. Arquivo guardado no Drive pelo mesmo
+  `ArmazenamentoArquivos` do currículo (envio direto do navegador ao Drive), em pasta própria.
+
+### Regras de negócio (cada uma com teste)
+
+1. A página `/talentos` **nunca redireciona**: mostra a divulgação a todos. Se o Talentos não está
+   disponível para a instituição, continua `Indisponivel`.
+2. Visitante vê "Criar minha conta" (principal) e "Entrar"; candidato logado vê "Ir para meu
+   currículo" (principal) e "Minhas candidaturas", e a barra do candidato no topo; nenhum dos dois
+   vê o outro conjunto.
+3. A prévia mostra até 3 vagas **abertas e ativas do tipo `vaga`** (banco de talentos não entra),
+   as mais recentes pela data de publicação (mesma lista e ordem de `vagasAbertas`). Cada uma mostra
+   título, cargo e o começo da descrição (até 140 caracteres), sem botão de candidatar: o clique leva
+   a `/talentos/vagas`. Sem vaga aberta, a seção mostra o convite ao banco de talentos (regra 4).
+4. O convite do banco de talentos aparece sempre (com ou sem vaga), levando a `/talentos/vagas`.
+5. Seções sem conteúdo cadastrado **somem** da página (visitante não vê buraco): sem missão, não há
+   "Quem somos"; sem imagem ativa, não há carrossel; sem texto do processo seletivo, vale o texto
+   padrão da regra 6.
+6. As frases afirmativas e o texto padrão do processo seletivo são fixos no código, sem nome de
+   instituição (decisão sozinho, ver abaixo). Só a missão, o título e o texto do processo seletivo são
+   editáveis.
+7. Só quem tem `talentos.divulgacao.gerenciar` abre a tela de edição e grava; todo o resto recebe "sem
+   permissão". Gravar usa `atualizar` com a versão lida (conflito de edição responde pedindo para
+   reabrir) e `registrarAuditoria` com as colunas alteradas, nunca o texto.
+8. Texto editável é mostrado como texto simples (quebras de linha viram parágrafos); nunca como HTML.
+9. Imagem: tipo fora de JPEG/PNG/WebP, acima de 2 MB, sem texto alternativo ou a sétima imagem
+   ativa são recusados com mensagem em português. O tipo é conferido no servidor ao registrar (como em
+   `registrarArquivoEnviado`), não só pelo navegador.
+10. Retirar imagem marca `ativo = FALSE` e abre espaço de posição; trocar a ordem regrava as posições
+    (versão lida). Nada é apagado do Drive.
+11. Rota pública `/talentos/imagem/<id>` (ADR-051): entrega só linha ativa, com cabeçalho de tipo
+    conferido; id inexistente, retirado ou de outra instituição responde "não encontrada". Teste de
+    isolamento entre instituições (ADR-012) também aqui.
+12. A página pública não lê nenhuma tabela de candidato; teste confere que visitante não consegue,
+    por essa rota, nada além de divulgação, vagas abertas e imagens ativas.
+
+### Telas
+
+**1. Divulgação (`/talentos`, pública).**
+
+- Quem usa e o que quer: quem recebeu o link quer entender se vale a pena se candidatar e como; o
+  caminho mais curto até a conta é **1 clique** ("Criar minha conta") a partir do topo; o que não
+  sai da tela: nada se perde, é só leitura.
+- **Primeira dobra:** nome da instituição (`MarcaElo`), o título (padrão "Venha trabalhar com a gente"),
+  uma frase afirmativa curta, e a ação principal "Criar minha conta" com "Entrar" ao lado (logado:
+  "Ir para meu currículo"). Depois, em ordem: frases afirmativas e processo seletivo; "Quem somos"
+  (missão) com o carrossel; "Vagas em destaque"; "Como se candidatar" em 3 passos (criar conta e
+  confirmar o e-mail, preencher o currículo, escolher a vaga ou entrar no banco de talentos), com
+  o botão principal repetido ao final.
+- Frases padrão (decisão sozinho; ajustáveis na construção com a Diretoria): "Você pode se candidatar,
+  mesmo sem vaga aberta: o banco de talentos guarda o seu currículo." / "O processo seletivo é
+  transparente: você acompanha cada etapa em Minhas candidaturas." / "Seus dados ficam guardados com
+  cuidado e só a equipe de seleção os vê." Texto padrão do processo seletivo: "Você preenche o
+  currículo, responde um questionário curto e acompanha cada etapa pelo Elo."
+- **Componentes de `src/ui/`:** `Botao`, `Etiqueta`, `EstadoVazio`, `Aviso`, `MarcaElo`;
+  `BarraDoCandidato` e `Moldura` do módulo (a `Moldura` hoje limita a largura a `max-w-2xl`: a
+  divulgação usa o cabeçalho dela e um corpo mais largo próprio). **Peça que falta:** `Carrossel`.
+  Fica **dentro do módulo** (`src/modulos/talentos/telas/carrossel.tsx`), sem mexer no Núcleo; se
+  outro app precisar, sobe para `src/ui/` em outra proposta.
+- **Carrossel acessível:** não troca sozinho; botões "Imagem anterior" e "Próxima imagem" (44 px) e
+  indicador "Imagem 2 de 5" (texto); setas do teclado funcionam com o foco no carrossel; cada imagem com
+  o texto alternativo cadastrado; com "menos movimento", sem deslize. Com uma só imagem, sem botões.
+  Imagem tem proporção fixa para a página não pular ao carregar.
+- **Estados:** sem vaga aberta: `EstadoVazio` "Nenhuma vaga aberta agora" + "Entre no banco de talentos
+  para ser lembrado quando surgir uma"; sem conteúdo editável: seções somem (regra 5); Talentos
+  indisponível: tela atual de `Indisponivel`; erro ao ler vagas: a divulgação aparece sem a seção de
+  vagas e com `Aviso` "Não foi possível mostrar as vagas agora. Tente de novo em instantes." (a página
+  nunca falha inteira por causa disso).
+- **Celular e teclado:** uma coluna; botões principais em largura total; ordem de foco = ordem visual
+  (topo, ação principal, seções, carrossel, vagas, rodapé); "pular para o conteúdo" no começo.
+
+**2. Administração › Divulgação do Talentos (`/admin/divulgacao`, `talentos.divulgacao.gerenciar`).**
+
+- Quem usa e o que quer: RH/DP ou Diretoria atualizando a vitrine; caminho mais curto: abrir, editar o
+  texto, "Salvar divulgação" (2 cliques); imagem: "Adicionar imagem" abre `Janela` com arquivo + texto
+  alternativo.
+- Primeira dobra: formulário com `Campo` para título (dica: "Aparece no alto da página. Deixe em branco
+  para usar o padrão"), missão (dica: "Conte em poucas linhas o que a instituição faz. Até 1.500
+  caracteres") e texto do processo seletivo; ação principal "Salvar divulgação" (`BotaoEnviar`, "Salvando…").
+  Abaixo, "Imagens do carrossel" (até 6) com miniatura, texto alternativo e "Subir"/"Descer"/"Retirar".
+  Link "Ver a página pública" (abre `/talentos`).
+- Aviso antes do envio: "Imagens do carrossel são públicas: qualquer pessoa na internet pode vê-las.
+  Use só imagens que a instituição pode divulgar, e pessoas só com autorização de uso de imagem."
+- Estados: sem imagem: `EstadoVazio` "Nenhuma imagem ainda" + "Adicionar imagem"; gravou: `?ok=` "Divulgação
+  salva"; erro (tipo, tamanho, sem texto alternativo, 7ª imagem, versão antiga): `Aviso` com o que fazer,
+  **sem apagar o que foi digitado**; sem permissão: o item não aparece no menu e a rota responde "sem
+  permissão". Envio de arquivo indisponível na instituição: a mesma mensagem do currículo.
+- **Ação sem volta:** "Retirar" usa `FormularioConfirmado`: "A imagem some da página pública na hora. O
+  arquivo continua guardado e você pode enviar de novo."
+- Menu: item "Divulgação do Talentos" em Administração, grupo "Gestão de pessoas" (`src/plataforma/navegacao.ts`,
+  proposta #382), com ícone próprio, diferente dos demais itens do grupo.
+- Ao lado de "Ver a página pública", botão "Compartilhar": no celular abre o compartilhar do aparelho;
+  sem esse recurso, copia o endereço e mostra "Link copiado".
+
+**3. Ajuda.** Entram na Ajuda (`src/app/(elo)/ajuda/`) o passo a passo da edição (só para quem tem a
+permissão) e, para o candidato, uma nota na ajuda do Talentos de que a página inicial mudou.
+
+**4. Melhorias de experiência (sugestões, a Diretoria decide):** (a) a Diretoria escolher quais vagas
+ficam "em destaque", em vez das 3 mais recentes (marca na vaga); (b) um botão de "compartilhar" o link
+da divulgação; (c) pré-visualizar a página antes de salvar.
+
+### Indicador (sugestão da issue)
+
+Não entra rastreamento de visita (nenhum cookie nem contador novo, sem dado pessoal): é decisão para
+manter a página sem aviso de cookies. O acompanhamento é **cadastros concluídos por mês**
+(`candidatos.criado_em`, que já existe), comparando os meses antes e depois da publicação. Isso não
+isola quem passou pela divulgação; se a Diretoria quiser a taxa exata, é proposta própria (exige
+contar visitas, com decisão de privacidade e ADR). Nesta entrega **não se constrói painel**.
+
+### Fica de fora
+
+- Perfil público da instituição no Núcleo (decisão 5); URL por nome de entidade; trabalho de Rede.
+- Escolha manual de vaga em destaque, painel de cadastros, contagem de visitas (sugestões acima).
+- Edição das frases afirmativas; textos novos nas telas de cadastro, entrar e confirmação (decisão 6).
+- Vídeo no carrossel; imagem de outro lugar que não o Drive da instituição; CDN.
+- Mudança de comportamento do link "Voltar" entre as telas do Talentos (não pedido).
+
+### Frentes
+
+`regras-e-dados` (tabelas, migração, casos de uso, permissão, rota de imagem), `telas` (divulgação,
+administração, carrossel, Ajuda) e `infraestrutura` (pasta de imagens no Drive; nada de Secret novo).
+
+### Entregas
+
+Sem sub-issues; dois PRs de entrega na própria #380:
+
+1. **(1 de 2) Cadastro da divulgação:** migração, tabelas, permissão (dados iniciais), casos de uso,
+   rota `/talentos/imagem/<id>`, tela `/admin/divulgacao`, item de menu, Ajuda da edição e testes
+   (regras 7 a 12). A página `/talentos` ainda redireciona.
+2. **(2 de 2) Página pública:** `/talentos` vira a divulgação, `Carrossel`, prévia de vagas, regras 1 a
+   6, Ajuda do candidato e testes. Fecha a #380.
+
+### Critérios de pronto (conferência na prévia, com dados fictícios)
+
+- [ ] Em Administração › Divulgação do Talentos, salvar missão e título; adicionar 2 imagens fictícias
+      com texto alternativo; retirar uma e ver a confirmação.
+- [ ] Em janela anônima, `/talentos` mostra a divulgação (não redireciona), com "Criar minha conta" e
+      "Entrar"; o carrossel muda só com os botões e as setas.
+- [ ] Logado como candidato de demonstração, `/talentos` mostra a mesma página com "Ir para meu
+      currículo".
+- [ ] "Ver todas as vagas" e o clique numa vaga levam a `/talentos/vagas`; sem vaga aberta aparece o
+      convite ao banco de talentos.
+- [ ] Imagem retirada deixa de abrir em `/talentos/imagem/<id>`.
+- [ ] "Divulgação do Talentos" aparece no grupo "Gestão de pessoas", com ícone próprio; "Compartilhar"
+      copia o link (ou abre o compartilhar no celular).
+- [ ] Celular, teclado, tema claro e escuro conferidos; `npm run verificar` e `npm run build` verdes.
+
+### Decisões tomadas sozinho (e o custo se estiverem erradas)
+
+- **Frases afirmativas e texto padrão do processo seletivo fixos no código.** Custo: mudar o texto
+  exige uma entrega; editável exigiria mais uma coluna e campo (baixo).
+- **Vagas em destaque = as 3 mais recentes, só vagas (não banco).** Custo: se a Diretoria quiser
+  escolher, é uma coluna `destaque` na vaga e um campo na tela de vagas.
+- **Sem rastreio de visitas.** Custo: não há taxa exata de conversão da página; só a tendência de
+  cadastros por mês.
+- **Imagens públicas pela rota do Elo, com exceção registrada na ADR-051.** Custo: se a Diretoria não
+  aceitar nenhuma exceção ao ADR-014, o carrossel precisa de imagens fixas no código (sem edição pela
+  instituição), contrariando a decisão 1.
+- **Até 6 imagens, 2 MB, JPEG/PNG/WebP, texto alternativo obrigatório.** Custo: limites mudam com uma
+  constante; texto alternativo obrigatório é um passo a mais na tela, por acessibilidade.
+- **Carrossel sem troca automática.** Custo: menos "movimento" na vitrine; é acessibilidade (WCAG 2.2.2).
+- **`Carrossel` dentro do módulo Talentos.** Custo: se outro app precisar, move-se para `src/ui/`.
+- **Uma só linha de texto (missão e processo seletivo) por instituição.** Custo: histórico de versões
+  do texto fica só na auditoria de colunas, sem o conteúdo anterior.
+
+### Decisões da Diretoria na conferência (18/12/2026)
+
+1. **ADR-051 aceita:** imagens do carrossel públicas pela rota do Elo, nas condições da ADR.
+2. **Frases afirmativas fixas no código**, com os textos padrão acima.
+3. **Vagas em destaque:** as 3 mais recentes, só do tipo vaga. Escolha manual fica no roadmap.
+4. **Sem contagem de visitas:** acompanhamento por cadastros concluídos por mês.
+5. **Menu:** "Divulgação do Talentos" no grupo "Gestão de pessoas" (#382), com ícone próprio.
+6. **Botão "Compartilhar" entra na entrega 1 de 2** (tela de Administração, ao lado de "Ver a página
+   pública").
+7. **Pré-visualizar antes de salvar fica no roadmap** (o link "Ver a página pública" atende por ora).
+
 ## Correção: permissões do Talentos e "Aplicar atualização" (#378)
 
 Especificada em 15/12/2026. É uma correção de manutenção, sem tela nova e sem tabela nova.
