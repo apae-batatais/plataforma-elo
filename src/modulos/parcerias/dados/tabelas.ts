@@ -73,7 +73,14 @@ export const TermoFonteParcelas = definirTabela({
 export const TermoFonteCategorias = definirTabela({
   schema: PLANILHA_PARCERIAS,
   tabela: 'TermoFonteCategorias',
-  esquema: z.object({ fonte_id: texto(), categoria: texto(), valor: numero() }),
+  esquema: z.object({
+    fonte_id: texto(),
+    categoria: texto(),
+    /** "Valor da parceria" na tela. */
+    valor: numero(),
+    /** Recurso próprio que entra nesta categoria (#407); linhas antigas valem 0. */
+    contrapartida: z.preprocess((v) => (vazio(v) ? 0 : typeof v === 'number' ? v : Number(String(v).replace(',', '.'))), z.number()),
+  }),
 });
 
 export const Aportes = definirTabela({

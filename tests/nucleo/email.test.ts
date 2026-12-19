@@ -204,6 +204,8 @@ describe('chave da rotina', () => {
     expect(chaveDaRotinaValida(CHAVE, undefined)).toBe(false);
   });
 
+  // Teste pesado: monta a demonstração inteira (banco e dados de três instituições). Leva perto de 30 s
+  // e estourava o limite padrão quando várias verificações rodavam juntas no CI; o limite só deste teste é maior.
   it('a rota recusa chamada sem a chave e aceita com ela, devolvendo só contagens', async () => {
     vi.stubEnv('ROTINA_TOKEN', CHAVE);
     vi.stubEnv('MODO_DEMONSTRACAO', '1');
@@ -217,5 +219,5 @@ describe('chave da rotina', () => {
     const corpo = (await ok.json()) as { instituicoes: number };
     expect(corpo.instituicoes).toBe(3);
     vi.unstubAllEnvs();
-  });
+  }, 90_000);
 });

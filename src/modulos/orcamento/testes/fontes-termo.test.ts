@@ -14,7 +14,7 @@ import { listarContas, salvarConta } from '../aplicacao/tesouraria';
 import { SEM_CATALOGO, type CatalogoParcerias, type FonteDoCatalogo, type TermoDoCatalogo } from '../aplicacao/catalogo-parcerias';
 import { ErroFonteTermo, listarFontesDosTermos, salvarLigacao, salvarOrigensDoPlano } from '../aplicacao/fontes-termo';
 import { CategoriasPlanoOrigens, FontesTermo, TABELAS_ORCAMENTO } from '../dados/tabelas';
-import { contasRepetidas, diferencaDeOrigens, origensValidas, situacaoDaLigacao } from '../dominio/fontes-termo';
+import { contasRepetidas, diferencaDeOrigens, origensValidas, situacaoDaLigacao, sugerirFonteDoCadastro } from '../dominio/fontes-termo';
 import { manifesto } from '../manifesto';
 
 let p: Dados;
@@ -200,5 +200,45 @@ describe('quem vê e quem altera', () => {
       const q = await como(email);
       await expect(listarFontesDosTermos(p, q, CATALOGO)).rejects.toThrow(ErroPermissao);
     }
+  });
+});
+
+describe('sugestão de Fonte do cadastro (#407, regra 35)', () => {
+  const cad = [
+    { id: 'm', nome: 'Recurso Municipal' },
+    { id: 'e', nome: 'Estadual – Saúde' },
+    { id: 'f1', nome: 'Federal custeio' },
+    { id: 'f2', nome: 'Federal piso' },
+    { id: 'l', nome: 'Leilão' },
+  ];
+  it('ignora acento, maiúscula, pontuação e palavras sem valor', () => {
+    expect(sugerirFonteDoCadastro('Fundo MUNICIPAL', cad)).toBe('m');
+    expect(sugerirFonteDoCadastro('Leilao!', cad)).toBe('l');
+    expect(sugerirFonteDoCadastro('Fonte do Município de Estadual', cad)).toBe('e');
+  });
+  it('palavra a mais no nome do termo ainda combina com o cadastro', () => {
+    expect(sugerirFonteDoCadastro('Cofinanciamento estadual de saúde', cad)).toBe('e');
+  });
+  it('empate não sugere nada', () => {
+    expect(sugerirFonteDoCadastro('Federal', cad)).toBeNull();
+  });
+  it('a de mais palavras em comum ganha do empate de uma só', () => {
+    expect(sugerirFonteDoCadastro('Federal piso', cad)).toBe('f2');
+  });
+  it('sem semelhança ou nome só de palavras sem valor: sem sugestão', () => {
+    expect(sugerirFonteDoCadastro('Doações de campanha', cad)).toBeNull();
+    expect(sugerirFonteDoCadastro('Fundo de recursos', cad)).toBeNull();
+  });
+  it('a lista de fontes dos termos traz a sugestão só nas linhas sem ligação e não grava nada', async () => {
+    const f = await fin();
+    await salvarFonte(p, f, { nome: 'Municipal', natureza: 'publica', uso: 'restrita' });
+    const antes = (await lerTabela(p, FontesTermo)).ativos().length;
+    const r = await listarFontesDosTermos(p, f, CATALOGO);
+    const mun = r.linhas.find((l) => l.fonteTermoId === 'f-mun')!;
+    expect(mun.sugestaoFonteId).toBe((await listarCadastros(p, f)).fontes.ativos.find((x) => x.nome === 'Municipal')!.id);
+    expect(mun.fonteId).toBeNull();
+    expect(r.semLigacao).toBe(4);
+    expect(r.linhas.find((l) => l.fonteTermoId === 'f-est')!.sugestaoFonteId).toBeNull();
+    expect((await lerTabela(p, FontesTermo)).ativos()).toHaveLength(antes);
   });
 });

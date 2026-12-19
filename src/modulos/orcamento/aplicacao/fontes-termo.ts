@@ -12,7 +12,7 @@ import { atualizar } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { CategoriasPlanoOrigens, Contas, Fontes, FontesTermo, GruposGasto } from '../dados/tabelas';
 import {
-  contasRepetidas, diferencaDeOrigens, erroDaConta, ORIGEM_FOLHA, origemDoGrupo, origensValidas, situacaoDaLigacao,
+  contasRepetidas, diferencaDeOrigens, erroDaConta, ORIGEM_FOLHA, origemDoGrupo, origensValidas, situacaoDaLigacao, sugerirFonteDoCadastro,
   type ContaParaLigacao, type SituacaoLigacao,
 } from '../dominio/fontes-termo';
 import type { CatalogoParcerias } from './catalogo-parcerias';
@@ -50,6 +50,8 @@ export interface LinhaFonteDoTermo {
   situacao: SituacaoLigacao;
   /** Outras fontes de termo que usam a mesma conta (aviso, não bloqueia). */
   contaRepetidaCom: string[];
+  /** Fonte do cadastro sugerida pelo nome (só para linha sem ligação; não é gravada). */
+  sugestaoFonteId: string | null;
   categorias: CategoriaDoPlano[];
   servicos: string[];
 }
@@ -98,6 +100,7 @@ export async function listarFontesDosTermos(p: Dados, quem: Autorizador, catalog
         versao: lig?.versao ?? 0,
         situacao: situacaoDaLigacao(registro, mapaContas),
         contaRepetidaCom: usadas.map((x) => nomeDaFonteDoTermo.get(x) ?? x),
+        sugestaoFonteId: lig?.fonte_id ? null : sugerirFonteDoCadastro(f.nome, fontes.ativos()),
         categorias: f.categorias.map((c) => ({
           categoria: c.categoria,
           valor: c.valor,

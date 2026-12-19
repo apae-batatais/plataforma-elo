@@ -33,7 +33,11 @@ import {
   arredondar,
   conferirParcelasNaVigencia,
   conferirVigencia,
+  conferirPlano,
+  contrapartidaDaFonte,
   dividirEmPartesIguais,
+  modoDoCronograma,
+  type CategoriaDoPlano,
   emCentavos,
   emReais,
   ErroTermo,
@@ -72,9 +76,9 @@ export interface DadosFonte {
   meses?: string[];
   /** Modo "digitado": uma parcela por mês. */
   parcelas?: Parcela[];
-  recursosProprios?: number | null;
   permiteRemanejar?: boolean;
-  categorias?: { categoria: string; valor: number }[];
+  /** Plano de aplicação: "valor" é o valor da parceria; "contrapartida" é o recurso próprio da categoria (#407). */
+  categorias?: { categoria: string; valor: number; contrapartida?: number | null }[];
 }
 export interface DadosTermo {
   parceiro: string;
@@ -163,9 +167,12 @@ export interface FichaFonte {
   valorInicial: number;
   valorAtual: number;
   parcelas: Parcela[];
+  /** Regras 29 e 30: soma da contrapartida das categorias (ou o valor antigo, se a fonte é antiga). */
   recursosProprios: number | null;
+  /** Verdadeiro quando `recursosProprios` é o valor informado antes da tabela (regra 30). */
+  contrapartidaAntiga: boolean;
   permiteRemanejar: boolean;
-  categorias: { categoria: string; valor: number }[];
+  categorias: CategoriaDoPlano[];
   versao: number;
 }
 export interface FichaAporte {
@@ -234,13 +241,15 @@ function fichaDe(l: Lido, t: TermoCompleto, agora: Date): FichaTermo {
       );
       const soma = todosAportes.filter((a) => a.fonte_id === f.id).reduce((s, a) => s + emCentavos(a.valor), 0);
       const parcelas = l.parcelas.ativos().filter((x) => x.fonte_id === f.id).map((x) => ({ mes: x.mes, valor: x.valor })).sort((a, b) => a.mes.localeCompare(b.mes));
-      const categorias = l.categorias.ativos().filter((c) => c.fonte_id === f.id).map((c) => ({ categoria: c.categoria, valor: c.valor }));
+      const categorias = l.categorias.ativos().filter((c) => c.fonte_id === f.id).map((c) => ({ categoria: c.categoria, valor: c.valor, contrapartida: c.contrapartida ?? 0 }));
+      const contra = contrapartidaDaFonte(categorias, f.recursos_proprios);
+      if (contra.antiga) pontos.push(`Contrapartida de ${dinheiro(contra.valor ?? 0)} da fonte "${f.nome}" informada antes da tabela: distribua pelas categorias.`);
       const aviso = avisoDeSoma(`da fonte "${f.nome}"`, parcelas, inicial);
       if (aviso) pontos.push(aviso);
       if (categorias.length) {
         const somaCat = categorias.reduce((s, c) => s + emCentavos(c.valor), 0);
         if (somaCat !== emCentavos(inicial)) {
-          pontos.push(`O plano de aplicação da fonte "${f.nome}" soma ${dinheiro(emReais(somaCat))}; o valor da fonte é ${dinheiro(inicial)}.`);
+          pontos.push(`Plano de aplicação da fonte "${f.nome}": valor da parceria ${dinheiro(emReais(somaCat))} de ${dinheiro(inicial)} da fonte (contrapartida de ${dinheiro(contra.valor ?? 0)} não entra nessa soma).`);
         }
       }
       return {
@@ -254,7 +263,8 @@ function fichaDe(l: Lido, t: TermoCompleto, agora: Date): FichaTermo {
         valorInicial: inicial,
         valorAtual: emReais(emCentavos(inicial) + soma),
         parcelas,
-        recursosProprios: f.recursos_proprios,
+        recursosProprios: contra.valor,
+        contrapartidaAntiga: contra.antiga,
         permiteRemanejar: f.permite_remanejar,
         categorias,
         versao: f.versao,
@@ -467,6 +477,9 @@ export async function termosComAlertaDeOciosas(p: Dados, quem: Autorizador, agor
 }
 
 // --- gravação -----------------------------------------------------------------------
+/** Modo gravado: o Elo decide pela soma das parcelas (regra 33); `digitado` e `iguais` da pessoa só valem se baterem. */
+const modoGravado = (valor: number, parcelas: Parcela[]) => modoDoCronograma(valor, parcelas);
+
 function cronogramaDe(
   d: { cronograma: 'iguais' | 'digitado'; meses?: string[]; parcelas?: Parcela[] },
   valor: number,
@@ -494,15 +507,15 @@ function conferirFonte(f: DadosFonte, outras: string[]) {
 const inicialDe = (f: DadosFonte, qtd: number, cobertura: number) =>
   valorInicialDaFonte({ forma: f.forma, valorInicial: f.valorInicial ?? null, perCapita: f.perCapita ?? null, periodicidade: f.periodicidade ?? null }, qtd, cobertura);
 
-const linhaFonte = (termoId: string, f: DadosFonte) => ({
+const linhaFonte = (termoId: string, f: DadosFonte, modo: 'iguais' | 'digitado') => ({
   termo_id: termoId,
   nome: f.nome,
   forma: f.forma,
   valor_inicial: f.forma === 'global' ? (f.valorInicial ?? null) : null,
   per_capita: f.forma === 'per_capita' ? (f.perCapita ?? null) : null,
   periodicidade: f.forma === 'per_capita' ? (f.periodicidade ?? null) : null,
-  cronograma: f.cronograma,
-  recursos_proprios: f.recursosProprios ?? null,
+  cronograma: modo,
+  recursos_proprios: null,
   permite_remanejar: f.permiteRemanejar ?? false,
 });
 
@@ -532,8 +545,10 @@ export async function gravarTermo(p: Dados, email: string, d: DadosTermo, agora 
   const qtd = d.servicos.reduce((s, x) => s + (x.vagasCusteadas ?? 0), 0);
   const cobertura = mesesDeCobertura(d.inicio, d.fim);
   const nomes: string[] = [];
+  const planos: CategoriaDoPlano[][] = [];
   const cronogramas = d.fontes.map((f) => {
     conferirFonte(f, nomes);
+    planos.push(conferirPlano(f.categorias ?? [], `da fonte "${f.nome}"`));
     nomes.push(f.nome);
     return cronogramaDe(f, inicialDe(f, qtd, cobertura), d.inicio, d.fim, `da fonte "${f.nome}"`, true);
   });
@@ -569,9 +584,9 @@ export async function gravarTermo(p: Dados, email: string, d: DadosTermo, agora 
     })),
     autoria,
   );
-  const fontes = await inserirRegistros(p, l.fontes, d.fontes.map((f) => linhaFonte(termo.id, f)), autoria);
+  const fontes = await inserirRegistros(p, l.fontes, d.fontes.map((f, i) => linhaFonte(termo.id, f, modoGravado(inicialDe(f, qtd, cobertura), cronogramas[i]))), autoria);
   await inserirRegistros(p, l.parcelas, fontes.flatMap((f, i) => cronogramas[i].map((x) => ({ fonte_id: f.id, mes: x.mes, valor: x.valor }))), autoria);
-  await inserirRegistros(p, l.categorias, fontes.flatMap((f, i) => (d.fontes[i].categorias ?? []).map((c) => ({ fonte_id: f.id, categoria: c.categoria, valor: c.valor }))), autoria);
+  await inserirRegistros(p, l.categorias, fontes.flatMap((f, i) => planos[i].map((c) => ({ fonte_id: f.id, categoria: c.categoria, valor: c.valor, contrapartida: c.contrapartida }))), autoria);
   await inserirRegistros(p, l.equipe, (d.equipe ?? []).map((e) => ({ termo_id: termo.id, funcao: e.funcao, pessoas: e.pessoas, horas_semanais: e.horasSemanais })), autoria);
   await inserirRegistros(
     p,
@@ -593,9 +608,10 @@ export async function adicionarFonte(p: Dados, quem: Autorizador, termoId: strin
   conferirFonte(f, l.fontes.ativos().filter((x) => x.termo_id === termoId).map((x) => x.nome));
   const qtd = totalCusteadas(l.servicos.ativos().filter((s) => s.termo_id === termoId));
   const parcelas = cronogramaDe(f, inicialDe(f, qtd, mesesDeCobertura(t.inicio, t.fim)), t.inicio, t.fim, `da fonte "${f.nome}"`, true);
-  const fonte = await inserir(p, TermoFontes, linhaFonte(termoId, f), autoria);
+  const plano = conferirPlano(f.categorias ?? [], `da fonte "${f.nome}"`);
+  const fonte = await inserir(p, TermoFontes, linhaFonte(termoId, f, modoGravado(inicialDe(f, qtd, mesesDeCobertura(t.inicio, t.fim)), parcelas)), autoria);
   await inserirRegistros(p, l.parcelas, parcelas.map((x) => ({ fonte_id: fonte.id, mes: x.mes, valor: x.valor })), autoria);
-  await inserirRegistros(p, l.categorias, (f.categorias ?? []).map((c) => ({ fonte_id: fonte.id, categoria: c.categoria, valor: c.valor })), autoria);
+  await inserirRegistros(p, l.categorias, plano.map((c) => ({ fonte_id: fonte.id, categoria: c.categoria, valor: c.valor, contrapartida: c.contrapartida })), autoria);
   await registrarAuditoria(p, { usuario: quem.email, acao: 'inclusao', entidade: 'TermoFontes', registroId: fonte.id, detalhes: { termo: termoId } }, agora);
   return fonte.id;
 }
@@ -740,7 +756,7 @@ export interface TermoParaOrcamento {
     aportesParcelas: Parcela[];
     recursosProprios: number | null;
     permiteRemanejar: boolean;
-    categorias: { categoria: string; valor: number }[];
+    categorias: { categoria: string; valor: number; contrapartida?: number }[];
   }[];
 }
 
@@ -854,7 +870,7 @@ export interface TermoParaProjeto {
     /** Cronograma de desembolso: mês (AAAA-MM) e valor, já somados os aportes da fonte. */
     cronograma: Parcela[];
     /** Plano de aplicação: categoria e valor. */
-    plano: { categoria: string; valor: number }[];
+    plano: { categoria: string; valor: number; contrapartida?: number }[];
   }[];
 }
 
@@ -909,7 +925,7 @@ export async function termoParaProjeto(p: Dados, quem: Autorizador, termoId: str
       nome: f.nome,
       valorAtual: f.valor_inicial ?? 0,
       cronograma: somarPorMes(l.parcelas.ativos().filter((x) => x.fonte_id === f.id)),
-      plano: l.categorias.ativos().filter((c) => c.fonte_id === f.id).map((c) => ({ categoria: c.categoria, valor: c.valor })),
+      plano: l.categorias.ativos().filter((c) => c.fonte_id === f.id).map((c) => ({ categoria: c.categoria, valor: c.valor, contrapartida: c.contrapartida ?? 0 })),
     })),
   };
 }
