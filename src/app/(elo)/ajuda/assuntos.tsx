@@ -1603,7 +1603,7 @@ export function montarAssuntos(ctx: {
         <Sub>O que o candidato faz</Sub>
         <Passos
           itens={[
-            'Abre /talentos e escolhe "Criar conta": informa nome, e-mail e senha (mínimo de 8 caracteres).',
+            'Abre /talentos, que mostra a divulgação da instituição (para todos, inclusive quem já tem conta; quem entrou vê "Ir para meu currículo"), e escolhe "Criar minha conta": informa nome, e-mail e senha (mínimo de 8 caracteres).',
             'Recebe um e-mail com o link de confirmação (vale por 48 horas), abre o link e clica em "Confirmar meu e-mail". Sem confirmar, a conta não entra. Se o link vencer, "Reenviar confirmação" na tela Entrar manda outro.',
             'Em Entrar, usa e-mail e senha. Esqueceu a senha? "Esqueci minha senha" envia um link, válido por 2 horas, para criar outra.',
             'Em Meu currículo, preenche dados pessoais, formação acadêmica e experiência profissional e clica em "Salvar currículo". Para adicionar mais uma formação ou experiência, salve: aparece uma nova linha em branco. Para retirar, marque "Retirar" e salve.',
