@@ -116,7 +116,7 @@ export default async function Despesas({ searchParams }: { searchParams: Promise
               { chave: 'cotacao', rotulo: 'Cotação', secundaria: true },
               { chave: 'meses', rotulo: 'Meses', secundaria: true },
               { chave: 'valor', rotulo: 'Valor', tipo: 'moeda', somar: true },
-              ...(prev.podeEditar ? [{ chave: 'acoes', rotulo: '', fixa: true, largura: 'w-36' }] : []),
+              ...(prev.podeEditar ? [{ chave: 'acoes', rotulo: '', fixa: true, largura: 'w-48' }] : []),
             ]}
             linhas={prev.despesas.map((d) => ({
               id: d.id,
