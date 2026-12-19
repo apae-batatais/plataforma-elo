@@ -8,6 +8,7 @@ import { obterAplicacao } from '@/plataforma/aplicacao';
 import { usuarioLogado } from '@/plataforma/sessao';
 import { Aviso } from '@/ui/aviso';
 import { BotaoEnviar } from '@/ui/botao-enviar';
+import { FormularioComErro } from '@/ui/formulario-com-erro';
 import { Campo, estiloEntrada } from '@/ui/campo';
 import { CabecalhoPagina, Secao } from '@/ui/pagina';
 import { acaoCriarTermo } from '../acoes';
@@ -29,7 +30,7 @@ export default async function NovoTermo({ searchParams }: { searchParams: Promis
         descricao="Cadastre o termo com um serviço e uma fonte. Outras fontes e aportes entram depois, na ficha do termo."
       />
       {erro && <Aviso tipo="erro">{erro}</Aviso>}
-      <form action={acaoCriarTermo} className="space-y-6">
+      <FormularioComErro acao={acaoCriarTermo} className="space-y-6">
         <Secao titulo="Dados do termo">
           <div className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
@@ -102,7 +103,7 @@ export default async function NovoTermo({ searchParams }: { searchParams: Promis
         <BotaoEnviar enviando="Salvando…" className="w-full">
           Cadastrar termo
         </BotaoEnviar>
-      </form>
+      </FormularioComErro>
     </div>
   );
 }

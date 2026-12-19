@@ -76,7 +76,7 @@ export default async function FontesDosTermos({ searchParams }: { searchParams: 
                     <input type="hidden" name="versao" value={l.versao} />
                     <label className="block text-xs font-semibold">
                       Fonte do cadastro
-                      <select name="fonte" required disabled={!podeEditar} defaultValue={l.fonteId ?? ''} className={`${estiloEntrada} !mt-1 min-w-44`}>
+                      <select name="fonte" required disabled={!podeEditar} defaultValue={l.fonteId ?? l.sugestaoFonteId ?? ''} className={`${estiloEntrada} !mt-1 min-w-44`}>
                         <option value="" disabled>
                           Escolha…
                         </option>
@@ -86,6 +86,11 @@ export default async function FontesDosTermos({ searchParams }: { searchParams: 
                           </option>
                         ))}
                       </select>
+                      {l.sugestaoFonteId && !l.fonteId && (
+                        <span className="mt-1 flex items-center gap-1 font-normal text-texto-suave">
+                          <Etiqueta tipo="info">Sugerida</Etiqueta> Confira e clique em Salvar ligação
+                        </span>
+                      )}
                     </label>
                     <label className="block text-xs font-semibold">
                       Conta vinculada

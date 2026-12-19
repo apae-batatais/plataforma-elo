@@ -118,6 +118,7 @@ const TIPOS: Record<string, Tipo> = {
   'termo_fontes.permite_remanejar': 'booleano',
   'termo_fonte_parcelas.valor': 'numero',
   'termo_fonte_categorias.valor': 'numero',
+  'termo_fonte_categorias.contrapartida': 'numero',
   'aportes.registrado_em': 'data',
   'aportes.inicio': 'data',
   'aportes.fim': 'data',

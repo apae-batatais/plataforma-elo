@@ -61,3 +61,36 @@ export function diferencaDeOrigens(atuais: readonly string[], novas: readonly st
   const n = new Set(novas);
   return { incluir: [...n].filter((o) => !a.has(o)), encerrar: [...a].filter((o) => !n.has(o)) };
 }
+
+// --- sugestão de Fonte do cadastro (#407, regra 35) ---------------------------------------
+const SEM_VALOR = new Set(['de', 'do', 'da', 'dos', 'das', 'e', 'fundo', 'recurso', 'recursos', 'fonte']);
+
+/** Palavras que contam no nome: sem acento, maiúscula, pontuação e sem as palavras sem valor. */
+function palavrasDoNome(nome: string): Set<string> {
+  const limpo = nome
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ');
+  return new Set(limpo.split(' ').filter((p) => p.length > 1 && !SEM_VALOR.has(p)));
+}
+
+/**
+ * Qual Fonte do cadastro combina com o nome da fonte do termo. Só devolve quando UMA tem a maior semelhança
+ * (ao menos uma palavra em comum, o que inclui um nome conter o outro). Empate ou nada parecido: `null`, nunca chute.
+ * A sugestão não grava nada: só pré-seleciona o campo.
+ */
+export function sugerirFonteDoCadastro(nomeDaFonteDoTermo: string, fontes: readonly { id: string; nome: string }[]): string | null {
+  const alvo = palavrasDoNome(nomeDaFonteDoTermo);
+  if (alvo.size === 0) return null;
+  let melhor = 0;
+  let achadas: string[] = [];
+  for (const f of fontes) {
+    const comum = [...palavrasDoNome(f.nome)].filter((p) => alvo.has(p)).length;
+    if (comum === 0 || comum < melhor) continue;
+    if (comum > melhor) achadas = [];
+    melhor = comum;
+    achadas.push(f.id);
+  }
+  return achadas.length === 1 ? achadas[0] : null;
+}
