@@ -8,4 +8,4 @@ Entrega única. Especificação: `docs/especificacao-plataforma.md`, seção "Na
 - [x] Menu Administração em grupos (`secao`, `agrupar`), ícones novos de Cargos e Vagas
 - [x] Ação principal primeiro em Acessos e Serviços
 - [x] Ajuda e testes
-- [ ] `npm run verificar` e `npm run build`, PR
+- [x] Verificação e build, PR
