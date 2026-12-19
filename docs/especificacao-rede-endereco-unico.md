@@ -165,7 +165,7 @@ fictício vive no banco em memória da rede (já existente na demonstração).
    administrador entrar.
 2. **Instituição sem Google Workspace fica para proposta separada.** A pasta no Drive compartilhado (obrigatória no
    cadastro) e o e-mail de envio (ADR-027, precisa ser do domínio) continuam como hoje nesta especificação; a nova proposta
-   trata deles (registrado no roadmap).
+   trata deles (#427, registrada no roadmap).
 3. **Sugestões de usabilidade incluídas:** link "Abrir a vitrine de vagas" no cadastro da instituição (entrega 1) e passo
    "Como entrar se tenho mais de uma instituição" na Ajuda (entrega 3).
 4. **Quem grava o registro = Administração da plataforma**, ao conceder ou encerrar o acesso na tela Acessos (decisão

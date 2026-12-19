@@ -509,4 +509,4 @@ Especificação: `docs/especificacao-rede-endereco-unico.md` (ADR-052). Ficou pa
 - [ ] Tela da Administração da rede para cadastrar acessos de uma instituição (hoje só a Administração da plataforma dela).
 - [ ] Troca de instituição para candidatos do Talentos.
 - [ ] Remover de vez a coluna `enderecos` do cadastro das instituições (hoje fica sem uso).
-- [ ] Instituição sem Google Workspace: pasta de arquivos (hoje obrigatória no Drive compartilhado) e e-mail de envio (hoje do domínio da instituição). Proposta separada, decidida na conferência de 19/12/2026.
+- [ ] Instituição sem Google Workspace: pasta de arquivos (hoje obrigatória no Drive compartilhado) e e-mail de envio (hoje do domínio da instituição). Proposta #427, decidida na conferência de 19/12/2026.
