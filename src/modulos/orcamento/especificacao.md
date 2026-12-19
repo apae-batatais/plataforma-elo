@@ -1686,3 +1686,28 @@ linha no `CLAUDE.md` do módulo. **Depende do PR do #396** (mesmo `aplicacao/exe
       pagamento (automática)"; em Cadastros › Folha no plano de contas escolher o Grupo de RH e voltar ao painel: a
       linha de RH mostra previsto ao lado do realizado e o total não muda; conferir o total de despesas com a Previsão
       do ano (sem cedidos) e abrir o Resultado por plano de contas: mesmo total.
+
+## Despesas: coluna "Ver lançamento de origem" sem estourar (#422, especificado em 19/12/2026)
+
+**Situação encontrada:** em `src/app/(elo)/orcamento/previsao/despesas/page.tsx` a coluna de ações tem
+`largura: 'w-36'` (9rem), e o link "Ver lançamento de origem" (texto pequeno, sem quebra) precisa de cerca de 11rem
+com o espaçamento da célula. Passa da largura e empurra a tabela.
+
+**Mudança (só nesta tela, sem mexer em `TabelaDados`):** a coluna de ações passa a `w-48` (12rem), que comporta o
+link numa linha e continua folgada para os botões ✎ e 🗑 das despesas que não vêm de rateio. Texto do link
+inalterado. Nada muda em permissões, dados ou auditoria.
+
+**Regras (com teste):**
+1. Despesa vinda de rateio mostra o link "Ver lançamento de origem" e nenhum botão de alterar/excluir (já é assim; o
+   teste garante que continua).
+2. A coluna de ações usa `w-48` quando a pessoa pode editar.
+
+**Frentes:** `telas`.
+
+**Critérios de pronto:**
+- [ ] Na prévia, em Despesas com lançamento vindo de rateio, o link aparece numa linha só e a tabela não ganha
+      rolagem lateral a 1366px.
+- [ ] `npm run verificar` e `npm run build` verdes.
+
+**Decisão tomada sozinho:** alargar a coluna (em vez de quebrar o link em duas linhas). Custo se errado: 3rem a mais
+na tabela; basta voltar a `w-36` e deixar o link quebrar.
