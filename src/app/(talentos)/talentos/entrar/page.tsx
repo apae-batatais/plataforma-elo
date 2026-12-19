@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { EMAIL_DEMONSTRACAO, SENHA_DA_DEMONSTRACAO } from '@/modulos/talentos';
 import { Mensagens, Moldura, link } from '@/modulos/talentos/telas/moldura';
-import { aplicacaoDoTalentos, candidatoLogado } from '@/plataforma/talentos';
+import { aplicacaoDoTalentos, candidatoLogado, rotasDoTalentos } from '@/plataforma/talentos';
 import { redirect } from 'next/navigation';
 import { BotaoEnviar } from '@/ui/botao-enviar';
 import { Campo, estiloEntrada } from '@/ui/campo';
@@ -12,9 +12,10 @@ import { acaoEntrar, acaoReenviar } from '../acoes';
 export const metadata = { title: 'Entrar' };
 
 export default async function Entrar({ searchParams }: { searchParams: Promise<{ erro?: string; ok?: string; reenviar?: string }> }) {
+  const rt = await rotasDoTalentos();
   const app = await aplicacaoDoTalentos();
   if (!app) return <Indisponivel />;
-  if (await candidatoLogado()) redirect('/talentos/curriculo');
+  if (await candidatoLogado()) redirect(rt('/talentos/curriculo'));
   const { erro, ok, reenviar } = await searchParams;
   return (
     <Moldura instituicao={app.instituicao.nome} titulo="Entrar" descricao="Acesse o seu currículo e as suas candidaturas.">
@@ -34,7 +35,7 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<{
         <BotaoEnviar enviando="Entrando…">Entrar</BotaoEnviar>
       </form>
       <p className="text-sm">
-        <Link href="/talentos/esqueci" className={link}>Esqueci minha senha</Link> · <Link href="/talentos/cadastro" className={link}>Criar conta</Link>
+        <Link href={rt('/talentos/esqueci')} className={link}>Esqueci minha senha</Link> · <Link href={rt('/talentos/cadastro')} className={link}>Criar conta</Link>
       </p>
       {reenviar && (
         <form action={acaoReenviar} className="space-y-3 rounded-lg border border-borda bg-superficie p-4">

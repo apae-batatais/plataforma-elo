@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { caminhoDoTalentos } from '@/plataforma/caminho-talentos';
 import type { ReactNode } from 'react';
 import type { Autorizador } from '@/nucleo/acesso/autorizador';
 import { PERFIS_INICIAIS, PERMISSOES_INICIAIS } from '@/nucleo/estrutura/dados-iniciais';
@@ -131,7 +132,7 @@ export function textoPara(a: Assunto): string {
 
 export function montarAssuntos(ctx: {
   pode: Pode;
-  instituicao: { nome: string };
+  instituicao: { nome: string; codigo?: string };
   encarregado: { nome: string; email: string } | null;
   /** Manual completo: inclui o assunto da Administração da rede. */
   incluirRede?: boolean;
@@ -1596,7 +1597,7 @@ export function montarAssuntos(ctx: {
     permissoes: ['core.organizacao.gerenciar'],
     titulo: 'Talentos: página do candidato',
     resumo: 'Como quem é de fora da instituição cria conta e preenche o currículo no banco de talentos.',
-    atalhos: [{ rotulo: 'Página do candidato', href: '/talentos' }],
+    atalhos: [{ rotulo: 'Página do candidato', href: caminhoDoTalentos(ctx.instituicao.codigo, '/talentos') }],
     conteudo: (
       <>
         <p>O candidato não usa conta institucional nem aparece no Cadastro Único: tem conta própria, em páginas públicas do Elo (sem o menu de colaborador). RH e coordenação acompanham as candidaturas em Administração › Vagas e candidatos.</p>

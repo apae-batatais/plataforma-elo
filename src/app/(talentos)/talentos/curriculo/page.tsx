@@ -4,7 +4,7 @@ import { AssistenteDoCurriculo } from '@/modulos/talentos/telas/assistente-do-cu
 import { lerMeuCurriculo } from '@/modulos/talentos/aplicacao/curriculo';
 import { NIVEIS, ROTULO_NIVEL, ROTULO_SITUACAO, SITUACOES_FORMACAO } from '@/modulos/talentos/dominio/regras';
 import { BarraDoCandidato, Mensagens, Moldura } from '@/modulos/talentos/telas/moldura';
-import { agenteDoTalentos, aplicacaoDoTalentos, candidatoLogado } from '@/plataforma/talentos';
+import { agenteDoTalentos, aplicacaoDoTalentos, candidatoLogado, rotasDoTalentos } from '@/plataforma/talentos';
 import { BotaoEnviar } from '@/ui/botao-enviar';
 import { Botao } from '@/ui/botao';
 import { Campo, estiloEntrada } from '@/ui/campo';
@@ -18,10 +18,11 @@ const cartao = 'space-y-3 rounded-lg border border-borda bg-superficie p-4';
 const grade = 'grid gap-3 sm:grid-cols-2';
 
 export default async function MeuCurriculo({ searchParams }: { searchParams: Promise<{ erro?: string; ok?: string }> }) {
+  const rt = await rotasDoTalentos();
   const app = await aplicacaoDoTalentos();
   if (!app) return <Indisponivel />;
   const c = await candidatoLogado();
-  if (!c) redirect('/talentos/entrar');
+  if (!c) redirect(rt('/talentos/entrar'));
   const { erro, ok } = await searchParams;
   const m = await lerMeuCurriculo(app.planilhas, { tipo: 'candidato', candidatoId: c.id });
   // Sempre uma linha em branco no fim de cada lista, para adicionar sem outro botão.
@@ -38,6 +39,7 @@ export default async function MeuCurriculo({ searchParams }: { searchParams: Pro
       descricao={`Olá, ${c.nome}. Seu currículo fica no banco de talentos da instituição.`}
       sair={
         <BarraDoCandidato
+          rotas={rt}
           atual="curriculo"
           sair={
             <form action={acaoSair}>

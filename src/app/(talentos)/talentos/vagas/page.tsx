@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { vagasAbertas } from '@/modulos/talentos/aplicacao/candidatura';
 import { BarraDoCandidato, Mensagens, Moldura, link } from '@/modulos/talentos/telas/moldura';
-import { aplicacaoDoTalentos, candidatoLogado } from '@/plataforma/talentos';
+import { aplicacaoDoTalentos, candidatoLogado, rotasDoTalentos } from '@/plataforma/talentos';
 import { Botao } from '@/ui/botao';
 import { BotaoEnviar } from '@/ui/botao-enviar';
 import { EstadoVazio, Etiqueta } from '@/ui/pagina';
@@ -13,6 +13,7 @@ export const metadata = { title: 'Vagas disponíveis' };
 const cartao = 'space-y-2 rounded-lg border border-borda bg-superficie p-4';
 
 export default async function Vagas({ searchParams }: { searchParams: Promise<{ erro?: string; ok?: string }> }) {
+  const rt = await rotasDoTalentos();
   const app = await aplicacaoDoTalentos();
   if (!app) return <Indisponivel />;
   const c = await candidatoLogado();
@@ -28,7 +29,7 @@ export default async function Vagas({ searchParams }: { searchParams: Promise<{ 
         <BotaoEnviar enviando="Enviando…">{rotulo}</BotaoEnviar>
       </form>
     ) : (
-      <Link href="/talentos/entrar" className={link}>Entrar para me candidatar</Link>
+      <Link href={rt('/talentos/entrar')} className={link}>Entrar para me candidatar</Link>
     );
 
   return (
@@ -39,6 +40,7 @@ export default async function Vagas({ searchParams }: { searchParams: Promise<{ 
       sair={
         c ? (
           <BarraDoCandidato
+            rotas={rt}
             atual="vagas"
             sair={
               <form action={acaoSair}>
@@ -47,7 +49,7 @@ export default async function Vagas({ searchParams }: { searchParams: Promise<{ 
             }
           />
         ) : (
-          <Link href="/talentos/entrar" className={link}>Entrar</Link>
+          <Link href={rt('/talentos/entrar')} className={link}>Entrar</Link>
         )
       }
     >

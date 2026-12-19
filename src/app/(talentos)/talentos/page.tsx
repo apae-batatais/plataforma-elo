@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { FRASES_AFIRMATIVAS, lerDivulgacaoPublica, vagasEmDestaque } from '@/modulos/talentos/aplicacao/divulgacao';
 import { Carrossel } from '@/modulos/talentos/telas/carrossel';
 import { BarraDoCandidato, link } from '@/modulos/talentos/telas/moldura';
-import { aplicacaoDoTalentos, candidatoLogado } from '@/plataforma/talentos';
+import { aplicacaoDoTalentos, candidatoLogado, rotasDoTalentos } from '@/plataforma/talentos';
 import { Aviso } from '@/ui/aviso';
 import { Botao, LinkBotao } from '@/ui/botao';
 import { MarcaElo } from '@/ui/marca';
@@ -25,6 +25,7 @@ const Paragrafos = ({ texto }: { texto: string }) => (
 );
 
 export default async function Divulgacao() {
+  const rt = await rotasDoTalentos();
   const app = await aplicacaoDoTalentos();
   if (!app) return <Indisponivel />;
   const c = await candidatoLogado();
@@ -38,13 +39,13 @@ export default async function Divulgacao() {
   }
   const acoes = c ? (
     <div className="flex flex-col gap-2 sm:flex-row">
-      <LinkBotao href="/talentos/curriculo" className="w-full sm:w-auto">Ir para meu currículo</LinkBotao>
-      <LinkBotao href="/talentos/candidaturas" variante="secundario" className="w-full sm:w-auto">Minhas candidaturas</LinkBotao>
+      <LinkBotao href={rt('/talentos/curriculo')} className="w-full sm:w-auto">Ir para meu currículo</LinkBotao>
+      <LinkBotao href={rt('/talentos/candidaturas')} variante="secundario" className="w-full sm:w-auto">Minhas candidaturas</LinkBotao>
     </div>
   ) : (
     <div className="flex flex-col gap-2 sm:flex-row">
-      <LinkBotao href="/talentos/cadastro" className="w-full sm:w-auto">Criar minha conta</LinkBotao>
-      <LinkBotao href="/talentos/entrar" variante="secundario" className="w-full sm:w-auto">Entrar</LinkBotao>
+      <LinkBotao href={rt('/talentos/cadastro')} className="w-full sm:w-auto">Criar minha conta</LinkBotao>
+      <LinkBotao href={rt('/talentos/entrar')} variante="secundario" className="w-full sm:w-auto">Entrar</LinkBotao>
     </div>
   );
 
@@ -55,6 +56,7 @@ export default async function Divulgacao() {
         <MarcaElo instituicao={app.instituicao.nome} tom="tema" />
         {c ? (
           <BarraDoCandidato
+            rotas={rt}
             atual="inicio"
             sair={
               <form action={acaoSair}>
@@ -63,7 +65,7 @@ export default async function Divulgacao() {
             }
           />
         ) : (
-          <Link href="/talentos/entrar" className={link}>Entrar</Link>
+          <Link href={rt('/talentos/entrar')} className={link}>Entrar</Link>
         )}
       </header>
       <main id="conteudo" className="mx-auto w-full max-w-4xl space-y-10 px-5 py-8">
@@ -89,7 +91,7 @@ export default async function Divulgacao() {
             <div className="space-y-2"><Paragrafos texto={d.missao} /></div>
           </section>
         )}
-        {d.imagens.length > 0 && <Carrossel imagens={d.imagens} />}
+        {d.imagens.length > 0 && <Carrossel imagens={d.imagens.map((i) => ({ ...i, url: rt(i.url) }))} />}
 
         <section className={secao} aria-labelledby="vagas">
           <h2 id="vagas" className={titulo2}>Vagas em destaque</h2>
@@ -101,7 +103,7 @@ export default async function Divulgacao() {
             <ul className="space-y-3">
               {vagas.map((v) => (
                 <li key={v.id}>
-                  <Link href="/talentos/vagas" className="block space-y-1 rounded-lg border border-borda bg-superficie p-4 hover:border-destaque">
+                  <Link href={rt('/talentos/vagas')} className="block space-y-1 rounded-lg border border-borda bg-superficie p-4 hover:border-destaque">
                     <span className="block font-semibold">{v.titulo}</span>
                     {v.cargo && <span className="block text-sm text-texto-suave">Cargo: {v.cargo}</span>}
                     {v.resumo && <span className="block text-sm">{v.resumo}</span>}
@@ -111,7 +113,7 @@ export default async function Divulgacao() {
             </ul>
           )}
           <p>
-            <Link href="/talentos/vagas" className={link}>Ver todas as vagas e o banco de talentos</Link>
+            <Link href={rt('/talentos/vagas')} className={link}>Ver todas as vagas e o banco de talentos</Link>
           </p>
         </section>
 
