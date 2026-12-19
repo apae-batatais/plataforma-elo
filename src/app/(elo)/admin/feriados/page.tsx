@@ -17,8 +17,8 @@ export const metadata: Metadata = { title: 'Feriados' };
 const SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 const dataBr = (iso: string) => iso.split('-').reverse().join('/');
 
-export default async function FeriadosAdmin({ searchParams }: { searchParams: Promise<{ ano?: string; data?: string; nome?: string }> }) {
-  const { ano: anoPedido, data: dataDigitada, nome: nomeDigitado } = await searchParams;
+export default async function FeriadosAdmin({ searchParams }: { searchParams: Promise<{ ano?: string }> }) {
+  const { ano: anoPedido } = await searchParams;
   const usuario = await usuarioLogado();
   if (!usuario) redirect('/entrar');
   if (usuario.estruturaPendente) redirect('/admin/estrutura');
@@ -57,10 +57,10 @@ export default async function FeriadosAdmin({ searchParams }: { searchParams: Pr
           </FormularioComErro>
           <FormularioComErro acao={acaoIncluirFeriado} className="flex flex-wrap items-end gap-3">
             <Campo rotulo="Data" obrigatorio>
-              <input name="data" type="date" required defaultValue={dataDigitada} className={`${estiloEntrada} w-44`} />
+              <input name="data" type="date" required className={`${estiloEntrada} w-44`} />
             </Campo>
             <Campo rotulo="Nome" obrigatorio dica="Por exemplo: feriado municipal, ponto facultativo.">
-              <input name="nome" required defaultValue={nomeDigitado} className={`${estiloEntrada} w-72`} />
+              <input name="nome" required className={`${estiloEntrada} w-72`} />
             </Campo>
             <BotaoEnviar enviando="Incluindo…">Incluir feriado</BotaoEnviar>
           </FormularioComErro>

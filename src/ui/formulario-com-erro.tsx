@@ -21,7 +21,8 @@ export function useAcaoComErro(acao: AcaoComErro) {
   const [estado, enviar, enviando] = useActionState<{ erro?: string }, FormData>(async (_, f) => (await acao(f)) ?? {}, {});
   const aviso = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (estado.erro) aviso.current?.scrollIntoView({ block: 'nearest' });
+    // Leva o foco ao aviso (e a tela até ele): quem usa teclado ou leitor de tela chega direto à mensagem.
+    if (estado.erro) aviso.current?.focus();
   }, [estado]);
   const aoEnviar = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -34,7 +35,7 @@ export function useAcaoComErro(acao: AcaoComErro) {
 export function AvisoDeErro({ erro, aviso }: { erro?: string; aviso: React.RefObject<HTMLDivElement | null> }) {
   if (!erro) return null;
   return (
-    <div ref={aviso} className="basis-full">
+    <div ref={aviso} tabIndex={-1} className="basis-full outline-none">
       <Aviso tipo="erro" titulo="Não foi possível concluir">
         {erro}
       </Aviso>
