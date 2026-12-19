@@ -3,6 +3,7 @@ import { lerDivulgacaoParaEdicao } from '@/modulos/talentos/aplicacao/divulgacao
 import { LIMITES_DIVULGACAO } from '@/modulos/talentos/dominio/divulgacao';
 import { AdicionarImagem } from '@/modulos/talentos/telas/adicionar-imagem';
 import { Compartilhar } from '@/modulos/talentos/telas/compartilhar';
+import { caminhoDoTalentos } from '@/plataforma/caminho-talentos';
 import { BotaoEnviar } from '@/ui/botao-enviar';
 import { LinkBotao } from '@/ui/botao';
 import { Campo, estiloEntrada } from '@/ui/campo';
@@ -16,6 +17,7 @@ export const metadata: Metadata = { title: 'Divulgação do Talentos' };
 
 export default async function DivulgacaoDoTalentos() {
   const { usuario, app, disponivel } = await entrarEmDivulgacao();
+  const publico = caminhoDoTalentos(app.instituicao.codigo, '/talentos');
   const trilha = [{ rotulo: 'Início', href: '/' }, { rotulo: 'Administração' }, { rotulo: 'Divulgação do Talentos' }];
   if (!disponivel)
     return (
@@ -33,8 +35,8 @@ export default async function DivulgacaoDoTalentos() {
         descricao="O texto e as imagens da página pública do Talentos, que quem chega pelo link da instituição vê antes de criar a conta."
         acoes={
           <>
-            <LinkBotao href="/talentos" variante="secundario" target="_blank" rel="noopener">Ver a página pública</LinkBotao>
-            <Compartilhar caminho="/talentos" />
+            <LinkBotao href={publico} variante="secundario" target="_blank" rel="noopener">Ver a página pública</LinkBotao>
+            <Compartilhar caminho={publico} />
           </>
         }
       />

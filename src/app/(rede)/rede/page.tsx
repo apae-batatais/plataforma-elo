@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import { caminhoDoTalentos } from '@/plataforma/caminho-talentos';
+import { vitrineDisponivel } from '@/plataforma/vitrine-talentos';
 import { redirect } from 'next/navigation';
 import { ENDERECO_DO_ARQUIVO } from '@/nucleo/armazenamento/pastas';
 import type { SituacaoDoBanco } from '@/nucleo/banco/provisionar';
@@ -293,6 +295,11 @@ export default async function Instituicoes({ searchParams }: { searchParams: Pro
                   <>
                     <span className="font-semibold">{i.nome}</span>
                     <span className="block text-xs text-texto-suave">{i.codigo}</span>
+                    {vitrineDisponivel(i.situacao, assinaturas.get(i.codigo)) && (
+                      <a href={caminhoDoTalentos(i.codigo, '/talentos')} target="_blank" rel="noopener" className="block text-xs font-semibold text-destaque hover:underline">
+                        Abrir a vitrine de vagas
+                      </a>
+                    )}
                     <span className="mt-1 block">
                       <Etiqueta tipo={i.bancoConexao ? 'sucesso' : 'info'}>{i.bancoConexao ? 'Com banco' : 'Sem banco'}</Etiqueta>
                     </span>

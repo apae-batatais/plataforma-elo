@@ -9,41 +9,46 @@ import type { RespostaDoAssistente } from '@/modulos/talentos/telas/assistente-d
 import { exigirCandidato } from '@/modulos/talentos/aplicacao/base';
 import { ErroAcessoCandidato, ErroTalentos, type ExperienciaEntrada, type FormacaoEntrada } from '@/modulos/talentos/dominio/regras';
 import { ErroConflito } from '@/nucleo/dados/tabela';
-import { agenteDoTalentos, aplicacaoDoTalentos, candidatoLogado, encerrarSessaoCandidato, enderecoDaInstituicao, iniciarSessaoCandidato } from '@/plataforma/talentos';
+import { agenteDoTalentos, aplicacaoDoTalentos, candidatoLogado, encerrarSessaoCandidato, enderecoDaInstituicao, iniciarSessaoCandidato, rotasDoTalentos } from '@/plataforma/talentos';
 
 const texto = (f: FormData, c: string) => String(f.get(c) ?? '');
-const para = (caminho: string, chave: 'erro' | 'ok', mensagem: string, extra = '') => redirect(`${caminho}?${chave}=${encodeURIComponent(mensagem)}${extra}`);
+/** Redireciona para uma rota pública do Talentos, mantendo o `/i/<código>` de quem entrou por ele (ADR-052). */
+async function irPara(caminho: string): Promise<never> {
+  return redirect((await rotasDoTalentos())(caminho));
+}
+const para = async (caminho: string, chave: 'erro' | 'ok', mensagem: string, extra = ''): Promise<never> =>
+  irPara(`${caminho}?${chave}=${encodeURIComponent(mensagem)}${extra}`);
 
 async function aplicacao() {
   const app = await aplicacaoDoTalentos();
-  if (!app) redirect('/talentos');
+  if (!app) throw await irPara('/talentos');
   return app;
 }
 
 async function contexto() {
   const app = await aplicacao();
-  return { app, ctx: { email: app.email, enderecoBase: await enderecoDaInstituicao() } };
+  return { app, ctx: { email: app.email, enderecoBase: await enderecoDaInstituicao(app.instituicao.codigo) } };
 }
 
 export async function acaoCadastrar(f: FormData) {
   const { app, ctx } = await contexto();
   // Campo escondido que gente não vê e robô preenche: finge que deu certo, sem criar nada.
-  if (texto(f, 'site')) redirect('/talentos/cadastro?enviado=1');
+  if (texto(f, 'site')) throw await irPara('/talentos/cadastro?enviado=1');
   try {
     await cadastrar(app.planilhas, { nome: texto(f, 'nome'), email: texto(f, 'email'), senha: texto(f, 'senha') }, ctx);
   } catch (e) {
-    if (e instanceof ErroEmailJaCadastrado) para('/talentos/cadastro', 'erro', 'Este e-mail já tem cadastro. Entre ou peça uma nova senha.', '&ja=1');
-    if (e instanceof ErroTalentos) para('/talentos/cadastro', 'erro', e.message);
+    if (e instanceof ErroEmailJaCadastrado) throw await para('/talentos/cadastro', 'erro', 'Este e-mail já tem cadastro. Entre ou peça uma nova senha.', '&ja=1');
+    if (e instanceof ErroTalentos) throw await para('/talentos/cadastro', 'erro', e.message);
     throw e;
   }
-  redirect('/talentos/cadastro?enviado=1');
+  throw await irPara('/talentos/cadastro?enviado=1');
 }
 
 export async function acaoConfirmar(f: FormData) {
   const app = await aplicacao();
   const ok = await confirmarEmail(app.planilhas, texto(f, 'codigo'));
-  if (!ok) para('/talentos/entrar', 'erro', 'Este link de confirmação não vale mais. Peça um novo na tela de entrar.', '&reenviar=1');
-  para('/talentos/entrar', 'ok', 'E-mail confirmado. Agora é só entrar.');
+  if (!ok) throw await para('/talentos/entrar', 'erro', 'Este link de confirmação não vale mais. Peça um novo na tela de entrar.', '&reenviar=1');
+  throw await para('/talentos/entrar', 'ok', 'E-mail confirmado. Agora é só entrar.');
 }
 
 export async function acaoReenviar(f: FormData) {
@@ -51,10 +56,10 @@ export async function acaoReenviar(f: FormData) {
   try {
     await reenviarConfirmacao(app.planilhas, texto(f, 'email'), ctx);
   } catch (e) {
-    if (e instanceof ErroTalentos) para('/talentos/entrar', 'erro', e.message);
+    if (e instanceof ErroTalentos) throw await para('/talentos/entrar', 'erro', e.message);
     throw e;
   }
-  para('/talentos/entrar', 'ok', 'Se esse e-mail tem uma conta ainda não confirmada, enviamos um novo link.');
+  throw await para('/talentos/entrar', 'ok', 'Se esse e-mail tem uma conta ainda não confirmada, enviamos um novo link.');
 }
 
 export async function acaoEntrar(f: FormData) {
@@ -63,16 +68,16 @@ export async function acaoEntrar(f: FormData) {
     const c = await entrar(app.planilhas, { email: texto(f, 'email'), senha: texto(f, 'senha') });
     await iniciarSessaoCandidato(app, c.id, c.nome);
   } catch (e) {
-    if (e instanceof ErroNaoConfirmado) para('/talentos/entrar', 'erro', e.message, '&reenviar=1');
-    if (e instanceof ErroTalentos) para('/talentos/entrar', 'erro', e.message);
+    if (e instanceof ErroNaoConfirmado) throw await para('/talentos/entrar', 'erro', e.message, '&reenviar=1');
+    if (e instanceof ErroTalentos) throw await para('/talentos/entrar', 'erro', e.message);
     throw e;
   }
-  redirect('/talentos/curriculo');
+  throw await irPara('/talentos/curriculo');
 }
 
 export async function acaoSair() {
   await encerrarSessaoCandidato();
-  redirect('/talentos/entrar');
+  throw await irPara('/talentos/entrar');
 }
 
 export async function acaoEsqueci(f: FormData) {
@@ -80,22 +85,22 @@ export async function acaoEsqueci(f: FormData) {
   try {
     await pedirRedefinicao(app.planilhas, texto(f, 'email'), ctx);
   } catch (e) {
-    if (e instanceof ErroTalentos) para('/talentos/esqueci', 'erro', e.message);
+    if (e instanceof ErroTalentos) throw await para('/talentos/esqueci', 'erro', e.message);
     throw e;
   }
-  para('/talentos/esqueci', 'ok', 'Se esse e-mail tem conta, enviamos um link para criar uma nova senha.');
+  throw await para('/talentos/esqueci', 'ok', 'Se esse e-mail tem conta, enviamos um link para criar uma nova senha.');
 }
 
 export async function acaoRedefinir(f: FormData) {
   const app = await aplicacao();
   const codigo = texto(f, 'codigo');
   try {
-    if (!(await redefinirSenha(app.planilhas, codigo, texto(f, 'senha')))) para('/talentos/esqueci', 'erro', 'Este link não vale mais. Peça um novo.');
+    if (!(await redefinirSenha(app.planilhas, codigo, texto(f, 'senha')))) throw await para('/talentos/esqueci', 'erro', 'Este link não vale mais. Peça um novo.');
   } catch (e) {
-    if (e instanceof ErroTalentos) para('/talentos/redefinir', 'erro', e.message, `&codigo=${encodeURIComponent(codigo)}`);
+    if (e instanceof ErroTalentos) throw await para('/talentos/redefinir', 'erro', e.message, `&codigo=${encodeURIComponent(codigo)}`);
     throw e;
   }
-  para('/talentos/entrar', 'ok', 'Senha trocada. Entre com a nova senha.');
+  throw await para('/talentos/entrar', 'ok', 'Senha trocada. Entre com a nova senha.');
 }
 
 const lista = (f: FormData, c: string) => f.getAll(c).map(String);
@@ -103,7 +108,7 @@ const lista = (f: FormData, c: string) => f.getAll(c).map(String);
 export async function acaoSalvarCurriculo(f: FormData) {
   const app = await aplicacao();
   const c = await candidatoLogado();
-  if (!c) redirect('/talentos/entrar');
+  if (!c) throw await irPara('/talentos/entrar');
   const remover = new Set(lista(f, 'f_remover'));
   const removerX = new Set(lista(f, 'x_remover'));
   const formacoes: FormacaoEntrada[] = [];
@@ -128,47 +133,47 @@ export async function acaoSalvarCurriculo(f: FormData) {
       { versao: texto(f, 'versao') ? Number(texto(f, 'versao')) : null, resumo: texto(f, 'resumo'), telefone: texto(f, 'telefone'), cidade: texto(f, 'cidade'), formacoes, experiencias },
     );
   } catch (e) {
-    if (e instanceof ErroConflito || e instanceof ErroTalentos || e instanceof ErroAcessoCandidato) para('/talentos/curriculo', 'erro', e.message);
+    if (e instanceof ErroConflito || e instanceof ErroTalentos || e instanceof ErroAcessoCandidato) throw await para('/talentos/curriculo', 'erro', e.message);
     throw e;
   }
-  para('/talentos/curriculo', 'ok', 'Currículo salvo.');
+  throw await para('/talentos/curriculo', 'ok', 'Currículo salvo.');
 }
 
 /** Candidatar-se: sem login, vai para "Entrar"; depois da candidatura, vai direto ao questionário. */
 export async function acaoCandidatar(f: FormData) {
   const app = await aplicacao();
   const c = await candidatoLogado();
-  if (!c) redirect('/talentos/entrar');
+  if (!c) throw await irPara('/talentos/entrar');
   let id: string;
   try {
     ({ id } = await candidatar(app.planilhas, { tipo: 'candidato', candidatoId: c.id }, texto(f, 'vaga_id')));
   } catch (e) {
-    if (e instanceof ErroTalentos || e instanceof ErroAcessoCandidato) para('/talentos/vagas', 'erro', e.message);
+    if (e instanceof ErroTalentos || e instanceof ErroAcessoCandidato) throw await para('/talentos/vagas', 'erro', e.message);
     throw e;
   }
-  redirect(`/talentos/candidaturas/${id}`);
+  throw await irPara(`/talentos/candidaturas/${id}`);
 }
 
 export async function acaoResponderQuestionario(f: FormData) {
   const app = await aplicacao();
   const c = await candidatoLogado();
-  if (!c) redirect('/talentos/entrar');
+  if (!c) throw await irPara('/talentos/entrar');
   const id = texto(f, 'candidatura_id');
   const respostas = f.getAll('pergunta_id').map((perguntaId) => ({ perguntaId: String(perguntaId), valor: Number(f.get(`resposta_${perguntaId}`)) }));
   try {
     await responderQuestionario(app.planilhas, { tipo: 'candidato', candidatoId: c.id }, id, respostas);
   } catch (e) {
-    if (e instanceof ErroTalentos || e instanceof ErroAcessoCandidato) para(`/talentos/candidaturas/${id}`, 'erro', e.message);
+    if (e instanceof ErroTalentos || e instanceof ErroAcessoCandidato) throw await para(`/talentos/candidaturas/${id}`, 'erro', e.message);
     throw e;
   }
-  para('/talentos/candidaturas', 'ok', 'Questionário enviado. A instituição acompanha a sua candidatura daqui para frente.');
+  throw await para('/talentos/candidaturas', 'ok', 'Questionário enviado. A instituição acompanha a sua candidatura daqui para frente.');
 }
 
 /** Agente de preenchimento (T4): devolve um rascunho para o formulário; não grava nada. */
 export async function acaoOrganizarCurriculo(f: FormData): Promise<RespostaDoAssistente> {
   const app = await aplicacao();
   const c = await candidatoLogado();
-  if (!c) redirect('/talentos/entrar');
+  if (!c) throw await irPara('/talentos/entrar');
   const arquivo = f.get('arquivo');
   try {
     const entrada: EntradaDoCandidato =

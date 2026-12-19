@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { mensagensDaDemonstracao } from '@/plataforma/email';
 import { Mensagens, Moldura, link } from '@/modulos/talentos/telas/moldura';
-import { aplicacaoDoTalentos } from '@/plataforma/talentos';
+import { aplicacaoDoTalentos, rotasDoTalentos } from '@/plataforma/talentos';
 import { Aviso } from '@/ui/aviso';
 import { BotaoEnviar } from '@/ui/botao-enviar';
 import { Campo, estiloEntrada } from '@/ui/campo';
@@ -11,6 +11,7 @@ import { acaoCadastrar } from '../acoes';
 export const metadata = { title: 'Criar conta' };
 
 export default async function Cadastro({ searchParams }: { searchParams: Promise<{ erro?: string; enviado?: string; ja?: string }> }) {
+  const rt = await rotasDoTalentos();
   const app = await aplicacaoDoTalentos();
   if (!app) return <Indisponivel />;
   const { erro, enviado, ja } = await searchParams;
@@ -26,7 +27,7 @@ export default async function Cadastro({ searchParams }: { searchParams: Promise
           </Aviso>
         )}
         <p className="text-sm">
-          <Link href="/talentos/entrar" className={link}>Ir para Entrar</Link>
+          <Link href={rt('/talentos/entrar')} className={link}>Ir para Entrar</Link>
         </p>
       </Moldura>
     );
@@ -36,7 +37,7 @@ export default async function Cadastro({ searchParams }: { searchParams: Promise
       <Mensagens erro={erro} />
       {ja && (
         <p className="text-sm">
-          <Link href="/talentos/entrar" className={link}>Entrar</Link> · <Link href="/talentos/esqueci" className={link}>Esqueci minha senha</Link>
+          <Link href={rt('/talentos/entrar')} className={link}>Entrar</Link> · <Link href={rt('/talentos/esqueci')} className={link}>Esqueci minha senha</Link>
         </p>
       )}
       <form action={acaoCadastrar} className="space-y-4">
@@ -59,7 +60,7 @@ export default async function Cadastro({ searchParams }: { searchParams: Promise
         <BotaoEnviar enviando="Criando…">Criar conta</BotaoEnviar>
       </form>
       <p className="text-sm">
-        Já tem conta? <Link href="/talentos/entrar" className={link}>Entrar</Link>
+        Já tem conta? <Link href={rt('/talentos/entrar')} className={link}>Entrar</Link>
       </p>
     </Moldura>
   );

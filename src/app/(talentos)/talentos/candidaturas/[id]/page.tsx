@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { questionarioDaCandidatura } from '@/modulos/talentos/aplicacao/candidatura';
 import { ErroTalentos } from '@/modulos/talentos/dominio/regras';
 import { BarraDoCandidato, Mensagens, Moldura, link } from '@/modulos/talentos/telas/moldura';
-import { aplicacaoDoTalentos, candidatoLogado } from '@/plataforma/talentos';
+import { aplicacaoDoTalentos, candidatoLogado, rotasDoTalentos } from '@/plataforma/talentos';
 import { Botao } from '@/ui/botao';
 import { BotaoEnviar } from '@/ui/botao-enviar';
 import { Aviso } from '@/ui/aviso';
@@ -21,17 +21,18 @@ const ESCALA = [
 ];
 
 export default async function Questionario({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ erro?: string; ok?: string }> }) {
+  const rt = await rotasDoTalentos();
   const app = await aplicacaoDoTalentos();
   if (!app) return <Indisponivel />;
   const c = await candidatoLogado();
-  if (!c) redirect('/talentos/entrar');
+  if (!c) redirect(rt('/talentos/entrar'));
   const { id } = await params;
   const { erro, ok } = await searchParams;
   let dados: Awaited<ReturnType<typeof questionarioDaCandidatura>>;
   try {
     dados = await questionarioDaCandidatura(app.planilhas, { tipo: 'candidato', candidatoId: c.id }, id);
   } catch (e) {
-    if (e instanceof ErroTalentos) redirect('/talentos/candidaturas');
+    if (e instanceof ErroTalentos) redirect(rt('/talentos/candidaturas'));
     throw e;
   }
 
@@ -42,6 +43,7 @@ export default async function Questionario({ params, searchParams }: { params: P
       descricao="Não há resposta certa ou errada. Diga o quanto você concorda com cada frase."
       sair={
         <BarraDoCandidato
+          rotas={rt}
           atual="candidaturas"
           sair={
             <form action={acaoSair}>
@@ -54,7 +56,7 @@ export default async function Questionario({ params, searchParams }: { params: P
       <Mensagens erro={erro} ok={ok} />
       {dados.perguntas.length === 0 ? (
         <Aviso tipo="info" titulo="Nada a responder">
-          Você já enviou o questionário desta candidatura (ou ela não tem perguntas). <Link href="/talentos/candidaturas" className={link}>Voltar para minhas candidaturas</Link>
+          Você já enviou o questionário desta candidatura (ou ela não tem perguntas). <Link href={rt('/talentos/candidaturas')} className={link}>Voltar para minhas candidaturas</Link>
         </Aviso>
       ) : (
         <form action={acaoResponderQuestionario} className="space-y-6">

@@ -9,6 +9,7 @@ import { AgenteMemoria, type AgentePreenchimento } from '@/modulos/talentos/agen
 import { anonimizarVencidos } from '@/modulos/talentos/aplicacao/retencao';
 import { candidatoDaSessao } from '@/modulos/talentos/aplicacao/conta';
 import { assinarSessao, DURACAO_SESSAO_HORAS, lerSessao, tipoDaSessao } from '@/nucleo/sessao/token';
+import { CABECALHO_INSTITUICAO, caminhoDoTalentos, prefixoDaInstituicao } from './caminho-talentos';
 import { obterAplicacao, type Aplicacao } from './aplicacao';
 import { desligadosPorPlano } from './apps-liberados';
 import type { TarefaDaRotina } from './tarefa-da-rotina';
@@ -55,21 +56,32 @@ export async function iniciarSessaoCandidato(app: Aplicacao, candidatoId: string
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
-    path: '/talentos',
+    path: '/',
     maxAge: DURACAO_SESSAO_HORAS * 3600,
   });
 }
 
 export async function encerrarSessaoCandidato(): Promise<void> {
-  (await cookies()).delete({ name: COOKIE_CANDIDATO, path: '/talentos' });
+  const c = await cookies();
+  c.delete({ name: COOKIE_CANDIDATO, path: '/' });
+  c.delete({ name: COOKIE_CANDIDATO, path: '/talentos' });
 }
 
-/** Endereço da instituição que o candidato está usando, para os links dos e-mails. */
-export async function enderecoDaInstituicao(): Promise<string> {
+/**
+ * Montador dos caminhos públicos do Talentos: dentro de `/i/<código>/talentos` mantém o prefixo; pelo endereço da
+ * instituição (modo antigo) devolve o caminho como veio. Passe sempre caminhos que começam com `/talentos`.
+ */
+export async function rotasDoTalentos(): Promise<(caminho: string) => string> {
+  const codigo = (await headers()).get(CABECALHO_INSTITUICAO);
+  return (caminho) => caminhoDoTalentos(codigo, caminho);
+}
+
+/** Endereço da instituição que o candidato está usando, para os links dos e-mails: sempre `.../i/<código>` (ADR-052). */
+export async function enderecoDaInstituicao(codigoDaInstituicao: string): Promise<string> {
   const h = await headers();
   const host = h.get('x-forwarded-host') ?? h.get('host') ?? 'localhost';
   const protocolo = h.get('x-forwarded-proto') ?? (/^localhost|^127\./.test(host) ? 'http' : 'https');
-  return `${protocolo}://${host}`;
+  return `${protocolo}://${host}${prefixoDaInstituicao(codigoDaInstituicao)}`;
 }
 
 /** Rotina (ADR-041): anonimiza candidato sem atividade há 24 meses e apaga o arquivo de currículo enviado. */
