@@ -81,6 +81,8 @@ describe('sessão por instituição', () => {
 });
 
 describe('dados isolados entre instituições', () => {
+  // Teste pesado: monta a demonstração inteira (banco e dados de duas instituições). Leva perto de 30 s
+  // e estourava o limite padrão quando várias verificações rodavam juntas no CI; o limite só deste teste é maior.
   it('cada instituição tem o próprio armazenamento: o que se grava numa não aparece na outra', async () => {
     const { aplicacaoDa } = await import('@/plataforma/aplicacao');
     const demo: ConfigGeral = lerConfigGeral({});
@@ -92,7 +94,7 @@ describe('dados isolados entre instituições', () => {
     // As unidades vêm do cadastro de cada instituição.
     expect((await lerTabela(modelo.planilhas, Unidades)).ativos().map((u) => u.codigo).sort()).toEqual(['filial', 'sede']);
     expect([exemplo.instituicao.nome, modelo.instituicao.nome, exemplo.unica]).toEqual(['Instituição Exemplo A', 'Instituição Exemplo B', false]);
-  });
+  }, 90_000);
 });
 
 describe('aplicação guardada em memória', () => {
