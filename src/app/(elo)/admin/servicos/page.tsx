@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
+import { impedimentoParaExcluirServico } from '@/nucleo/acesso/gestao';
 import { lerTabelas } from '@/nucleo/dados/tabela';
-import { Areas, Servicos, Unidades } from '@/nucleo/estrutura/tabelas';
+import { Areas, Atribuicoes, Servicos, Unidades, VinculosServico } from '@/nucleo/estrutura/tabelas';
 import { obterAplicacao } from '@/plataforma/aplicacao';
 import { usuarioLogado } from '@/plataforma/sessao';
+import { FormularioComErro } from '@/ui/formulario-com-erro';
 import { LinkBotao, pequeno } from '@/ui/botao';
 import { BotaoEnviar } from '@/ui/botao-enviar';
 import { Campo, estiloEntrada } from '@/ui/campo';
@@ -66,8 +68,8 @@ function CamposServico({ areas, unidades, valor }: { areas: Opcao[]; unidades: O
   );
 }
 
-export default async function ServicosAdmin({ searchParams }: { searchParams: Promise<{ editar?: string }> }) {
-  const { editar } = await searchParams;
+export default async function ServicosAdmin({ searchParams }: { searchParams: Promise<{ editar?: string; filtrar?: string }> }) {
+  const { editar, filtrar } = await searchParams;
   const usuario = await usuarioLogado();
   if (!usuario) redirect('/entrar');
   if (usuario.estruturaPendente) redirect('/admin/estrutura');
@@ -75,7 +77,7 @@ export default async function ServicosAdmin({ searchParams }: { searchParams: Pr
   const podeEscrever = usuario.autorizador.temPermissao('core.servicos.escrever');
   const podeExcluir = usuario.autorizador.temPermissao('core.servicos.excluir');
   const app = await obterAplicacao();
-  const [servicos, unidades, areas] = await lerTabelas(app.planilhas, [Servicos, Unidades, Areas] as const);
+  const [servicos, unidades, areas, atribuicoes, vinculos] = await lerTabelas(app.planilhas, [Servicos, Unidades, Areas, Atribuicoes, VinculosServico] as const);
   const nomeUnidade = new Map(unidades.todos().map((u) => [u.codigo, u.nome]));
   const ativos = servicos.ativos();
   const areasAtivas = areas.ativos();
@@ -95,6 +97,22 @@ export default async function ServicosAdmin({ searchParams }: { searchParams: Pr
           podeEscrever && (
           <>
             <JanelaFormulario
+              rotulo={
+                <>
+                  <IconeMais tamanho={16} /> Adicionar serviço
+                </>
+              }
+              className={pequeno}
+              titulo="Adicionar serviço"
+            >
+              <FormularioComErro acao={acaoCadastrarServico} className="space-y-4">
+                <CamposServico areas={opcoesAreas} unidades={opcoesUnidades} />
+                <BotaoEnviar enviando="Cadastrando…" className="w-full">
+                  Adicionar serviço
+                </BotaoEnviar>
+              </FormularioComErro>
+            </JanelaFormulario>
+            <JanelaFormulario
               rotulo="Cadastrar em lote"
               variante="fantasma"
               className={pequeno}
@@ -104,22 +122,6 @@ export default async function ServicosAdmin({ searchParams }: { searchParams: Pr
             >
               <CadastroEmLote conferir={acaoConferirServicosEmLote} cadastrar={acaoCadastrarServicosEmLote} />
             </JanelaFormulario>
-            <JanelaFormulario
-              rotulo={
-                <>
-                  <IconeMais tamanho={16} /> Adicionar serviço
-                </>
-              }
-              className={pequeno}
-              titulo="Adicionar serviço"
-            >
-              <form action={acaoCadastrarServico} className="space-y-4">
-                <CamposServico areas={opcoesAreas} unidades={opcoesUnidades} />
-                <BotaoEnviar enviando="Cadastrando…" className="w-full">
-                  Adicionar serviço
-                </BotaoEnviar>
-              </form>
-            </JanelaFormulario>
           </>
           )
         }
@@ -127,14 +129,14 @@ export default async function ServicosAdmin({ searchParams }: { searchParams: Pr
 
       {emEdicao && podeEscrever && (
         <JanelaFormulario rotulo={null} abrirAoCarregar voltarPara="/admin/servicos" titulo={`Alterar “${emEdicao.nome}”`}>
-          <form action={acaoEditarServico} className="space-y-4">
+          <FormularioComErro acao={acaoEditarServico} className="space-y-4">
             <input type="hidden" name="id" value={emEdicao.id} />
             <input type="hidden" name="versao" value={emEdicao.versao} />
             <CamposServico areas={opcoesAreas} unidades={opcoesUnidades} valor={emEdicao} />
             <BotaoEnviar enviando="Salvando…" className="w-full">
               Salvar alterações
             </BotaoEnviar>
-          </form>
+          </FormularioComErro>
         </JanelaFormulario>
       )}
 
@@ -143,6 +145,7 @@ export default async function ServicosAdmin({ searchParams }: { searchParams: Pr
       ) : (
         <TabelaDados
           legenda="Serviços"
+          filtrosIniciais={filtrar ? { area: filtrar } : undefined}
           colunas={[
             { chave: 'nome', rotulo: 'Serviço' },
             { chave: 'codigo', rotulo: 'Código', secundaria: true },
@@ -177,9 +180,19 @@ export default async function ServicosAdmin({ searchParams }: { searchParams: Pr
                     rotulo={<IconeLixeira tamanho={16} />}
                     rotuloAcessivel={`Excluir ${s.nome}`}
                     variante="icone-perigo"
-                    titulo={`Excluir “${s.nome}”?`}
+                    titulo={impedimentoParaExcluirServico(s, atribuicoes.ativos(), vinculos.ativos()) ? `Não dá para excluir “${s.nome}” agora` : `Excluir “${s.nome}”?`}
                     mensagem="O serviço deixa de aparecer nas listas, na lotação da folha e nos perfis de acesso. Ele não é apagado: fica em “Serviços excluídos” e pode ser reativado. Se houver funcionários lotados nele, mude a lotação deles na folha."
                     confirmar="Excluir serviço"
+                    bloqueio={(() => {
+                      const motivo = impedimentoParaExcluirServico(s, atribuicoes.ativos(), vinculos.ativos());
+                      if (!motivo) return undefined;
+                      const porPerfil = motivo.includes('perfil');
+                      return {
+                        motivo,
+                        resumo: porPerfil ? 'Tem perfil de acesso; retire antes de excluir' : 'Tem pessoas vinculadas; registre a saída antes',
+                        ligacao: porPerfil ? { href: `/admin/acessos?filtrar=${encodeURIComponent(s.codigo)}`, rotulo: 'Ver acessos' } : undefined,
+                      };
+                    })()}
                   />
                   )}
                 </div>

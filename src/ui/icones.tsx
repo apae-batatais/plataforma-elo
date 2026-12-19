@@ -39,6 +39,28 @@ export const IconePessoas = (p: Props) => (
     <path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c1.9.7 3.2 2.4 3.5 5.2" />
   </Icone>
 );
+export const IconeCargos = (p: Props) => (
+  <Icone {...p}>
+    <rect x="4" y="3" width="16" height="18" rx="2" />
+    <circle cx="12" cy="9.5" r="2.5" />
+    <path d="M7.5 17c.5-2 2.2-3 4.5-3s4 1 4.5 3" />
+  </Icone>
+);
+/** Modelos de etapas: lista de passos com marcadores (#382). */
+export const IconeEtapas = (p: Props) => (
+  <Icone {...p}>
+    <circle cx="5.5" cy="6" r="1.5" />
+    <circle cx="5.5" cy="12" r="1.5" />
+    <circle cx="5.5" cy="18" r="1.5" />
+    <path d="M10 6h10M10 12h10M10 18h10" />
+  </Icone>
+);
+export const IconeVagas = (p: Props) => (
+  <Icone {...p}>
+    <rect x="3" y="7" width="18" height="13" rx="2" />
+    <path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 12.5h18" />
+  </Icone>
+);
 export const IconeOrcamento = (p: Props) => (
   <Icone {...p}>
     <rect x="3" y="4" width="18" height="16" rx="2" />
@@ -282,6 +304,9 @@ export const ICONES = {
   agenda: IconeAgenda,
   busca: IconeBusca,
   pessoas: IconePessoas,
+  cargos: IconeCargos,
+  vagas: IconeVagas,
+  etapas: IconeEtapas,
   orcamento: IconeOrcamento,
   requisicoes: IconeRequisicao,
   comunicacao: IconeComunicacao,

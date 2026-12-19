@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { painelDeAcessos } from '@/nucleo/acesso/gestao';
 import { obterAplicacao } from '@/plataforma/aplicacao';
 import { situacaoDaEstrutura } from '@/plataforma/estrutura';
+import { FormularioComErro } from '@/ui/formulario-com-erro';
 import { Aviso } from '@/ui/aviso';
 import { usuarioLogado } from '@/plataforma/sessao';
 import { BotaoEnviar } from '@/ui/botao-enviar';
@@ -26,8 +27,8 @@ import { CadastroDeUsuariosEmLote } from './cadastro-em-lote';
 
 export const metadata: Metadata = { title: 'Acessos' };
 
-export default async function Acessos({ searchParams }: { searchParams: Promise<{ perfil?: string }> }) {
-  const { perfil: perfilPara } = await searchParams;
+export default async function Acessos({ searchParams }: { searchParams: Promise<{ perfil?: string; filtrar?: string }> }) {
+  const { perfil: perfilPara, filtrar } = await searchParams;
   const usuario = await usuarioLogado();
   if (!usuario) redirect('/entrar');
   if (usuario.estruturaPendente) redirect('/admin/estrutura');
@@ -44,7 +45,7 @@ export default async function Acessos({ searchParams }: { searchParams: Promise<
   const pessoaDoPerfil = perfilPara ? ativos.find((u) => u.id === perfilPara) : undefined;
 
   const FormPerfil = ({ email }: { email?: string }) => (
-    <form action={acaoAtribuirPerfil} className="space-y-4">
+    <FormularioComErro acao={acaoAtribuirPerfil} className="space-y-4">
       {email ? (
         <input type="hidden" name="email" value={email} />
       ) : (
@@ -86,7 +87,7 @@ export default async function Acessos({ searchParams }: { searchParams: Promise<
       <BotaoEnviar enviando="Atribuindo…" className="w-full" disabled={ativos.length === 0}>
         Atribuir perfil
       </BotaoEnviar>
-    </form>
+    </FormularioComErro>
   );
 
   return (
@@ -99,25 +100,6 @@ export default async function Acessos({ searchParams }: { searchParams: Promise<
           podeEscrever && (
           <>
             <JanelaFormulario
-              rotulo="Cadastrar em lote"
-              variante="fantasma"
-              className={pequeno}
-              larga
-              titulo="Dar acesso a várias pessoas de uma vez"
-              descricao="Cole uma lista copiada da planilha (nome, e-mail, perfil e onde vale), confira e confirme."
-            >
-              <CadastroDeUsuariosEmLote conferir={acaoConferirUsuariosEmLote} cadastrar={acaoCadastrarUsuariosEmLote} dominio={dominio} />
-            </JanelaFormulario>
-            <JanelaFormulario
-              rotulo="Atribuir perfil"
-              variante="fantasma"
-              className={pequeno}
-              titulo="Atribuir perfil"
-              descricao="Define o que a pessoa vê e onde."
-            >
-              <FormPerfil />
-            </JanelaFormulario>
-            <JanelaFormulario
               rotulo={
                 <>
                   <IconeMais tamanho={16} /> Dar acesso
@@ -127,7 +109,7 @@ export default async function Acessos({ searchParams }: { searchParams: Promise<
               titulo="Dar acesso"
               descricao="A pessoa entra com a conta Google institucional."
             >
-              <form action={acaoCadastrarUsuario} className="space-y-4">
+              <FormularioComErro acao={acaoCadastrarUsuario} className="space-y-4">
                 <Campo rotulo="Nome completo" obrigatorio>
                   <input name="nome" required autoComplete="off" className={estiloEntrada} />
                 </Campo>
@@ -147,7 +129,26 @@ export default async function Acessos({ searchParams }: { searchParams: Promise<
                 <BotaoEnviar enviando="Cadastrando…" className="w-full">
                   Dar acesso
                 </BotaoEnviar>
-              </form>
+              </FormularioComErro>
+            </JanelaFormulario>
+            <JanelaFormulario
+              rotulo="Cadastrar em lote"
+              variante="fantasma"
+              className={pequeno}
+              larga
+              titulo="Dar acesso a várias pessoas de uma vez"
+              descricao="Cole uma lista copiada da planilha (nome, e-mail, perfil e onde vale), confira e confirme."
+            >
+              <CadastroDeUsuariosEmLote conferir={acaoConferirUsuariosEmLote} cadastrar={acaoCadastrarUsuariosEmLote} dominio={dominio} />
+            </JanelaFormulario>
+            <JanelaFormulario
+              rotulo="Atribuir perfil"
+              variante="fantasma"
+              className={pequeno}
+              titulo="Atribuir perfil"
+              descricao="Define o que a pessoa vê e onde."
+            >
+              <FormPerfil />
             </JanelaFormulario>
           </>
           )
@@ -183,6 +184,7 @@ export default async function Acessos({ searchParams }: { searchParams: Promise<
 
       <TabelaDados
         legenda="Pessoas com acesso"
+        filtrosIniciais={filtrar ? { perfis: filtrar } : undefined}
         vazio="Ninguém cadastrado ainda. Use “Dar acesso”."
         colunas={[
           { chave: 'nome', rotulo: 'Pessoa' },

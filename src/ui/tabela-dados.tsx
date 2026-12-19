@@ -72,6 +72,7 @@ export function TabelaDados({
   vazio = 'Nenhum registro.',
   totalRotulo = 'Total',
   grande = false,
+  filtrosIniciais,
 }: {
   colunas: ColunaDados[];
   linhas: LinhaDados[];
@@ -80,10 +81,12 @@ export function TabelaDados({
   totalRotulo?: string;
   /** Muitas linhas e colunas: altura limitada, títulos e total fixos, primeira coluna fixa. */
   grande?: boolean;
+  /** Filtros já preenchidos ao abrir (ex.: vindos de um link de outra tela). */
+  filtrosIniciais?: Record<string, string>;
 }) {
   const [ordem, setOrdem] = useState<{ chave: string; sentido: 1 | -1 } | null>(null);
-  const [filtros, setFiltros] = useState<Record<string, string>>({});
-  const [verFiltros, setVerFiltros] = useState(false);
+  const [filtros, setFiltros] = useState<Record<string, string>>(filtrosIniciais ?? {});
+  const [verFiltros, setVerFiltros] = useState(Object.values(filtrosIniciais ?? {}).some((f) => f.trim()));
   const rolagem = useRef<HTMLDivElement>(null);
   const [maisADireita, setMaisADireita] = useState(false);
   useEffect(() => {

@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
+import { impedimentoParaExcluirArea } from '@/nucleo/acesso/gestao';
 import { lerTabelas } from '@/nucleo/dados/tabela';
-import { Areas, Servicos } from '@/nucleo/estrutura/tabelas';
+import { Areas, Atribuicoes, Servicos } from '@/nucleo/estrutura/tabelas';
 import { obterAplicacao } from '@/plataforma/aplicacao';
 import { usuarioLogado } from '@/plataforma/sessao';
+import { FormularioComErro } from '@/ui/formulario-com-erro';
 import { LinkBotao, pequeno } from '@/ui/botao';
 import { BotaoEnviar } from '@/ui/botao-enviar';
 import { Campo, estiloEntrada } from '@/ui/campo';
@@ -26,9 +28,10 @@ export default async function AreasAdmin({ searchParams }: { searchParams: Promi
   const podeEscrever = usuario.autorizador.temPermissao('core.areas.escrever');
   const podeExcluir = usuario.autorizador.temPermissao('core.areas.excluir');
   const app = await obterAplicacao();
-  const [areas, servicos] = await lerTabelas(app.planilhas, [Areas, Servicos] as const);
+  const [areas, servicos, atribuicoes] = await lerTabelas(app.planilhas, [Areas, Servicos, Atribuicoes] as const);
   const ativas = areas.ativos();
   const qtd = (codigo: string) => servicos.ativos().filter((s) => s.area === codigo).length;
+  const impedimento = (a: (typeof ativas)[number]) => impedimentoParaExcluirArea(a, servicos.ativos(), atribuicoes.ativos());
   const emEdicao = editar ? ativas.find((a) => a.id === editar) : undefined;
 
   return (
@@ -48,14 +51,14 @@ export default async function AreasAdmin({ searchParams }: { searchParams: Promi
             className={pequeno}
             titulo="Adicionar área"
           >
-            <form action={acaoCadastrarArea} className="space-y-4">
+            <FormularioComErro acao={acaoCadastrarArea} className="space-y-4">
               <Campo rotulo="Nome" obrigatorio dica="Não pode repetir o nome de outra área (nem com acento ou maiúscula diferente).">
                 <input name="nome" required className={estiloEntrada} />
               </Campo>
               <BotaoEnviar enviando="Cadastrando…" className="w-full">
                 Adicionar área
               </BotaoEnviar>
-            </form>
+            </FormularioComErro>
           </JanelaFormulario>
           )
         }
@@ -63,7 +66,7 @@ export default async function AreasAdmin({ searchParams }: { searchParams: Promi
 
       {emEdicao && podeEscrever && (
         <JanelaFormulario rotulo={null} abrirAoCarregar voltarPara="/admin/areas" titulo={`Alterar “${emEdicao.nome}”`}>
-          <form action={acaoEditarArea} className="space-y-4">
+          <FormularioComErro acao={acaoEditarArea} className="space-y-4">
             <input type="hidden" name="id" value={emEdicao.id} />
             <input type="hidden" name="versao" value={emEdicao.versao} />
             <Campo rotulo="Nome" obrigatorio dica="Não pode repetir o nome de outra área.">
@@ -72,7 +75,7 @@ export default async function AreasAdmin({ searchParams }: { searchParams: Promi
             <BotaoEnviar enviando="Salvando…" className="w-full">
               Salvar alterações
             </BotaoEnviar>
-          </form>
+          </FormularioComErro>
         </JanelaFormulario>
       )}
 
@@ -107,13 +110,18 @@ export default async function AreasAdmin({ searchParams }: { searchParams: Promi
                     rotulo={<IconeLixeira tamanho={16} />}
                     rotuloAcessivel={`Excluir ${a.nome}`}
                     variante="icone-perigo"
-                    titulo={`Excluir a área “${a.nome}”?`}
-                    mensagem={
-                      n > 0
-                        ? `Esta área tem ${n} ${n === 1 ? 'serviço' : 'serviços'}. Mude a área ${n === 1 ? 'dele' : 'deles'} em Serviços antes de excluir.`
-                        : 'A área deixa de aparecer nas listas. Ela não é apagada: fica em “Áreas excluídas” e pode ser reativada.'
-                    }
+                    titulo={impedimento(a) ? `Não dá para excluir “${a.nome}” agora` : `Excluir a área “${a.nome}”?`}
+                    mensagem="A área deixa de aparecer nas listas. Ela não é apagada: fica em “Áreas excluídas” e pode ser reativada."
                     confirmar="Excluir área"
+                    bloqueio={(() => {
+                      const motivo = impedimento(a);
+                      if (!motivo) return undefined;
+                      return {
+                        motivo,
+                        resumo: n > 0 ? `Tem ${n} ${n === 1 ? 'serviço' : 'serviços'}; mude antes de excluir` : 'Tem perfil de acesso; retire antes de excluir',
+                        ligacao: n > 0 ? { href: `/admin/servicos?filtrar=${encodeURIComponent(a.nome)}`, rotulo: 'Ver serviços desta área' } : { href: `/admin/acessos?filtrar=${encodeURIComponent(a.codigo)}`, rotulo: 'Ver acessos' },
+                      };
+                    })()}
                   />
                   )}
                 </div>

@@ -1036,7 +1036,10 @@ export function montarAssuntos(ctx: {
               <Sub>Cadastrar e acompanhar</Sub>
               <Passos
                 itens={[
-                  'Clique em Novo termo e siga os passos: dados e tipo, serviços e vagas, fontes (com cronograma e plano de aplicação), equipe e metas. "Dividir em partes iguais" preenche as parcelas dos meses marcados.',
+                  'Clique em Novo termo e siga os passos: dados e tipo, serviços e vagas, fontes (com cronograma e plano de aplicação), equipe e metas.',
+                  'Na fonte, o cronograma é uma tabela de mês e valor: escolha os meses (ou use "Preencher meses da vigência") e clique em "Dividir em partes iguais" para preencher o valor de cada mês; os centavos que sobram vão para a última parcela. Embaixo da tabela aparecem a soma e a diferença para o valor da fonte.',
+                  'O plano de aplicação é uma tabela com Categoria, Valor da parceria e Valor de contrapartida. A contrapartida da fonte é a soma da coluna de contrapartida; ela não entra na conferência do valor da fonte.',
+                  'No Orçamento, em Cadastros › Fontes dos termos, a Fonte do cadastro já vem escolhida com a etiqueta "Sugerida" quando o nome combina com uma só fonte. Confira e clique em Salvar ligação; nada é gravado sem esse clique.',
                   'Na ficha, use Adicionar fonte e Registrar aporte. O valor atual da fonte é o valor inicial mais os aportes.',
                   'Se a soma do cronograma não bate com o valor da fonte, a tela avisa, mas deixa salvar.',
                   'Projeto financiado que passou pela porta 2 chega aqui como rascunho, em "Rascunhos para completar": clique em Completar termo, preencha o que falta e clique em Concluir termo.',
@@ -1465,6 +1468,9 @@ export function montarAssuntos(ctx: {
             pode.organizacao &&
               'Serviços: os centros de custo, cada um numa área e numa unidade. "Cadastrar em lote" cadastra vários de uma vez; excluídos podem ser reativados em "Serviços excluídos".',
             pode.organizacao && 'Áreas: o nome é único; não há duas áreas com o mesmo nome.',
+            pode.organizacao &&
+              'Excluir uma área ou um serviço que ainda tem vínculo: a lixeira aparece apagada e, ao clicar, abre a janela "Não dá para excluir", que diz o motivo (serviços na área, perfis de acesso ou pessoas vinculadas) e tem o atalho "Ver serviços desta área" ou "Ver acessos". Resolva o vínculo e volte: sem vínculo, a lixeira pede a confirmação de sempre.',
+            'Menu Administração: os itens ficam em grupos por assunto (Pessoas e acesso, Estrutura, Gestão de pessoas e Sistema). O grupo da tela em que você está já vem aberto; clique no título de outro grupo para abrir ou fechar, e o Elo lembra a sua escolha. Com poucos itens, o menu é uma lista simples.',
             pode.acessos &&
               'Acessos: "Dar acesso" cadastra o e-mail institucional e o primeiro perfil (já vem marcado Funcionário, o perfil básico de quem trabalha na instituição: faz requisições e acompanha as suas); "Atribuir perfil" acrescenta outro. Em "Vale para", escolha toda a instituição, uma unidade, uma área ou um serviço.',
             pode.acessos &&
