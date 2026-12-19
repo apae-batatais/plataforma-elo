@@ -62,7 +62,7 @@ describe('primeiro uso com planilhas em branco', () => {
     }
     const r = await prepararEstrutura(p);
     expect(r.abasCriadas).toHaveLength(0); // as tabelas já vêm das migrações (ADR-042)
-    expect(r.registrosIniciais).toBe(60); // 1 unidade (padrão) + 7 áreas + 7 perfis + 45 permissões (níveis dos cadastros do Núcleo, ADR-049)
+    expect(r.registrosIniciais).toBe(62); // 1 unidade (padrão) + 7 áreas + 7 perfis + 47 permissões (níveis dos cadastros do Núcleo, ADR-049)
     // 1 (leitura) + 4 (gravações) = 5; o limite antigo (7) continua valendo
     expect(operacoes).toBeLessThanOrEqual(7);
   });
