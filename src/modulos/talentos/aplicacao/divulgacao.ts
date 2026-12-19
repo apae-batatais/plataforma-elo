@@ -174,3 +174,43 @@ export async function lerImagemPublica(p: Dados, arquivos: ArmazenamentoArquivos
   const t = await arquivos.ler(i.arquivo_id, { inicio: 0, fim: f.tamanho - 1 });
   return { dados: t.dados, tipo: mime };
 }
+
+export const TITULO_PADRAO = 'Venha trabalhar com a gente';
+export const PROCESSO_PADRAO = 'Você preenche o currículo, responde um questionário curto e acompanha cada etapa pelo Elo.';
+/** Frases fixas no código (decisão da especificação): sem nome de instituição. */
+export const FRASES_AFIRMATIVAS = [
+  'Você pode se candidatar, mesmo sem vaga aberta: o banco de talentos guarda o seu currículo.',
+  'O processo seletivo é transparente: você acompanha cada etapa em Minhas candidaturas.',
+  'Seus dados ficam guardados com cuidado e só a equipe de seleção os vê.',
+] as const;
+
+export interface DivulgacaoPublica {
+  titulo: string;
+  missao: string | null;
+  processoSeletivo: string;
+  imagens: { id: string; url: string; textoAlternativo: string }[];
+}
+
+/** Página pública (sem sessão): só texto da divulgação e imagens ativas. Nenhuma tabela de candidato é lida. */
+export async function lerDivulgacaoPublica(p: Dados): Promise<DivulgacaoPublica> {
+  const [textos, imagens] = await lerTabelas(p, [Divulgacao, DivulgacaoImagens] as const);
+  const t = textos.ativos()[0];
+  return {
+    titulo: t?.titulo?.trim() || TITULO_PADRAO,
+    missao: t?.missao?.trim() || null,
+    processoSeletivo: t?.processo_seletivo?.trim() || PROCESSO_PADRAO,
+    imagens: imagens
+      .ativos()
+      .sort((a, b) => Number(a.posicao) - Number(b.posicao))
+      .map((i) => ({ id: i.id, url: `/talentos/imagem/${i.id}`, textoAlternativo: i.texto_alternativo })),
+  };
+}
+
+/** Até 3 vagas abertas do tipo `vaga` (banco de talentos não entra), as mais recentes; descrição cortada em 140 caracteres. */
+export async function vagasEmDestaque(p: Dados): Promise<{ id: string; titulo: string; cargo: string; resumo: string }[]> {
+  const { vagasAbertas } = await import('./candidatura');
+  return (await vagasAbertas(p))
+    .filter((v) => v.tipo === 'vaga')
+    .slice(0, 3)
+    .map((v) => ({ id: v.id, titulo: v.titulo, cargo: v.cargo, resumo: v.descricao.length > 140 ? `${v.descricao.slice(0, 139).trimEnd()}…` : v.descricao }));
+}

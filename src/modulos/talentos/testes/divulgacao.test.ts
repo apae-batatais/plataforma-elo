@@ -7,7 +7,11 @@ import { DivulgacaoImagens } from '../dados/tabelas';
 import {
   iniciarEnvioDeImagem,
   lerDivulgacaoParaEdicao,
+  lerDivulgacaoPublica,
   lerImagemPublica,
+  PROCESSO_PADRAO,
+  TITULO_PADRAO,
+  vagasEmDestaque,
   moverImagem,
   registrarImagem,
   retirarImagem,
@@ -196,5 +200,31 @@ describe('rota pública da imagem (ADR-051)', () => {
     const [i] = (await lerDivulgacaoParaEdicao(a.p, a.rh)).imagens;
     expect(await lerImagemPublica(b.p, b.arquivos, i.id)).toBeNull();
     expect(await lerImagemPublica(b.p, a.arquivos, i.id)).toBeNull();
+  });
+});
+
+describe('página pública da divulgação', () => {
+  it('sem cadastro, usa o título e o processo padrão e some missão e carrossel', async () => {
+    const { p } = await com();
+    const d = await lerDivulgacaoPublica(p);
+    expect(d).toMatchObject({ titulo: TITULO_PADRAO, missao: null, processoSeletivo: PROCESSO_PADRAO, imagens: [] });
+  });
+
+  it('mostra o texto cadastrado e só as imagens ativas, em ordem, sem o código do Drive', async () => {
+    const { p, rh, arquivos } = await com();
+    await salvarDivulgacao(p, rh, { versao: null, titulo: 'Título de exemplo', missao: 'Missão de exemplo', processoSeletivo: 'Etapas de exemplo' }, o);
+    const a = await registrarImagem(p, rh, arquivos, { arquivoId: await subir(arquivos), nomeOriginal: 'a.png', textoAlternativo: 'Primeira' }, o);
+    await registrarImagem(p, rh, arquivos, { arquivoId: await subir(arquivos), nomeOriginal: 'b.png', textoAlternativo: 'Segunda' }, o);
+    const antes = await lerDivulgacaoParaEdicao(p, rh);
+    await retirarImagem(p, rh, a.id, antes.imagens[0].versao, o);
+    const d = await lerDivulgacaoPublica(p);
+    expect(d).toMatchObject({ titulo: 'Título de exemplo', missao: 'Missão de exemplo', processoSeletivo: 'Etapas de exemplo' });
+    expect(d.imagens.map((i) => i.textoAlternativo)).toEqual(['Segunda']);
+    expect(JSON.stringify(d)).not.toContain('arquivo_id');
+  });
+
+  it('prévia de vagas: sem vaga aberta, a lista é vazia', async () => {
+    const { p } = await com();
+    expect(await vagasEmDestaque(p)).toEqual([]);
   });
 });

@@ -33,8 +33,9 @@ export function Mensagens({ erro, ok }: { erro?: string; ok?: string }) {
 export const link = 'font-semibold text-destaque hover:underline';
 
 /** Atalhos do candidato logado e o botão de sair, no cabeçalho das páginas dele. */
-export function BarraDoCandidato({ sair, atual }: { sair: ReactNode; atual: 'curriculo' | 'vagas' | 'candidaturas' }) {
+export function BarraDoCandidato({ sair, atual }: { sair: ReactNode; atual: 'inicio' | 'curriculo' | 'vagas' | 'candidaturas' }) {
   const itens = [
+    { id: 'inicio', href: '/talentos', rotulo: 'Início' },
     { id: 'curriculo', href: '/talentos/curriculo', rotulo: 'Meu currículo' },
     { id: 'vagas', href: '/talentos/vagas', rotulo: 'Vagas' },
     { id: 'candidaturas', href: '/talentos/candidaturas', rotulo: 'Minhas candidaturas' },

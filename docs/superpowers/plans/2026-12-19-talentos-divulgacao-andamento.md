@@ -11,6 +11,7 @@ Especificação: `src/modulos/talentos/especificacao.md` (seção "Divulgação 
 - [x] Tela `/admin/divulgacao`, item de menu com ícone próprio, "Compartilhar", Ajuda da edição
 - [ ] `npm run verificar` e `npm run build` no fim
 
-## Entrega 2 de 2 — Página pública (não iniciada)
+## Entrega 2 de 2 — Página pública (ramo `feat/talentos-divulgacao-publica`)
 
-`/talentos` vira a divulgação, `Carrossel`, prévia de vagas, regras 1 a 6, Ajuda do candidato.
+- [x] `/talentos` vira a divulgação, `Carrossel`, prévia de vagas, regras 1 a 6, Ajuda do candidato, testes
+- [ ] `npm run verificar` e `npm run build` no fim
