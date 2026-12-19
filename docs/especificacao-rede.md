@@ -713,3 +713,72 @@ infraestrutura. Uma entrega única, pequena, conferível na prévia.
 5. **As melhorias de tela do dia 15/12 ficam fora**, como a Diretoria decidiu; o manual só avisa o que a
    pessoa deve fazer. Custo: o usuário ainda vê a mensagem "tente em alguns minutos" sem ser orientado pela tela.
 6. **Sem ADR:** não muda arquitetura, só amplia a fonte única do manual (ADR-040) com um campo e uma página.
+
+## Tabela de Instituições sem rolagem lateral (#422, especificado em 19/12/2026)
+
+**Objetivo.** Na tela Instituições (`/rede`), a tabela deve caber numa tela comum (1366px) sem rolagem
+lateral. **Para quem:** a Operadora (administração da rede).
+
+**Situação encontrada no código** (a issue cita `w-72` e 4 ações; o código hoje já tem `w-96` e até 7 ações):
+a coluna de ações (`src/app/(rede)/rede/page.tsx`) tem `largura: 'w-96'` (24rem), mas o conteúdo fica numa
+linha só (`whitespace-nowrap`) e pode ter: "Marcar pagamento", "Plano", "Pagamentos", "Conferir", ✎ Alterar,
+"E-mail de teste" e "Suspender"/"Ativar", ou seja, cerca de 40rem. Ela empurra a tabela para além da tela.
+
+**Permissões e dados:** nada muda (mesmas ações, mesmos perfis, sem tabela nova, sem auditoria nova).
+
+### Telas
+
+- **Quem usa e o que quer:** a Operadora quer ver todas as instituições e agir em uma delas. Caminho:
+  mesmo número de cliques de hoje; só deixa de rolar para o lado para achar o botão.
+- **Coluna de ações em duas linhas.** O contêiner das ações passa a poder quebrar linha (`flex-wrap`, sem
+  `whitespace-nowrap` no contêiner; cada botão continua sem quebrar o próprio texto). A coluna mantém a
+  largura fixa, de modo que as ações usadas com mais frequência ficam na primeira linha e as demais descem:
+  1ª linha "Marcar pagamento", "Plano", "Pagamentos"; 2ª linha "Conferir", ✎ Alterar, "E-mail de teste",
+  "Suspender"/"Ativar". Largura da coluna: `w-72` (18rem), que comporta 3 botões por linha. Se a ordem natural do
+  código gerar quebra diferente, vale a ordem acima (ordem dos elementos no código).
+- **Demais colunas:** Domínio e Endereços podem quebrar linha dentro da célula (hoje o texto longo também
+  alarga a tabela). Sem mudança nos rótulos.
+- **Componentes de `src/ui/`:** os mesmos (`TabelaDados`, `LinkBotao`, `FormularioConfirmado`). **Não se mexe
+  no `TabelaDados`** (decisão da Diretoria): o ajuste é só na largura e no arranjo desta tela.
+- **Estados:** inalterados (vazio, gravando, erro e sem permissão seguem como estão).
+- **Celular e teclado:** em celular a tabela pode rolar na horizontal (comportamento do componente); a ordem
+  de Tab continua a ordem visual (esquerda→direita, linha 1 depois linha 2).
+- **Sugestão de experiência de uso (não incluída):** mover "E-mail de teste", "Suspender" e "Ativar" para um
+  menu "Mais ações" deixaria uma linha só; exigiria componente novo no Núcleo (menu), por isso fica fora.
+
+### Regras (com teste)
+
+1. Na tela Instituições, o contêiner das ações permite quebra de linha e cada botão não quebra o próprio texto.
+2. A coluna de ações usa largura `w-72` e todas as ações existentes continuam presentes, para cada situação
+   (preparação, ativa, suspensa), com e sem assinatura, com e sem remetente de e-mail.
+3. Teste de renderização da página (como os de `tests/plataforma/`) confere essas classes e que nenhuma ação
+   sumiu; conferência de que não há rolagem lateral é feita na prévia, a 1366px.
+
+### Fica de fora
+
+Mudar `TabelaDados`; novo componente de menu; qualquer outra tela da rede.
+
+### Frentes
+
+`telas`.
+
+### Critérios de pronto
+
+- [ ] Na prévia, a 1366px, `/rede` com os dados da demonstração não tem rolagem lateral.
+- [ ] Todas as ações continuam acessíveis (Marcar pagamento, Plano, Pagamentos, Conferir, Alterar, E-mail de
+      teste, Suspender/Ativar) e a confirmação de cada uma abre como antes.
+- [ ] `npm run verificar` e `npm run build` verdes.
+
+### Decisões tomadas sozinho
+
+1. **Duas linhas em vez de só alargar:** com 7 ações, alargar a coluna a ~40rem deixaria a tabela larga demais
+   mesmo em tela grande. Custo se errado: botões em duas linhas ficam mais altos; basta voltar a uma linha e
+   alargar.
+2. **Sem menu "Mais ações"**, para não criar componente no Núcleo. Custo: continua com muitos botões visíveis.
+3. **Sem ADR:** é ajuste de largura, não decisão de arquitetura.
+
+### Decisões da Diretoria na conferência (19/12/2026)
+
+1. **Duas linhas**, como proposto; o menu "Mais ações" fica de fora.
+2. **Ordem proposta:** 1ª linha "Marcar pagamento", "Plano", "Pagamentos"; 2ª linha "Conferir", ✎ Alterar,
+   "E-mail de teste", "Suspender"/"Ativar".
