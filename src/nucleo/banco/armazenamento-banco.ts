@@ -94,6 +94,9 @@ const TIPOS: Record<string, Tipo> = {
   'perguntas_fit.escala_max': 'inteiro',
   // Talentos, T3 (vagas, candidaturas e respostas)
   'etapas_do_modelo.posicao': 'inteiro',
+  'divulgacao_imagens.posicao': 'inteiro',
+  'divulgacao_imagens.tamanho': 'inteiro',
+  'divulgacao_imagens.enviado_em': 'instante',
   'vagas.publicada_em': 'instante',
   'vagas.encerrada_em': 'instante',
   'candidaturas.etapa_ordem': 'inteiro',

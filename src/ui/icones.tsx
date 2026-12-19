@@ -152,6 +152,14 @@ export const IconeSair = (p: Props) => (
     <path d="M10 8l-4 4 4 4M6 12h10" />
   </Icone>
 );
+export const IconeImagem = (p: Props) => (
+  <Icone {...p}>
+    <rect x="3" y="4" width="18" height="16" rx="2" />
+    <circle cx="9" cy="10" r="1.6" />
+    <path d="m21 16-5-5-9 9" />
+  </Icone>
+);
+
 export const IconeAjuda = (p: Props) => (
   <Icone {...p}>
     <circle cx="12" cy="12" r="9" />
@@ -315,6 +323,7 @@ export const ICONES = {
   areas: IconeAreas,
   planilhas: IconePlanilha,
   ajuda: IconeAjuda,
+  divulgacao: IconeImagem,
 } as const;
 
 export type NomeIcone = keyof typeof ICONES;

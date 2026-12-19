@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { booleano, dataOpcional, definirTabela, texto, textoOpcional } from '@/nucleo/dados/tabela';
 import { NIVEIS, SITUACOES_DA_CANDIDATURA, SITUACOES_DA_VAGA, SITUACOES_FORMACAO, TIPOS_DE_ARQUIVO, TIPOS_DE_TOKEN, TIPOS_DE_VAGA } from '../dominio/regras';
 import { FAIXAS } from '../dominio/aderencia';
+import { TIPOS_DE_IMAGEM } from '../dominio/divulgacao';
 
 export const PLANILHA_TALENTOS = 'talentos';
 
@@ -191,9 +192,32 @@ export const CandidaturasAderencia = definirTabela({
   sigilo: { faixa: 'pessoal' },
 });
 
+// Divulgação pública (#380, ADR-051): nada aqui é dado pessoal.
+export const Divulgacao = definirTabela({
+  schema: PLANILHA_TALENTOS,
+  tabela: 'Divulgacao',
+  esquema: z.object({ titulo: textoOpcional(), missao: textoOpcional(), processo_seletivo: textoOpcional() }),
+});
+
+export const DivulgacaoImagens = definirTabela({
+  schema: PLANILHA_TALENTOS,
+  tabela: 'DivulgacaoImagens',
+  esquema: z.object({
+    /** Código do arquivo no Drive: nunca vai ao navegador (a imagem sai pela rota do Elo). */
+    arquivo_id: texto(),
+    nome_original: textoOpcional(),
+    tipo: z.enum(TIPOS_DE_IMAGEM),
+    tamanho: inteiro(),
+    texto_alternativo: texto(),
+    posicao: inteiro(),
+    enviado_em: texto(),
+  }),
+});
+
 export const TABELAS_TALENTOS = [
   Candidatos, TokensCandidato, Curriculos, Formacoes, Experiencias, ArquivosCurriculo,
   Cargos, Caracteristicas, CaracteristicasCargo, PerguntasFit,
   ModelosEtapas, EtapasDoModelo, Vagas, Candidaturas, HistoricoEtapaCandidatura, RespostasFit, CandidaturasAderencia,
+  Divulgacao, DivulgacaoImagens,
 ] as const;
 

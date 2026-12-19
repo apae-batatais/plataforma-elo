@@ -12,9 +12,10 @@ Aqui o público é qualquer pessoa na internet, sem sessão e sem `Autorizador`.
 
 ## Decisão
 
-1. As imagens do carrossel continuam guardadas no Drive da instituição (mesma unidade, pasta própria
-   "divulgacao-talentos"); o Drive nunca é aberto ao público e o código do arquivo no Drive nunca vai
-   ao navegador.
+1. As imagens do carrossel continuam guardadas no Drive da instituição, na mesma pasta de arquivos
+   da instituição, com o nome começando por "divulgacao-talentos" (o contrato de arquivos tem uma pasta só;
+   decisão da Diretoria na conferência da entrega, 19/12/2026). O Drive nunca é aberto ao público e o
+   código do arquivo no Drive nunca vai ao navegador.
 2. O Elo entrega a imagem por uma rota pública própria, `/talentos/imagem/<id>`, onde `<id>` é o
    identificador da linha em `talentos.divulgacao_imagens` (não o código do Drive). A rota só entrega
    linha **ativa** dessa tabela, só com tipo de imagem (JPEG, PNG ou WebP) e confere o tipo ao ler.
