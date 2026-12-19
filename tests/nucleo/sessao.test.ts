@@ -24,12 +24,18 @@ describe('login Google', () => {
 
   it('aceita conta institucional verificada', async () => {
     const id = await conferirLoginGoogle('tok', 'cid', 'inst-a-exemplo.org.br', cliente({ email: 'Ana@inst-a-exemplo.org.br', email_verified: true, hd: 'inst-a-exemplo.org.br', name: 'Ana' }));
-    expect(id).toEqual({ email: 'ana@inst-a-exemplo.org.br', nome: 'Ana' });
+    expect(id).toEqual({ email: 'ana@inst-a-exemplo.org.br', nome: 'Ana', hd: 'inst-a-exemplo.org.br' });
   });
 
   it('recusa conta de outro domínio, e-mail não verificado e token inválido', async () => {
     await expect(conferirLoginGoogle('tok', 'cid', 'inst-a-exemplo.org.br', cliente({ email: 'x@gmail.com', email_verified: true }))).rejects.toThrow(/institucional/);
     await expect(conferirLoginGoogle('tok', 'cid', 'inst-a-exemplo.org.br', cliente({ email: 'x@inst-a-exemplo.org.br', email_verified: false, hd: 'inst-a-exemplo.org.br' }))).rejects.toThrow(/não verificado/);
     await expect(conferirLoginGoogle('tok', 'cid', 'inst-a-exemplo.org.br', cliente(new Error('assinatura')))).rejects.toThrow(/confirmar o login/);
+    // Entrada única (ADR-052): sem domínio, a conta pessoal passa pela conferência (o registro central decide); e-mail não verificado nunca.
+    const pessoal = await conferirLoginGoogle('tok', 'cid', null, cliente({ email: 'X@gmail.com', email_verified: true, name: 'X' }));
+    expect(pessoal).toEqual({ email: 'x@gmail.com', nome: 'X' });
+    const workspace = await conferirLoginGoogle('tok', 'cid', null, cliente({ email: 'a@inst-a-exemplo.org.br', email_verified: true, hd: 'Inst-A-Exemplo.org.br' }));
+    expect(workspace.hd).toBe('inst-a-exemplo.org.br');
+    await expect(conferirLoginGoogle('tok', 'cid', null, cliente({ email: 'x@gmail.com', email_verified: false }))).rejects.toThrow(/não verificado/);
   });
 });
