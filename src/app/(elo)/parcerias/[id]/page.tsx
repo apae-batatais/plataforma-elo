@@ -10,6 +10,7 @@ import { usuarioLogado } from '@/plataforma/sessao';
 import { Aviso } from '@/ui/aviso';
 import { pequeno } from '@/ui/botao';
 import { BotaoEnviar } from '@/ui/botao-enviar';
+import { FormularioComErro } from '@/ui/formulario-com-erro';
 import { Campo, estiloEntrada } from '@/ui/campo';
 import { FormularioConfirmado } from '@/ui/confirmar';
 import { IconeMais } from '@/ui/icones';
@@ -48,11 +49,11 @@ export default async function FichaDoTermo({ params, searchParams }: { params: P
           edita && (
             <>
               <JanelaFormulario rotulo={<><IconeMais tamanho={16} /> Adicionar fonte</>} className={pequeno} titulo="Adicionar fonte" larga>
-                <form action={acaoAdicionarFonte} className="space-y-4">
+                <FormularioComErro acao={acaoAdicionarFonte} className="space-y-4">
                   <input type="hidden" name="termo_id" value={t.id} />
                   <CamposFonte termo={{ inicio: t.inicio, fim: t.fim, vagasCusteadas: t.servicos.reduce((s, x) => s + (x.vagasCusteadas ?? 0), 0) }} />
                   <BotaoEnviar enviando="Salvando…" className="w-full">Adicionar fonte</BotaoEnviar>
-                </form>
+                </FormularioComErro>
               </JanelaFormulario>
               <JanelaFormulario rotulo="Registrar aporte" className={pequeno} variante="secundario" titulo="Registrar aporte" larga>
                 <form action={acaoRegistrarAporte} className="space-y-4">

@@ -16,6 +16,7 @@ import {
   type DadosFonte,
 } from '@/modulos/parcerias/aplicacao/parcerias';
 import { FONTES_NUMERO, TIPOS_APORTE, TIPOS_INSTRUMENTO, type FonteNumero, type TipoInstrumento } from '@/modulos/parcerias/dominio/termos';
+import type { ResultadoAcao } from '@/ui/formulario-com-erro';
 import { obterAplicacao } from '@/plataforma/aplicacao';
 import { usuarioLogado } from '@/plataforma/sessao';
 
@@ -27,7 +28,11 @@ const numero = (f: FormData, c: string) => {
 const meses = (f: FormData, c: string) => texto(f, c).split(/[\s,;]+/).filter(Boolean);
 const conhecido = (e: unknown) => e instanceof ErroTermo || e instanceof ErroConflito || e instanceof ErroPermissao;
 
-async function executar(pagina: string, sucesso: string, acao: (ctx: { email: string; usuario: NonNullable<Awaited<ReturnType<typeof usuarioLogado>>>; planilhas: Awaited<ReturnType<typeof obterAplicacao>>['planilhas'] }) => Promise<string | void>) {
+/**
+ * Executa o caso de uso e volta para a página com a confirmação. Se a regra recusa: com `devolverErro`,
+ * devolve a mensagem ao formulário (que a mostra sem apagar o que foi digitado); sem, volta com `?erro=`.
+ */
+async function executar(pagina: string, sucesso: string, acao: (ctx: { email: string; usuario: NonNullable<Awaited<ReturnType<typeof usuarioLogado>>>; planilhas: Awaited<ReturnType<typeof obterAplicacao>>['planilhas'] }) => Promise<string | void>, devolverErro = false): Promise<ResultadoAcao> {
   const usuario = await usuarioLogado();
   if (!usuario) redirect('/entrar');
   const { planilhas } = await obterAplicacao();
@@ -37,6 +42,7 @@ async function executar(pagina: string, sucesso: string, acao: (ctx: { email: st
     destino = `${novo ?? pagina}${(novo ?? pagina).includes('?') ? '&' : '?'}ok=${encodeURIComponent(sucesso)}`;
   } catch (e) {
     if (!conhecido(e)) throw e;
+    if (devolverErro) return { erro: (e as Error).message };
     destino = `${pagina}?erro=${encodeURIComponent((e as Error).message)}`;
   }
   revalidatePath('/parcerias', 'layout');
@@ -82,7 +88,7 @@ function fonteDoForm(f: FormData): DadosFonte {
 }
 
 export async function acaoCriarTermo(f: FormData) {
-  await executar('/parcerias/novo', 'Termo cadastrado.', async ({ usuario, planilhas }) => {
+  return executar('/parcerias/novo', 'Termo cadastrado.', async ({ usuario, planilhas }) => {
     const tipo = texto(f, 'tipo') as TipoInstrumento;
     const id = await criarTermo(planilhas, usuario.autorizador, {
       parceiro: texto(f, 'parceiro'),
@@ -98,14 +104,14 @@ export async function acaoCriarTermo(f: FormData) {
       fontes: [fonteDoForm(f)],
     });
     return `/parcerias/${id}`;
-  });
+  }, true);
 }
 
 export async function acaoAdicionarFonte(f: FormData) {
   const id = texto(f, 'termo_id');
-  await executar(`/parcerias/${id}`, 'Fonte adicionada.', async ({ usuario, planilhas }) => {
+  return executar(`/parcerias/${id}`, 'Fonte adicionada.', async ({ usuario, planilhas }) => {
     await adicionarFonte(planilhas, usuario.autorizador, id, fonteDoForm(f));
-  });
+  }, true);
 }
 
 export async function acaoRegistrarAporte(f: FormData) {
