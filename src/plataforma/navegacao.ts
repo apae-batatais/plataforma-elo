@@ -77,7 +77,7 @@ export function navegacaoDoUsuario(
   if (!estruturaPendente && autorizador.temPermissao('core.servicos.ler')) admin.push({ secao: 'Estrutura', rotulo: 'Serviços', href: '/admin/servicos', icone: 'servicos' });
   if (!estruturaPendente && autorizador.temPermissao('core.feriados.gerenciar')) admin.push({ secao: 'Estrutura', rotulo: 'Feriados', href: '/admin/feriados', icone: 'agenda' });
   if (!estruturaPendente && !opcoes.desligados?.has('talentos') && autorizador.temPermissao('talentos.cargos.gerenciar')) admin.push({ secao: 'Gestão de pessoas', rotulo: 'Cargos', href: '/admin/cargos', icone: 'cargos' });
-  if (!estruturaPendente && !opcoes.desligados?.has('talentos') && autorizador.temPermissao('talentos.modelos_etapas.gerenciar')) admin.push({ secao: 'Gestão de pessoas', rotulo: 'Modelos de etapas', href: '/admin/modelos-etapas', icone: 'agenda' });
+  if (!estruturaPendente && !opcoes.desligados?.has('talentos') && autorizador.temPermissao('talentos.modelos_etapas.gerenciar')) admin.push({ secao: 'Gestão de pessoas', rotulo: 'Modelos de etapas', href: '/admin/modelos-etapas', icone: 'etapas' });
   if (!estruturaPendente && !opcoes.desligados?.has('talentos') && (autorizador.temPermissao('talentos.vagas.gerenciar') || autorizador.temPermissao('talentos.candidaturas.ver_todas') || autorizador.temPermissaoAlgumEscopo('talentos.candidaturas.avancar')))
     admin.push({ secao: 'Gestão de pessoas', rotulo: 'Vagas e candidatos', href: '/admin/vagas', icone: 'vagas' });
   if (!estruturaPendente && autorizador.temPermissao('core.dpo.gerenciar')) admin.push({ secao: 'Pessoas e acesso', rotulo: 'Encarregado de dados', href: '/admin/encarregado', icone: 'acessos' });

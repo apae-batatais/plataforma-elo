@@ -46,6 +46,15 @@ export const IconeCargos = (p: Props) => (
     <path d="M7.5 17c.5-2 2.2-3 4.5-3s4 1 4.5 3" />
   </Icone>
 );
+/** Modelos de etapas: lista de passos com marcadores (#382). */
+export const IconeEtapas = (p: Props) => (
+  <Icone {...p}>
+    <circle cx="5.5" cy="6" r="1.5" />
+    <circle cx="5.5" cy="12" r="1.5" />
+    <circle cx="5.5" cy="18" r="1.5" />
+    <path d="M10 6h10M10 12h10M10 18h10" />
+  </Icone>
+);
 export const IconeVagas = (p: Props) => (
   <Icone {...p}>
     <rect x="3" y="7" width="18" height="13" rx="2" />
@@ -289,6 +298,7 @@ export const ICONES = {
   pessoas: IconePessoas,
   cargos: IconeCargos,
   vagas: IconeVagas,
+  etapas: IconeEtapas,
   orcamento: IconeOrcamento,
   requisicoes: IconeRequisicao,
   comunicacao: IconeComunicacao,

@@ -32,6 +32,13 @@ describe('menu Administração por assunto', () => {
     expect(de('Sistema')).toEqual(['Conexão com o banco', 'Atualização do Elo']);
   });
 
+  it('no menu recolhido (só ícones), Gestão de pessoas não repete ícone entre si nem com Feriados', () => {
+    const g = admin(com(...TUDO))!;
+    const icone = (r: string) => g.itens.find((i) => i.rotulo === r)?.icone;
+    const usados = ['Cargos', 'Modelos de etapas', 'Vagas e candidatos', 'Feriados'].map(icone);
+    expect(new Set(usados).size).toBe(4);
+  });
+
   it('com 5 itens ou menos, a lista fica simples', () => {
     const g = admin(com('core.acessos.ler', 'core.feriados.gerenciar'))!;
     expect(g.agrupar).toBe(false);
