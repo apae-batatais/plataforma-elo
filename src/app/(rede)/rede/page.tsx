@@ -241,7 +241,7 @@ export default async function Instituicoes({ searchParams }: { searchParams: Pro
               { chave: 'pagamento', rotulo: 'Pagamento' },
               { chave: 'dominio', rotulo: 'Domínio' },
               { chave: 'enderecos', rotulo: 'Endereços' },
-              { chave: 'acoes', rotulo: '', fixa: true, largura: 'w-96' },
+              { chave: 'acoes', rotulo: '', fixa: true, largura: 'w-72' },
             ]}
             linhas={painel.instituicoes.map((i) => ({
               id: i.id,
@@ -287,7 +287,7 @@ export default async function Instituicoes({ searchParams }: { searchParams: Pro
                   <span className="text-sm text-texto-suave">nenhum</span>
                 ),
                 acoes: (
-                  <div className="flex items-center justify-end gap-1 whitespace-nowrap">
+                  <div className="flex flex-wrap items-center justify-end gap-1">
                     {assinaturas.get(i.codigo) && (
                       <FormularioConfirmado
                         acao={acaoMarcarPagamento}
