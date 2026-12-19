@@ -18,7 +18,7 @@ import { navegacaoDoUsuario } from '@/plataforma/navegacao';
 import { ESTRUTURA_DOS_MODULOS } from '@/plataforma/registro-modulos';
 import { TABELAS_NO_BANCO } from '@/plataforma/registro-modulos';
 
-const ITENS_TALENTOS = ['Cargos', 'Modelos de etapas', 'Vagas e candidatos'];
+const ITENS_TALENTOS = ['Cargos', 'Modelos de etapas', 'Vagas e candidatos', 'Divulgação do Talentos'];
 
 /** Base "de antes": estrutura preparada e dados fictícios, sem nenhuma permissão `talentos.*` nos perfis. */
 async function baseAntiga() {
@@ -56,6 +56,7 @@ describe('Talentos: Aplicar atualização', () => {
       'talentos.candidaturas.avancar',
       'talentos.candidaturas.ver_todas',
       'talentos.cargos.gerenciar',
+      'talentos.divulgacao.gerenciar',
       'talentos.modelos_etapas.gerenciar',
       'talentos.vagas.gerenciar',
     ];

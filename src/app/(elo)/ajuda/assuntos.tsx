@@ -69,6 +69,7 @@ export function calcularPode(v: Verificador, todos = false) {
     banco: v.temPermissao('core.banco.conferir'),
     cargosTalentos: v.temPermissao('talentos.cargos.gerenciar'),
     modelosEtapas: v.temPermissao('talentos.modelos_etapas.gerenciar'),
+    divulgacaoTalentos: v.temPermissao('talentos.divulgacao.gerenciar'),
     vagasTalentos: v.temPermissao('talentos.vagas.gerenciar') || v.temPermissao('talentos.candidaturas.ver_todas') || v.temPermissaoAlgumEscopo('talentos.candidaturas.avancar'),
     projetos: v.temPermissaoAlgumEscopo('projetos.acessar'),
     decidirProjeto: v.temPermissao('projetos.decidir') || v.temPermissaoAlgumEscopo('projetos.decidir_alcada'),
@@ -1523,6 +1524,26 @@ export function montarAssuntos(ctx: {
           'Toda vaga começa pela etapa "Questionário" (as perguntas do fit cultural do cargo). Ela é fixa e não entra no modelo.',
           'Modelo usado por uma vaga aberta não pode mudar nem ser desativado. Use "Copiar para um modelo novo" e edite a cópia.',
           'Etapa retirada de um modelo fica guardada; nada é apagado.',
+          'Se o item não aparece em Administração, peça a quem administra o Elo para clicar em Aplicar atualização (Administração › Atualização do Elo).',
+        ]}
+      />
+    ),
+  });
+
+  if (pode.divulgacaoTalentos) assuntos.push({
+    id: 'talentos-divulgacao',
+    permissoes: ['talentos.divulgacao.gerenciar'],
+    titulo: 'Talentos: divulgação (texto e imagens)',
+    resumo: 'Como cadastrar o texto e as imagens da página pública do Talentos.',
+    atalhos: [{ rotulo: 'Divulgação do Talentos', href: '/admin/divulgacao' }],
+    conteudo: (
+      <Itens
+        itens={[
+          'Em Administração › Divulgação do Talentos, preencha o título (em branco, vale o padrão), o texto "Quem somos" e o texto do processo seletivo, e clique em "Salvar divulgação". Seção sem texto não aparece na página.',
+          'Para o carrossel, escolha a imagem (JPEG, PNG ou WebP, até 2 MB), descreva-a em uma frase no texto alternativo (obrigatório, é o que quem usa leitor de tela ouve) e clique em "Adicionar imagem". O carrossel tem até 6 imagens.',
+          'Atenção: as imagens do carrossel são públicas, qualquer pessoa na internet pode vê-las. Use só imagens que a instituição pode divulgar, e pessoas só com autorização de uso de imagem.',
+          '"Subir" e "Descer" mudam a ordem. "Retirar" tira a imagem da página pública na hora; o arquivo continua guardado e dá para enviar de novo.',
+          '"Ver a página pública" abre o endereço /talentos da instituição; "Compartilhar" copia o link (ou abre o compartilhar do celular).',
           'Se o item não aparece em Administração, peça a quem administra o Elo para clicar em Aplicar atualização (Administração › Atualização do Elo).',
         ]}
       />

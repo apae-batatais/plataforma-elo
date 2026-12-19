@@ -69,6 +69,7 @@ export function navegacaoDoUsuario(
   if (!estruturaPendente && !opcoes.desligados?.has('talentos') && autorizador.temPermissao('talentos.modelos_etapas.gerenciar')) admin.push({ rotulo: 'Modelos de etapas', href: '/admin/modelos-etapas', icone: 'pessoas' });
   if (!estruturaPendente && !opcoes.desligados?.has('talentos') && (autorizador.temPermissao('talentos.vagas.gerenciar') || autorizador.temPermissao('talentos.candidaturas.ver_todas') || autorizador.temPermissaoAlgumEscopo('talentos.candidaturas.avancar')))
     admin.push({ rotulo: 'Vagas e candidatos', href: '/admin/vagas', icone: 'pessoas' });
+  if (!estruturaPendente && !opcoes.desligados?.has('talentos') && autorizador.temPermissao('talentos.divulgacao.gerenciar')) admin.push({ rotulo: 'Divulgação do Talentos', href: '/admin/divulgacao', icone: 'divulgacao' });
   if (!estruturaPendente && autorizador.temPermissao('core.dpo.gerenciar')) admin.push({ rotulo: 'Encarregado de dados', href: '/admin/encarregado', icone: 'acessos' });
   if (!estruturaPendente && autorizador.temPermissao('core.banco.conferir')) admin.push({ rotulo: 'Conexão com o banco', href: '/admin/banco', icone: 'planilhas' });
   if (opcoes.comRede && !estruturaPendente && autorizador.temPermissao('core.organizacao.gerenciar')) admin.push({ rotulo: 'Plano', href: '/admin/plano', icone: 'planilhas' });
