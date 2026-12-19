@@ -377,6 +377,28 @@ export async function editarServico(
 }
 
 /**
+ * Motivo pelo qual o serviço não pode ser excluído agora, ou `undefined` se pode.
+ * A tela (aviso antes da confirmação) e `excluirServico` usam esta mesma função,
+ * para nunca divergirem.
+ */
+export function impedimentoParaExcluirServico(
+  alvo: { codigo: string; nome: string },
+  atribuicoes: readonly { escopo_tipo: string; escopo: string | null; fim?: string | null }[],
+  vinculos: readonly { servico: string; saida?: string | null }[],
+  h: string = hoje(),
+): string | undefined {
+  const perfis = atribuicoes.filter((a) => a.escopo_tipo === 'servico' && a.escopo === alvo.codigo && (!a.fim || a.fim >= h)).length;
+  if (perfis > 0) {
+    return `Não dá para excluir "${alvo.nome}": ${perfis} ${perfis === 1 ? 'perfil de acesso vale' : 'perfis de acesso valem'} para ele. Retire-os antes em Acessos.`;
+  }
+  const atendidos = vinculos.filter((v) => v.servico === alvo.codigo && (!v.saida || v.saida >= h)).length;
+  if (atendidos > 0) {
+    return `Não dá para excluir "${alvo.nome}": ${atendidos} ${atendidos === 1 ? 'pessoa está vinculada' : 'pessoas estão vinculadas'} a ele. Registre a saída antes.`;
+  }
+  return undefined;
+}
+
+/**
  * "Excluir" um serviço: ele sai das listas (ativo = FALSE, fim = hoje), mas o
  * registro fica guardado e pode ser reativado. Não deixa excluir enquanto houver
  * perfis de acesso ou atendidos ligados a ele.
@@ -387,20 +409,8 @@ export async function excluirServico(p: Dados, quem: Autorizador, id: string, ve
   const alvo = servicos.porId(id);
   if (!alvo || alvo.ativo === false) throw new ErroValidacao('Serviço não encontrado.');
   const h = hoje();
-  const perfis = atribuicoes
-    .ativos()
-    .filter((a) => a.escopo_tipo === 'servico' && a.escopo === alvo.codigo && (!a.fim || a.fim >= h)).length;
-  if (perfis > 0) {
-    throw new ErroValidacao(
-      `Não dá para excluir "${alvo.nome}": ${perfis} ${perfis === 1 ? 'perfil de acesso vale' : 'perfis de acesso valem'} para ele. Retire-os antes em Acessos.`,
-    );
-  }
-  const atendidos = vinculos.ativos().filter((v) => v.servico === alvo.codigo && (!v.saida || v.saida >= h)).length;
-  if (atendidos > 0) {
-    throw new ErroValidacao(
-      `Não dá para excluir "${alvo.nome}": ${atendidos} ${atendidos === 1 ? 'pessoa está vinculada' : 'pessoas estão vinculadas'} a ele. Registre a saída antes.`,
-    );
-  }
+  const motivo = impedimentoParaExcluirServico(alvo, atribuicoes.ativos(), vinculos.ativos(), h);
+  if (motivo) throw new ErroValidacao(motivo);
   const { colunasAlteradas } = await atualizar(p, Servicos, id, versao, { ativo: false, fim: h }, { email: quem.email });
   await registrarAuditoria(p, { usuario: quem.email, acao: 'encerramento', entidade: 'Servicos', registroId: id, detalhes: { colunas: colunasAlteradas } });
 }
@@ -459,25 +469,32 @@ export async function editarArea(p: Dados, quem: Autorizador, id: string, versao
   await registrarAuditoria(p, { usuario: quem.email, acao: 'alteracao', entidade: 'Areas', registroId: id, detalhes: { colunas: colunasAlteradas } });
 }
 
+/** Motivo pelo qual a área não pode ser excluída agora, ou `undefined` se pode (mesma função da tela e do servidor). */
+export function impedimentoParaExcluirArea(
+  alvo: { codigo: string; nome: string },
+  servicosAtivos: readonly { area: string | null }[],
+  atribuicoes: readonly { escopo_tipo: string; escopo: string | null; fim?: string | null }[],
+  h: string = hoje(),
+): string | undefined {
+  const qtd = servicosAtivos.filter((s) => s.area === alvo.codigo).length;
+  if (qtd > 0) {
+    return `Não dá para excluir "${alvo.nome}": ${qtd} ${qtd === 1 ? 'serviço pertence' : 'serviços pertencem'} a ela. Mude a área desses serviços ou exclua-os antes.`;
+  }
+  const perfis = atribuicoes.filter((a) => a.escopo_tipo === 'area' && a.escopo === alvo.codigo && (!a.fim || a.fim >= h)).length;
+  if (perfis > 0) {
+    return `Não dá para excluir "${alvo.nome}": ${perfis} ${perfis === 1 ? 'perfil de acesso vale' : 'perfis de acesso valem'} para ela. Retire-os antes em Acessos.`;
+  }
+  return undefined;
+}
+
 /** "Excluir" uma área: sai das listas (ativo = FALSE). Só se nenhum serviço ou perfil de acesso usar a área. */
 export async function excluirArea(p: Dados, quem: Autorizador, id: string, versao: number): Promise<void> {
   exigir(quem, 'core.areas.excluir');
   const [areas, servicos, atribuicoes] = await lerTabelas(p, [Areas, Servicos, Atribuicoes] as const);
   const alvo = areas.porId(id);
   if (!alvo || alvo.ativo === false) throw new ErroValidacao('Área não encontrada.');
-  const qtd = servicos.ativos().filter((s) => s.area === alvo.codigo).length;
-  if (qtd > 0) {
-    throw new ErroValidacao(
-      `Não dá para excluir "${alvo.nome}": ${qtd} ${qtd === 1 ? 'serviço pertence' : 'serviços pertencem'} a ela. Mude a área desses serviços ou exclua-os antes.`,
-    );
-  }
-  const h = hoje();
-  const perfis = atribuicoes.ativos().filter((a) => a.escopo_tipo === 'area' && a.escopo === alvo.codigo && (!a.fim || a.fim >= h)).length;
-  if (perfis > 0) {
-    throw new ErroValidacao(
-      `Não dá para excluir "${alvo.nome}": ${perfis} ${perfis === 1 ? 'perfil de acesso vale' : 'perfis de acesso valem'} para ela. Retire-os antes em Acessos.`,
-    );
-  }
+  const motivo = impedimentoParaExcluirArea(alvo, servicos.ativos(), atribuicoes.ativos(), hoje());
+  if (motivo) throw new ErroValidacao(motivo);
   await atualizar(p, Areas, id, versao, { ativo: false }, { email: quem.email });
   await registrarAuditoria(p, { usuario: quem.email, acao: 'encerramento', entidade: 'Areas', registroId: id, detalhes: { colunas: ['ativo'] } });
 }
