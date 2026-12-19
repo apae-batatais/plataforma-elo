@@ -776,3 +776,9 @@ Mudar `TabelaDados`; novo componente de menu; qualquer outra tela da rede.
    alargar.
 2. **Sem menu "Mais ações"**, para não criar componente no Núcleo. Custo: continua com muitos botões visíveis.
 3. **Sem ADR:** é ajuste de largura, não decisão de arquitetura.
+
+### Decisões da Diretoria na conferência (19/12/2026)
+
+1. **Duas linhas**, como proposto; o menu "Mais ações" fica de fora.
+2. **Ordem proposta:** 1ª linha "Marcar pagamento", "Plano", "Pagamentos"; 2ª linha "Conferir", ✎ Alterar,
+   "E-mail de teste", "Suspender"/"Ativar".
