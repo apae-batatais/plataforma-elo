@@ -8,6 +8,7 @@ import Link from 'next/link';
 import { useId, useRef, type ReactNode } from 'react';
 import { Botao, type Variante } from './botao';
 import { BotaoEnviar } from './botao-enviar';
+import { AvisoDeErro, ContextoEnvio, useAcaoComErro, type AcaoComErro } from './formulario-com-erro';
 
 export function FormularioConfirmado({
   acao,
@@ -23,7 +24,7 @@ export function FormularioConfirmado({
   bloqueio,
   children,
 }: {
-  acao: (f: FormData) => void | Promise<void>;
+  acao: AcaoComErro;
   campos?: Record<string, string | number>;
   rotulo: ReactNode;
   titulo: string;
@@ -45,6 +46,7 @@ export function FormularioConfirmado({
 }) {
   const janela = useRef<HTMLDialogElement>(null);
   const idTitulo = useId();
+  const { erro, enviando, aoEnviar, aviso } = useAcaoComErro(acao);
   return (
     <>
       <Botao
@@ -82,7 +84,8 @@ export function FormularioConfirmado({
             </div>
           </div>
         ) : (
-          <form action={acao} className="space-y-4 p-6">
+          <form onSubmit={aoEnviar} className="space-y-4 p-6">
+            <ContextoEnvio.Provider value={enviando}>
             {Object.entries(campos ?? {}).map(([k, v]) => (
               <input key={k} type="hidden" name={k} value={v} />
             ))}
@@ -91,6 +94,7 @@ export function FormularioConfirmado({
             </h2>
             <div className="text-texto-suave">{mensagem}</div>
             {children}
+            <AvisoDeErro erro={erro} aviso={aviso} />
             <div className="flex flex-wrap justify-end gap-2 pt-2">
               <Botao variante="secundario" onClick={() => janela.current?.close()}>
                 Cancelar
@@ -99,6 +103,7 @@ export function FormularioConfirmado({
                 {confirmar}
               </BotaoEnviar>
             </div>
+            </ContextoEnvio.Provider>
           </form>
         )}
       </dialog>

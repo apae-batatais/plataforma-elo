@@ -5,6 +5,7 @@ import { lerTabelas } from '@/nucleo/dados/tabela';
 import { Areas, Atribuicoes, Servicos } from '@/nucleo/estrutura/tabelas';
 import { obterAplicacao } from '@/plataforma/aplicacao';
 import { usuarioLogado } from '@/plataforma/sessao';
+import { FormularioComErro } from '@/ui/formulario-com-erro';
 import { LinkBotao, pequeno } from '@/ui/botao';
 import { BotaoEnviar } from '@/ui/botao-enviar';
 import { Campo, estiloEntrada } from '@/ui/campo';
@@ -50,14 +51,14 @@ export default async function AreasAdmin({ searchParams }: { searchParams: Promi
             className={pequeno}
             titulo="Adicionar área"
           >
-            <form action={acaoCadastrarArea} className="space-y-4">
+            <FormularioComErro acao={acaoCadastrarArea} className="space-y-4">
               <Campo rotulo="Nome" obrigatorio dica="Não pode repetir o nome de outra área (nem com acento ou maiúscula diferente).">
                 <input name="nome" required className={estiloEntrada} />
               </Campo>
               <BotaoEnviar enviando="Cadastrando…" className="w-full">
                 Adicionar área
               </BotaoEnviar>
-            </form>
+            </FormularioComErro>
           </JanelaFormulario>
           )
         }
@@ -65,7 +66,7 @@ export default async function AreasAdmin({ searchParams }: { searchParams: Promi
 
       {emEdicao && podeEscrever && (
         <JanelaFormulario rotulo={null} abrirAoCarregar voltarPara="/admin/areas" titulo={`Alterar “${emEdicao.nome}”`}>
-          <form action={acaoEditarArea} className="space-y-4">
+          <FormularioComErro acao={acaoEditarArea} className="space-y-4">
             <input type="hidden" name="id" value={emEdicao.id} />
             <input type="hidden" name="versao" value={emEdicao.versao} />
             <Campo rotulo="Nome" obrigatorio dica="Não pode repetir o nome de outra área.">
@@ -74,7 +75,7 @@ export default async function AreasAdmin({ searchParams }: { searchParams: Promi
             <BotaoEnviar enviando="Salvando…" className="w-full">
               Salvar alterações
             </BotaoEnviar>
-          </form>
+          </FormularioComErro>
         </JanelaFormulario>
       )}
 

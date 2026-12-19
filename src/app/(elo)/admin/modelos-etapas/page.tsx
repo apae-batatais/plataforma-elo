@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { listarModelos, type ModeloDaTela } from '@/modulos/talentos/aplicacao/modelos';
 import { CATALOGO_DE_ETAPAS, ETAPA_QUESTIONARIO, MAXIMO_DE_ETAPAS } from '@/modulos/talentos/dominio/regras';
+import { FormularioComErro } from '@/ui/formulario-com-erro';
 import { BotaoEnviar } from '@/ui/botao-enviar';
 import { Campo, estiloEntrada } from '@/ui/campo';
 import { FormularioConfirmado } from '@/ui/confirmar';
@@ -42,7 +43,7 @@ function CartaoDoModelo({ m }: { m: ModeloDaTela }) {
       ) : (
         <details className="rounded-lg border border-borda p-3">
           <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold">Editar etapas</summary>
-          <form action={acaoEditarModelo} className="mt-3 space-y-3">
+          <FormularioComErro acao={acaoEditarModelo} className="mt-3 space-y-3">
             <input type="hidden" name="id" value={m.id} />
             <input type="hidden" name="versao" value={m.versao} />
             <Campo rotulo="Nome do modelo" obrigatorio>
@@ -50,17 +51,17 @@ function CartaoDoModelo({ m }: { m: ModeloDaTela }) {
             </Campo>
             <CamposDeEtapas etapas={m.etapas} prefixo={`e-${m.id}`} />
             <BotaoEnviar enviando="Salvando…">Salvar modelo</BotaoEnviar>
-          </form>
+          </FormularioComErro>
         </details>
       )}
       <div className="flex flex-wrap items-end gap-3">
-        <form action={acaoCopiarModelo} className="flex flex-wrap items-end gap-2">
+        <FormularioComErro acao={acaoCopiarModelo} className="flex flex-wrap items-end gap-2">
           <input type="hidden" name="id" value={m.id} />
           <Campo rotulo="Copiar para um modelo novo" dica="Dê um nome para a cópia.">
             <input name="nome_novo" required maxLength={80} className={`${estiloEntrada} w-64 max-w-full`} />
           </Campo>
           <BotaoEnviar variante="secundario" enviando="Copiando…">Copiar</BotaoEnviar>
-        </form>
+        </FormularioComErro>
         {!m.emUso && (
           <FormularioConfirmado
             acao={acaoDesativarModelo}
@@ -98,13 +99,13 @@ export default async function ModelosDeEtapas() {
         {CATALOGO_DE_ETAPAS.map((e) => <option key={e} value={e} />)}
       </datalist>
       <Secao titulo="Novo modelo" id="t-novo">
-        <form action={acaoCriarModelo} className="space-y-3">
+        <FormularioComErro acao={acaoCriarModelo} className="space-y-3">
           <Campo rotulo="Nome do modelo" obrigatorio dica="Ex.: triagem e entrevista.">
             <input name="nome" required maxLength={80} className={`${estiloEntrada} w-72 max-w-full`} />
           </Campo>
           <CamposDeEtapas etapas={[]} prefixo="novo" />
           <BotaoEnviar enviando="Salvando…">Adicionar modelo</BotaoEnviar>
-        </form>
+        </FormularioComErro>
       </Secao>
       <Secao titulo="Modelos ativos" id="t-ativos">
         {ativos.length === 0 ? (

@@ -2,6 +2,7 @@
 
 import type { ComponentProps, ReactNode } from 'react';
 import { useFormStatus } from 'react-dom';
+import { useEnviando } from './formulario-com-erro';
 import { estiloBotao, type Variante } from './botao';
 
 /**
@@ -17,7 +18,8 @@ export function BotaoEnviar({
   ...resto
 }: ComponentProps<'button'> & { variante?: Variante; enviando?: ReactNode; pendente?: boolean }) {
   const { pending } = useFormStatus();
-  const ocupado = pending || pendente;
+  const enviandoAcao = useEnviando();
+  const ocupado = pending || pendente || enviandoAcao;
   return (
     <button type="submit" {...resto} disabled={ocupado || resto.disabled} aria-busy={ocupado || undefined} className={estiloBotao(variante, className)}>
       {ocupado && <span className="size-4 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden="true" />}
