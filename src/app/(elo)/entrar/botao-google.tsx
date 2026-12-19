@@ -14,7 +14,7 @@ interface GoogleId {
   };
 }
 
-/** Botão "Fazer login com o Google", restrito ao domínio institucional. */
+/** Botão "Fazer login com o Google". */
 export function BotaoGoogle({
   clientId,
   dominio,
@@ -22,9 +22,10 @@ export function BotaoGoogle({
   destino = '/',
 }: {
   clientId: string;
-  dominio: string;
-  /** Confere o login no servidor (padrão: entrada na instituição; a Rede usa a própria). */
-  acao?: (credencial: string) => Promise<{ erro?: string }>;
+  /** Restringe o login ao domínio (só a área da rede). A entrada única não restringe (ADR-052). */
+  dominio?: string;
+  /** Confere o login no servidor (padrão: entrada única; a Rede usa a própria). `destino` na resposta manda para outra tela (escolha). */
+  acao?: (credencial: string) => Promise<{ erro?: string; destino?: string }>;
   destino?: string;
 }) {
   const lugar = useRef<HTMLDivElement>(null);
@@ -37,14 +38,14 @@ export function BotaoGoogle({
       if (!google || !lugar.current) return;
       google.accounts.id.initialize({
         client_id: clientId,
-        hd: dominio,
+        ...(dominio ? { hd: dominio } : {}),
         callback: async ({ credential }) => {
           setErro(undefined);
           try {
             const r = await acao(credential);
             if (r.erro) setErro(r.erro);
             else {
-              router.push(destino);
+              router.push(r.destino ?? destino);
               router.refresh();
             }
           } catch {

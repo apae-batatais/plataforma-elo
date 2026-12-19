@@ -6,9 +6,10 @@ import { lerTabela } from '@/nucleo/dados/tabela';
 import { ErroArmazenamento, ErroEstruturaAusente } from '@/nucleo/armazenamento/armazenamento';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { Usuarios } from '@/nucleo/estrutura/tabelas';
-import { podeEntrar } from '@/nucleo/sessao/carregar';
 import { conferirLoginGoogle, ErroLogin } from '@/nucleo/sessao/google';
-import { obterAplicacao } from '@/plataforma/aplicacao';
+import type { Instituicao } from '@/nucleo/config';
+import { aplicacaoDa, obterAplicacao } from '@/plataforma/aplicacao';
+import { descobrirInstituicoes, escolhaPendente, guardarEscolhaPendente, lembrarInstituicao, limparEscolhaPendente, MENSAGEM_SEM_ACESSO } from '@/plataforma/entrada';
 import { COOKIE_INSTITUICAO_DEMONSTRACAO, configGeral } from '@/plataforma/instituicao';
 import { instituicoesDoElo } from '@/plataforma/rede';
 import { encerrarSessao, iniciarSessao } from '@/plataforma/sessao';
@@ -20,7 +21,13 @@ export async function entrarNaDemonstracao(formulario: FormData) {
   const email = String(formulario.get('email') ?? '');
   const conta = (await lerTabela(app.planilhas, Usuarios)).ativos().find((u) => u.email === email);
   if (!conta) throw new Error('Usuário fictício não encontrado.');
-  await iniciarSessao(email, String(formulario.get('nome') ?? email));
+  const nome = String(formulario.get('nome') ?? email);
+  // Pessoa fictícia com mais de uma instituição: passa pela tela de escolha, como em produção (ADR-052).
+  if ((await descobrirInstituicoes(email)).instituicoes.length > 1) {
+    await guardarEscolhaPendente(email, nome);
+    redirect('/entrar/instituicao');
+  }
+  await iniciarSessao(email, nome);
   redirect('/');
 }
 
@@ -34,23 +41,22 @@ export async function escolherInstituicaoDemonstracao(formulario: FormData) {
   redirect('/entrar');
 }
 
-/** Produção: confere o login do Google e verifica se o e-mail tem acesso. */
-export async function entrarComGoogle(credencial: string): Promise<{ erro?: string }> {
-  const app = await obterAplicacao();
-  if (app.config.modo !== 'producao') return { erro: 'Login Google desativado na demonstração.' };
+/**
+ * Produção: confere o login do Google e descobre as instituições do e-mail (ADR-052).
+ * Uma só: entra direto. Mais de uma: a pessoa escolhe em /entrar/instituicao.
+ */
+export async function entrarComGoogle(credencial: string): Promise<{ erro?: string; destino?: string }> {
+  const geral = configGeral();
+  if (geral.modo !== 'producao') return { erro: 'Login Google desativado na demonstração.' };
   try {
-    const id = await conferirLoginGoogle(credencial, app.config.googleClientId, app.config.dominio);
-    const administradorInicial = app.config.administradoresIniciais.includes(id.email);
-    if (!(await podeEntrar(app.planilhas, id.email, administradorInicial))) {
-      return { erro: `O e-mail ${id.email} ainda não tem acesso à plataforma. Peça à administração.` };
+    const id = await conferirLoginGoogle(credencial, geral.googleClientId, null);
+    const { instituicoes, aviso } = await descobrirInstituicoes(id.email, id.hd);
+    if (!instituicoes.length) return { erro: aviso ?? MENSAGEM_SEM_ACESSO };
+    if (instituicoes.length > 1) {
+      await guardarEscolhaPendente(id.email, id.nome, id.hd);
+      return { destino: '/entrar/instituicao' };
     }
-    await iniciarSessao(id.email, id.nome);
-    try {
-      await registrarAuditoria(app.planilhas, { usuario: id.email, acao: 'entrada', entidade: 'sessao' });
-    } catch (erro) {
-      // Primeiro uso: a aba de auditoria ainda não existe; ela é criada em "Aplicar atualização".
-      if (!(erro instanceof ErroEstruturaAusente)) throw erro;
-    }
+    await abrirNaInstituicao(id.email, id.nome, instituicoes[0]);
     return {};
   } catch (erro) {
     if (erro instanceof ErroLogin || erro instanceof ErroArmazenamento) return { erro: erro.message };
@@ -58,7 +64,36 @@ export async function entrarComGoogle(credencial: string): Promise<{ erro?: stri
   }
 }
 
+/** Abre a sessão na instituição escolhida e registra a entrada na auditoria dela. */
+async function abrirNaInstituicao(email: string, nome: string, inst: Instituicao): Promise<void> {
+  const geral = configGeral();
+  const app = await aplicacaoDa(geral, inst, (await instituicoesDoElo(geral)).length === 1);
+  await iniciarSessao(email, nome, inst.codigo);
+  await lembrarInstituicao(inst.codigo);
+  await limparEscolhaPendente();
+  try {
+    await registrarAuditoria(app.planilhas, { usuario: email, acao: 'entrada', entidade: 'sessao', detalhes: { instituicao: inst.codigo } });
+  } catch (erro) {
+    // Primeiro uso: a aba de auditoria ainda não existe; ela é criada em "Aplicar atualização".
+    if (!(erro instanceof ErroEstruturaAusente)) throw erro;
+  }
+}
+
+/** Tela de escolha: a instituição só vale se estiver entre as que o servidor lista para o e-mail (confere de novo). */
+export async function escolherInstituicao(formulario: FormData) {
+  const pendente = await escolhaPendente();
+  if (!pendente) redirect('/entrar');
+  const codigo = String(formulario.get('instituicao') ?? '');
+  const { instituicoes } = await descobrirInstituicoes(pendente.email, pendente.hd).catch(() => ({ instituicoes: [] as Instituicao[] }));
+  const escolhida = instituicoes.find((i) => i.codigo === codigo);
+  if (!escolhida) redirect('/entrar/instituicao?erro=1');
+  if (configGeral().modo === 'demonstracao') (await cookies()).set(COOKIE_INSTITUICAO_DEMONSTRACAO, escolhida.codigo, { httpOnly: true, sameSite: 'lax', path: '/' });
+  await abrirNaInstituicao(pendente.email, pendente.nome, escolhida);
+  redirect('/');
+}
+
 export async function sair() {
   await encerrarSessao();
+  await limparEscolhaPendente();
   redirect('/entrar');
 }

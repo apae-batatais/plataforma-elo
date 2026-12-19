@@ -29,7 +29,10 @@ export interface Instituicao {
   nomeCompleto: string;
   /** Domínio dos e-mails que podem entrar (ex.: instituicao.org.br). */
   dominio: string;
+  /** Sem uso desde o endereço único (ADR-052): sempre vazio. */
   enderecos: string[];
+  /** Todo e-mail do domínio pode tentar entrar (ADR-052). */
+  entradaPorDominio?: boolean;
   situacao: 'preparacao' | 'ativa' | 'suspensa';
   /** Planilhas no Drive da instituição (vazio na demonstração). */
   planilhas: Record<string, string>;

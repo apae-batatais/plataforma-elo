@@ -3,6 +3,8 @@ import { ScriptTema } from '@/ui/tema-script';
 import { situacaoDaEstrutura } from '@/plataforma/estrutura';
 import { configGeral, ErroInstituicao, instituicaoAtual } from '@/plataforma/instituicao';
 import { Suspense } from 'react';
+import { redirect } from 'next/navigation';
+import { headers } from 'next/headers';
 import { ErroArmazenamento } from '@/nucleo/armazenamento/armazenamento';
 import { ErroBancoAusente, ErroBancoDesatualizado } from '@/nucleo/banco/banco';
 import { ErroConfiguracao } from '@/nucleo/config';
@@ -31,6 +33,12 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export const dynamic = 'force-dynamic';
+
+/** Sem sessão em produção, só a entrada abre (o middleware marca o caminho). */
+async function caminhoPublicoSemSessao(): Promise<boolean> {
+  const caminho = (await headers()).get('x-elo-caminho') ?? '';
+  return caminho === '/entrar' || caminho.startsWith('/entrar/');
+}
 
 function Documento({ children }: { children: React.ReactNode }) {
   return (
@@ -78,16 +86,21 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       </Documento>
     );
     if (erro instanceof ErroConfiguracao) return problema(erro.message);
+    if (erro instanceof ErroInstituicao && erro.motivo === 'sem_sessao') {
+      // Produção sem sessão (ADR-052): só a entrada e a escolha de instituição existem; o resto manda entrar.
+      if (!(await caminhoPublicoSemSessao())) redirect('/entrar');
+      return <Documento>{children}</Documento>;
+    }
     if (erro instanceof ErroInstituicao) {
       return problema(
         erro.motivo === 'desconhecida'
-          ? `${erro.message} Confira o endereço digitado. Se a sua instituição está chegando ao Elo agora, o endereço é ativado pela Administração da rede.`
+          ? `${erro.message} Se a sua instituição está chegando ao Elo agora, o cadastro é ativado pela Administração da rede.`
           : erro.motivo === 'preparacao'
             ? `${erro.message} A Administração da rede ativa o acesso assim que o banco e a configuração inicial estiverem conferidos.`
             : erro.porPagamento
               ? 'O acesso está suspenso por falta de pagamento. Os dados continuam guardados; ao regularizar, o acesso volta sozinho. Fale com a Administração da rede.'
               : `${erro.message} Fale com a Administração da rede.`,
-        { desconhecida: 'Endereço não cadastrado', preparacao: 'Instituição em preparação', suspensa: 'Acesso suspenso' }[erro.motivo],
+        { desconhecida: 'Instituição não cadastrada', preparacao: 'Instituição em preparação', suspensa: 'Acesso suspenso', sem_sessao: '' }[erro.motivo],
       );
     }
     if (erro instanceof ErroBancoDesatualizado) return problema(erro.message, 'O Elo está sendo atualizado');

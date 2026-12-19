@@ -20,8 +20,8 @@ describe('Largura da coluna de ações (#422)', () => {
     }
   });
 
-  it('Instituições: a coluna Endereços começa oculta, para a tabela caber a 1366px', () => {
-    expect(rede).toContain("{ chave: 'enderecos', rotulo: 'Endereços', secundaria: true }");
+  it('Instituições: as colunas de entrada e acessos começam ocultas, para a tabela caber a 1366px', () => {
+    expect(rede).toContain("{ chave: 'entrada', rotulo: 'Entrada pelo domínio', secundaria: true }");
   });
 
   it('Instituições: coluna de ações w-80 e todas as ações presentes, na ordem combinada', () => {

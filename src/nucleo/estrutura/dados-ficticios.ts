@@ -47,6 +47,8 @@ export const USUARIOS_FICTICIOS = [
   { email: 'comunicacao@exemplo.local', nome: 'Comunicação (fictícia)', perfil: 'comunicacao', escopo: null },
   { email: 'coord.comunicacao@exemplo.local', nome: 'Coordenação da Comunicação (fictícia)', perfil: 'coordenacao_comunicacao', escopo: null },
   { email: 'editor.conhecimento@exemplo.local', nome: 'Editor da Base de Conhecimento (fictício)', perfil: 'editor_conhecimento', escopo: null },
+  /** Registrada nas duas primeiras instituições fictícias: mostra a escolha da instituição (ADR-052). */
+  { email: 'duas.instituicoes@exemplo.local', nome: 'Pessoa com duas instituições (fictícia)', perfil: 'leitura', escopo: null },
 ] as const;
 
 const PARENTESCOS = ['mãe', 'pai', 'avó', 'avô', 'tia', 'irmã'];

@@ -25,7 +25,6 @@ const dados = (extra: Partial<DadosInstituicao> = {}): DadosInstituicao => ({
   codigo: 'inst-a',
   nome: 'Instituição A',
   dominio: 'inst-a.org.br',
-  enderecos: [],
   pasta: 'pastaAAAAAAAAAAAAAAAAAAAA',
   administradoresIniciais: [],
   unidades: [{ codigo: 'sede', nome: 'Sede' }],

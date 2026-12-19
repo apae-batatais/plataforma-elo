@@ -112,7 +112,7 @@ export default async function Instituicoes({ searchParams }: { searchParams: Pro
     <div className="space-y-6">
       <CabecalhoPagina
         titulo="Instituições"
-        descricao="As instituições que usam o Elo. Cada uma acessa pelo próprio endereço, entra só com e-mails do próprio domínio e guarda os dados no próprio banco."
+        descricao="As instituições que usam o Elo. Todas entram pelo mesmo endereço do Elo; depois do login, o Elo descobre a instituição da pessoa. Cada uma guarda os dados no próprio banco."
         acoes={
           <div className="flex flex-wrap gap-2">
             {painel.instituicoes.some((i) => i.situacao !== 'suspensa') && (
@@ -275,7 +275,8 @@ export default async function Instituicoes({ searchParams }: { searchParams: Pro
               { chave: 'vencimento', rotulo: 'Vencimento' },
               { chave: 'pagamento', rotulo: 'Pagamento' },
               { chave: 'dominio', rotulo: 'Domínio' },
-              { chave: 'enderecos', rotulo: 'Endereços', secundaria: true },
+              { chave: 'entrada', rotulo: 'Entrada pelo domínio', secundaria: true },
+              { chave: 'acessos', rotulo: 'Acessos cadastrados', secundaria: true },
               { chave: 'acoes', rotulo: '', fixa: true, largura: 'w-80' },
             ]}
             linhas={painel.instituicoes.map((i) => ({
@@ -288,7 +289,8 @@ export default async function Instituicoes({ searchParams }: { searchParams: Pro
                 vencimento: dataBr(assinaturas.get(i.codigo)?.vencimento ?? null),
                 pagamento: PAGAMENTO[assinaturas.get(i.codigo)?.situacao ?? 'isenta'].texto,
                 dominio: i.dominio,
-                enderecos: i.enderecos.join(', ') || '—',
+                entrada: i.entradaPorDominio === false ? 'não' : 'sim',
+                acessos: String(i.acessos),
               },
               celulas: {
                 nome: (
@@ -325,11 +327,8 @@ export default async function Instituicoes({ searchParams }: { searchParams: Pro
                     {PAGAMENTO[assinaturas.get(i.codigo)?.situacao ?? 'isenta'].texto}
                   </Etiqueta>
                 ),
-                enderecos: i.enderecos.length ? (
-                  <span className="text-sm">{i.enderecos.join(', ')}</span>
-                ) : (
-                  <span className="text-sm text-texto-suave">nenhum</span>
-                ),
+                entrada: <span className="text-sm">{i.entradaPorDominio === false ? 'Não' : 'Sim'}</span>,
+                acessos: <span className="text-sm">{i.acessos}</span>,
                 acoes: (
                   // Duas linhas fixas (decisão da Diretoria, #422): pagamento e plano em cima; conferência, cadastro e situação embaixo.
                   <div className="flex flex-col items-end gap-1">
@@ -417,8 +416,8 @@ export default async function Instituicoes({ searchParams }: { searchParams: Pro
                           titulo={`Ativar ${i.nome}?`}
                           mensagem={
                             i.situacao === 'preparacao'
-                              ? 'Use Conferir antes (banco criado e atualização aplicada). Depois de ativar, a equipe entra pelo endereço da instituição.'
-                              : 'A equipe volta a entrar pelo endereço da instituição.'
+                              ? 'Use Conferir antes (banco criado e atualização aplicada). Depois de ativar, a equipe entra pelo endereço do Elo.'
+                              : 'A equipe volta a entrar pelo endereço do Elo.'
                           }
                           confirmar="Ativar"
                         />
@@ -436,7 +435,7 @@ export default async function Instituicoes({ searchParams }: { searchParams: Pro
         <summary className="cursor-pointer font-semibold">Como trazer uma instituição para o Elo</summary>
         <ol className="mt-3 list-decimal space-y-1.5 pl-5">
           <li>Cadastre a instituição aqui (ela começa em preparação).</li>
-          <li>A TI da instituição cria o endereço (ex.: elo.instituicao.org.br) no DNS; a Operadora inclui o endereço na Netlify e no login do Google.</li>
+          <li>Não é preciso DNS, Netlify nem ajuste no login do Google: todas as instituições entram pelo mesmo endereço.</li>
           <li>
             A instituição cria um Drive compartilhado “Elo · nome da instituição” (só para fotos e vídeos), inclui a conta de serviço como Gerente de conteúdo e
             envia o link da pasta.
@@ -448,7 +447,7 @@ export default async function Instituicoes({ searchParams }: { searchParams: Pro
             Em <strong>Plano</strong>, escolha plano, ciclo e complementos. Depois de receber o primeiro pagamento (por fora do Elo), use{' '}
             <strong>Marcar pagamento</strong>: o vencimento é calculado e o botão Ativar é liberado.
           </li>
-          <li>Com tudo em dia, clique em Ativar. O administrador inicial já entra pelo endereço da instituição com tudo pronto.</li>
+          <li>Com tudo em dia, clique em Ativar. O administrador inicial já entra pelo endereço do Elo com tudo pronto.</li>
           <li>Depois de cada atualização do Elo, use Atualizar banco (se pedir) e Aplicar atualização em todas.</li>
         </ol>
       </details>
