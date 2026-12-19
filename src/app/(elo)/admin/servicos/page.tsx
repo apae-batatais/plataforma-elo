@@ -4,6 +4,7 @@ import { lerTabelas } from '@/nucleo/dados/tabela';
 import { Areas, Servicos, Unidades } from '@/nucleo/estrutura/tabelas';
 import { obterAplicacao } from '@/plataforma/aplicacao';
 import { usuarioLogado } from '@/plataforma/sessao';
+import { FormularioComErro } from '@/ui/formulario-com-erro';
 import { LinkBotao, pequeno } from '@/ui/botao';
 import { BotaoEnviar } from '@/ui/botao-enviar';
 import { Campo, estiloEntrada } from '@/ui/campo';
@@ -113,12 +114,12 @@ export default async function ServicosAdmin({ searchParams }: { searchParams: Pr
               className={pequeno}
               titulo="Adicionar serviço"
             >
-              <form action={acaoCadastrarServico} className="space-y-4">
+              <FormularioComErro acao={acaoCadastrarServico} className="space-y-4">
                 <CamposServico areas={opcoesAreas} unidades={opcoesUnidades} />
                 <BotaoEnviar enviando="Cadastrando…" className="w-full">
                   Adicionar serviço
                 </BotaoEnviar>
-              </form>
+              </FormularioComErro>
             </JanelaFormulario>
           </>
           )
@@ -127,14 +128,14 @@ export default async function ServicosAdmin({ searchParams }: { searchParams: Pr
 
       {emEdicao && podeEscrever && (
         <JanelaFormulario rotulo={null} abrirAoCarregar voltarPara="/admin/servicos" titulo={`Alterar “${emEdicao.nome}”`}>
-          <form action={acaoEditarServico} className="space-y-4">
+          <FormularioComErro acao={acaoEditarServico} className="space-y-4">
             <input type="hidden" name="id" value={emEdicao.id} />
             <input type="hidden" name="versao" value={emEdicao.versao} />
             <CamposServico areas={opcoesAreas} unidades={opcoesUnidades} valor={emEdicao} />
             <BotaoEnviar enviando="Salvando…" className="w-full">
               Salvar alterações
             </BotaoEnviar>
-          </form>
+          </FormularioComErro>
         </JanelaFormulario>
       )}
 

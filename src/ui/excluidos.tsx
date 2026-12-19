@@ -3,6 +3,7 @@
  * Nada é apagado: excluir só tira das listas.
  */
 import { FormularioConfirmado } from './confirmar';
+import type { AcaoComErro } from './formulario-com-erro';
 
 export function Excluidos({
   titulo,
@@ -13,7 +14,7 @@ export function Excluidos({
 }: {
   titulo: string;
   itens: { id: string; versao: number; nome: string; detalhe?: string | null }[];
-  acao: (f: FormData) => void | Promise<void>;
+  acao: AcaoComErro;
   mensagem: string;
   /** Campos extras enviados junto (ex.: a que tipo o item pertence). */
   campos?: Record<string, string | number>;

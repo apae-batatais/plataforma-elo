@@ -4,6 +4,7 @@ import { detalheDaCandidatura } from '@/modulos/talentos/aplicacao/vagas';
 import { EXPLICACAO_FAIXA } from '@/modulos/talentos/dominio/aderencia';
 import { ROTULO_NIVEL, ROTULO_SITUACAO, type NIVEIS, type SITUACOES_FORMACAO } from '@/modulos/talentos/dominio/regras';
 import { TIPO_FAIXA } from '@/modulos/talentos/telas/faixa';
+import { FormularioComErro } from '@/ui/formulario-com-erro';
 import { BotaoEnviar } from '@/ui/botao-enviar';
 import { Campo, estiloEntrada } from '@/ui/campo';
 import { FormularioConfirmado } from '@/ui/confirmar';
@@ -46,19 +47,19 @@ export default async function Candidato({ params }: { params: Promise<{ id: stri
             <p className="text-sm text-texto-suave">Etapas: {d.etapas.map((e) => (e.ordem === d.etapaOrdem ? `[${e.nome}]` : e.nome)).join(' → ')}</p>
             <div className="flex flex-wrap items-start gap-2">
               {!ultima && (
-                <form action={acaoMoverCandidatura} className="flex flex-wrap items-end gap-2">
+                <FormularioComErro acao={acaoMoverCandidatura} className="flex flex-wrap items-end gap-2">
                   {Object.entries(campos).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
                   <input type="hidden" name="movimento" value="avancar" />
                   <Campo rotulo="Observação" dica="Opcional."><input name="motivo" maxLength={300} className={`${estiloEntrada} w-64 max-w-full`} /></Campo>
                   <BotaoEnviar enviando="Avançando…">Avançar etapa</BotaoEnviar>
-                </form>
+                </FormularioComErro>
               )}
               {!primeira && (
-                <form action={acaoMoverCandidatura} className="flex flex-wrap items-end gap-2">
+                <FormularioComErro acao={acaoMoverCandidatura} className="flex flex-wrap items-end gap-2">
                   {Object.entries(campos).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
                   <input type="hidden" name="movimento" value="voltar" />
                   <BotaoEnviar variante="secundario" enviando="Voltando…">Voltar etapa</BotaoEnviar>
-                </form>
+                </FormularioComErro>
               )}
               {!primeira && (
                 <>

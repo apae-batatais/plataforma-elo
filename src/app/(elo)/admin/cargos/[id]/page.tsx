@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { listarCaracteristicas, listarCargos } from '@/modulos/talentos/aplicacao/gestao';
 import { NIVEL_MAXIMO, NIVEL_MINIMO } from '@/modulos/talentos/dominio/aderencia';
+import { FormularioComErro } from '@/ui/formulario-com-erro';
 import { BotaoEnviar } from '@/ui/botao-enviar';
 import { Campo, estiloEntrada } from '@/ui/campo';
 import { FormularioConfirmado } from '@/ui/confirmar';
@@ -33,7 +34,7 @@ export default async function CargoDetalhe({ params }: { params: Promise<{ id: s
         descricao={cargo.ativo ? 'Escolha as características que o cargo espera e o nível de cada uma.' : 'Este cargo está desativado. Reative-o na lista de cargos para usá-lo.'}
       />
       <Secao titulo="Dados do cargo" id="t-dados">
-        <form action={acaoEditarCargo} className="flex flex-wrap items-end gap-3">
+        <FormularioComErro acao={acaoEditarCargo} className="flex flex-wrap items-end gap-3">
           <input type="hidden" name="id" value={cargo.id} />
           <input type="hidden" name="versao" value={cargo.versao} />
           <Campo rotulo="Nome do cargo" obrigatorio>
@@ -43,7 +44,7 @@ export default async function CargoDetalhe({ params }: { params: Promise<{ id: s
             <input name="descricao" maxLength={500} defaultValue={cargo.descricao} className={`${estiloEntrada} w-96 max-w-full`} />
           </Campo>
           <BotaoEnviar enviando="Salvando…">Salvar dados</BotaoEnviar>
-        </form>
+        </FormularioComErro>
       </Secao>
       <Secao titulo="Características esperadas e nível" id="t-caracteristicas">
         <p className="mb-4 text-sm text-texto-suave">
@@ -60,7 +61,7 @@ export default async function CargoDetalhe({ params }: { params: Promise<{ id: s
                   {!c.ativa && <span className="ml-2 text-sm font-normal text-texto-suave">(característica desativada: não entra em questionário novo)</span>}
                 </span>
                 <div className="flex flex-wrap items-center gap-3">
-                  <form action={acaoDefinirNivel} className="flex items-center gap-2">
+                  <FormularioComErro acao={acaoDefinirNivel} className="flex items-center gap-2">
                     <input type="hidden" name="cargo_id" value={cargo.id} />
                     <input type="hidden" name="caracteristica_id" value={c.caracteristicaId} />
                     <label className="text-sm" htmlFor={`nivel-${c.ligacaoId}`}>
@@ -74,7 +75,7 @@ export default async function CargoDetalhe({ params }: { params: Promise<{ id: s
                       ))}
                     </select>
                     <BotaoEnviar enviando="Salvando…">Salvar nível</BotaoEnviar>
-                  </form>
+                  </FormularioComErro>
                   <FormularioConfirmado
                     acao={acaoRetirarCaracteristicaDoCargo}
                     campos={{ id: c.ligacaoId, versao: c.versao, cargo_id: cargo.id }}
@@ -104,7 +105,7 @@ export default async function CargoDetalhe({ params }: { params: Promise<{ id: s
           {catalogo.length === 0 ? (
             <EstadoVazio titulo="Nenhuma característica cadastrada">Crie a primeira no campo abaixo.</EstadoVazio>
           ) : (
-            <form action={acaoDefinirNivel} className="flex flex-wrap items-end gap-3">
+            <FormularioComErro acao={acaoDefinirNivel} className="flex flex-wrap items-end gap-3">
               <input type="hidden" name="cargo_id" value={cargo.id} />
               <Campo rotulo="Característica" obrigatorio>
                 <select name="caracteristica_id" required defaultValue="" className={`${estiloEntrada} w-64 max-w-full`}>
@@ -128,15 +129,15 @@ export default async function CargoDetalhe({ params }: { params: Promise<{ id: s
                 </select>
               </Campo>
               <BotaoEnviar enviando="Salvando…">Adicionar ao cargo</BotaoEnviar>
-            </form>
+            </FormularioComErro>
           )}
-          <form action={acaoCriarCaracteristica} className="mt-5 flex flex-wrap items-end gap-3 border-t border-borda pt-5">
+          <FormularioComErro acao={acaoCriarCaracteristica} className="mt-5 flex flex-wrap items-end gap-3 border-t border-borda pt-5">
             <input type="hidden" name="volta" value={caminho} />
             <Campo rotulo="Ou crie uma característica nova" dica="Depois, escolha-a na lista acima e cadastre as perguntas dela.">
               <input name="nome" required maxLength={60} className={`${estiloEntrada} w-72 max-w-full`} />
             </Campo>
             <BotaoEnviar enviando="Salvando…">Criar característica</BotaoEnviar>
-          </form>
+          </FormularioComErro>
         </Secao>
       )}
     </div>

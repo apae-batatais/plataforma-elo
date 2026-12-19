@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { listarCaracteristicas } from '@/modulos/talentos/aplicacao/gestao';
+import { FormularioComErro } from '@/ui/formulario-com-erro';
 import { BotaoEnviar } from '@/ui/botao-enviar';
 import { Campo, estiloEntrada } from '@/ui/campo';
 import { FormularioConfirmado } from '@/ui/confirmar';
@@ -40,12 +41,12 @@ export default async function CaracteristicasEPerguntas() {
         descricao="Cada característica tem perguntas de concordância (de 1 a 5). Uma característica pode servir a vários cargos, com níveis diferentes."
       />
       <Secao titulo="Nova característica" id="t-nova">
-        <form action={acaoCriarCaracteristica} className="flex flex-wrap items-end gap-3">
+        <FormularioComErro acao={acaoCriarCaracteristica} className="flex flex-wrap items-end gap-3">
           <Campo rotulo="Nome da característica" obrigatorio dica="Até 60 caracteres.">
             <input name="nome" required maxLength={60} className={`${estiloEntrada} w-72 max-w-full`} />
           </Campo>
           <BotaoEnviar enviando="Salvando…">Adicionar característica</BotaoEnviar>
-        </form>
+        </FormularioComErro>
       </Secao>
       {ativas.length === 0 ? (
         <Secao titulo="Características ativas" id="t-ativas">
@@ -63,14 +64,14 @@ export default async function CaracteristicasEPerguntas() {
                 <ul className="divide-y divide-borda">
                   {perguntasAtivas.map((q) => (
                     <li key={q.id} className="flex flex-wrap items-end justify-between gap-3 py-3 first:pt-0">
-                      <form action={acaoEditarPergunta} className="flex flex-1 flex-wrap items-end gap-3">
+                      <FormularioComErro acao={acaoEditarPergunta} className="flex flex-1 flex-wrap items-end gap-3">
                         <input type="hidden" name="id" value={q.id} />
                         <input type="hidden" name="versao" value={q.versao} />
                         <Campo rotulo="Pergunta" dica="Concordância de 1 a 5.">
                           <input name="texto" required maxLength={300} defaultValue={q.texto} className={`${estiloEntrada} w-[32rem] max-w-full`} />
                         </Campo>
                         <BotaoEnviar enviando="Salvando…">Salvar pergunta</BotaoEnviar>
-                      </form>
+                      </FormularioComErro>
                       <FormularioConfirmado
                         acao={acaoDesativarPergunta}
                         campos={{ id: q.id, versao: q.versao }}
@@ -84,13 +85,13 @@ export default async function CaracteristicasEPerguntas() {
                   ))}
                 </ul>
               )}
-              <form action={acaoCriarPergunta} className="mt-4 flex flex-wrap items-end gap-3 border-t border-borda pt-4">
+              <FormularioComErro acao={acaoCriarPergunta} className="mt-4 flex flex-wrap items-end gap-3 border-t border-borda pt-4">
                 <input type="hidden" name="caracteristica_id" value={c.id} />
                 <Campo rotulo="Nova pergunta" dica={`Uma frase para a pessoa concordar ou discordar, em “${c.nome}”.`}>
                   <input name="texto" required maxLength={300} className={`${estiloEntrada} w-[32rem] max-w-full`} />
                 </Campo>
                 <BotaoEnviar enviando="Salvando…">Adicionar pergunta</BotaoEnviar>
-              </form>
+              </FormularioComErro>
               {perguntasDesativadas.length > 0 && (
                 <Excluidos titulo="Perguntas desativadas" itens={perguntasDesativadas.map((q) => ({ id: q.id, versao: q.versao, nome: q.texto }))} acao={acaoReativarPergunta} mensagem="A pergunta volta a aparecer em questionários novos." />
               )}
