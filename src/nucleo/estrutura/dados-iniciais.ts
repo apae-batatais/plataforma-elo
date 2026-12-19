@@ -66,4 +66,7 @@ export const PERMISSOES_INICIAIS: { perfil: string; permissao: string }[] = [
     { perfil: 'diretoria', permissao: `talentos.${p}` },
   ]),
   { perfil: 'coordenacao_servico', permissao: 'talentos.candidaturas.avancar' },
+  // Talentos, divulgação pública (#380): texto e imagens da página /talentos.
+  { perfil: 'departamento_pessoal', permissao: 'talentos.divulgacao.gerenciar' },
+  { perfil: 'diretoria', permissao: 'talentos.divulgacao.gerenciar' },
 ];
