@@ -785,3 +785,9 @@ Mudar `TabelaDados`; novo componente de menu; qualquer outra tela da rede.
 1. **Duas linhas**, como proposto; o menu "Mais ações" fica de fora.
 2. **Ordem proposta:** 1ª linha "Marcar pagamento", "Plano", "Pagamentos"; 2ª linha "Conferir", ✎ Alterar,
    "E-mail de teste", "Suspender"/"Ativar".
+
+### Ajuste na conferência da entrega (19/12/2026, PR #426)
+A Diretoria pediu a correção ao ver, a 1366px, as ações em 4 linhas (a quebra automática não respeitava a ordem combinada).
+Ficou assim: as duas linhas são fixas no código (cada uma sem quebra interna); a coluna de ações passa a `w-80`; os botões
+"E-mail de teste", "Suspender" e "Ativar" usam o tamanho pequeno, como os da 1ª linha; e a coluna **Endereços começa oculta**
+(continua disponível em "Colunas"; ela sai de vez com a proposta #424). Sem isso, a 1ª linha (três botões) não cabia a 1366px.
