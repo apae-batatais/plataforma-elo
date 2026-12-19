@@ -500,3 +500,12 @@ Ficou para depois:
 - [ ] Pessoal cedido no previsto dos painéis de execução.
 - [ ] Um Grupo e Item da folha por Serviço (hoje um só para toda a folha).
 - [ ] Carregar a escolha do ano anterior já na abertura do exercício (#384); alerta quando o salário é lançado em Grupo diferente do escolhido.
+
+## Rede: endereço único de acesso e registro central (#424, especificado em 19/12/2026)
+
+Especificação: `docs/especificacao-rede-endereco-unico.md` (ADR-052). Ficou para depois:
+
+- [ ] Rotina que reconcilia o registro central de acessos com os usuários de cada instituição.
+- [ ] Tela da Administração da rede para cadastrar acessos de uma instituição (hoje só a Administração da plataforma dela).
+- [ ] Troca de instituição para candidatos do Talentos.
+- [ ] Remover de vez a coluna `enderecos` do cadastro das instituições (hoje fica sem uso).
