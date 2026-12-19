@@ -20,6 +20,9 @@ Decisão de arquitetura: ADR-012. Este documento descreve o que muda para quem u
 >   `BANCO_REDE_URL` (banco da Operadora); a variável `PLANILHAS` e os IDs de planilha não são mais usados.
 > - Auditoria da rede e da instituição continua só com colunas e contagens, nunca valores.
 
+> **Endereço único (proposta #424, ADR-052).** A descoberta da instituição pelo endereço e o login só com o domínio do endereço
+> (regras 1 e 2 abaixo e o passo de DNS do passo a passo) foram substituídos; ver `docs/especificacao-rede-endereco-unico.md`.
+
 ## Quem faz o quê
 | Quem | O que faz |
 | --- | --- |
