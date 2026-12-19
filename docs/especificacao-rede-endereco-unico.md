@@ -138,7 +138,7 @@ fictício vive no banco em memória da rede (já existente na demonstração).
    o resto do Elo continua pelo endereço. Conferível: vitrine de vagas abre pelo novo caminho; código errado → indisponível.
 2. **Registro central e entrada única**: migração `0003`, `rede.acessos`, `entrada_por_dominio`, login sem `hd` no botão, regras
    2 a 5 e 8, `instituicaoAtual()` pela sessão, redirecionamento (regra 9), tela de escolha, cadastro da instituição sem
-   endereços, demonstração com pessoa de duas instituições. Conferível: entrada, escolha e "sem acesso" na prévia.
+   endereços, administradores iniciais de qualquer domínio gravados no registro (decisão 1 da conferência), demonstração com pessoa de duas instituições. Conferível: entrada, escolha e "sem acesso" na prévia.
 3. **Troca sem sair e registro pela Administração**: item no menu, regras 6 e 7 (concede/encerra acesso grava o registro),
    contagens na Rede, atualização do manual, da Ajuda e de `docs/especificacao-rede.md`.
 
@@ -148,12 +148,28 @@ fictício vive no banco em memória da rede (já existente na demonstração).
 - **Infraestrutura**: `ENDERECO_DO_ELO`, redirecionamento, OAuth do Google, retorno da Meta, rotas `/i/<código>/talentos`.
 
 ## Critérios de pronto (na prévia de cada entrega)
-- (1) A vitrine abre em `/i/<código>/talentos`; link de e-mail novo aponta para ela.
+- (1) A vitrine abre em `/i/<código>/talentos`; link de e-mail novo aponta para ela; o cadastro da instituição tem o link
+  "Abrir a vitrine de vagas".
 - (2) Entrar com perfil de uma instituição vai direto; com a pessoa das duas, aparece a escolha; "sem acesso" não revela nada;
-  o cadastro da instituição não tem mais "Endereços".
+  o cadastro da instituição não tem mais "Endereços"; administrador inicial com conta pessoal do Google entra numa
+  instituição com "Entrada pelo domínio" desligada.
 - (3) A pessoa das duas troca de instituição pelo menu sem novo login; quem tem uma não vê o item; conceder acesso numa
-  instituição faz o e-mail aparecer na escolha.
+  instituição faz o e-mail aparecer na escolha; a Ajuda tem o passo "Como entrar se tenho mais de uma instituição".
 - Em todas: `npm run verificar` e `npm run build` verdes.
+
+## Decisões da Diretoria na conferência (19/12/2026)
+1. **Administradores iniciais no registro central.** No cadastro da instituição, os administradores iniciais podem ter
+   e-mail de qualquer domínio (inclusive conta pessoal do Google); ao salvar o cadastro, o Elo grava esses e-mails em
+   `rede.acessos` (origem `administrador inicial`) e encerra a linha de quem for retirado. O "Domínio" só é obrigatório
+   com "Entrada pelo domínio" ligada. Entra na entrega 2. Sem isso, instituição sem domínio não teria como o primeiro
+   administrador entrar.
+2. **Instituição sem Google Workspace fica para proposta separada.** A pasta no Drive compartilhado (obrigatória no
+   cadastro) e o e-mail de envio (ADR-027, precisa ser do domínio) continuam como hoje nesta especificação; a nova proposta
+   trata deles (registrado no roadmap).
+3. **Sugestões de usabilidade incluídas:** link "Abrir a vitrine de vagas" no cadastro da instituição (entrega 1) e passo
+   "Como entrar se tenho mais de uma instituição" na Ajuda (entrega 3).
+4. **Quem grava o registro = Administração da plataforma**, ao conceder ou encerrar o acesso na tela Acessos (decisão
+   tomada sozinho nº 1 confirmada).
 
 ## Decisões tomadas sozinho (custo se estiverem erradas)
 1. **Quem cadastra = Administração da plataforma, no passo de dar o acesso.** Se a Diretoria quiser a Administração da rede

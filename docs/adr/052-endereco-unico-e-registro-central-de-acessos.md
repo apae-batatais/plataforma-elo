@@ -32,6 +32,9 @@ A Diretoria decidiu (proposta #424): um **único endereço** para todas; descobe
    b. *Por cadastro*: quando a Administração da plataforma da instituição concede acesso a um e-mail (tela Acessos, que já
       existe), o Elo grava também a linha no registro central; ao encerrar o acesso, encerra a linha. Nenhum passo a mais
       para ninguém.
+   c. *Administradores iniciais*: os e-mails informados no cadastro da instituição (de qualquer domínio) são gravados no
+      registro ao salvar o cadastro; quem sai da lista tem a linha encerrada. Assim a instituição sem domínio próprio tem
+      como o primeiro administrador entrar (decisão da Diretoria na conferência de 19/12/2026).
 5. **Login Google sem restrição de domínio no botão.** O servidor continua conferindo assinatura, destinatário e e-mail
    verificado. O domínio (`hd`) deixa de ser exigido do login em geral: vale (a) para a regra "entrada pelo domínio" (só
    conta quando o `hd` do Google é o domínio da instituição, o que impede conta pessoal fingir domínio) e (b) nunca para
