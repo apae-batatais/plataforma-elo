@@ -901,6 +901,123 @@ também o nome novo.
   a pessoa e, depois de escolhida, só as iniciais; um erro ao gravar não apaga o que foi digitado.
 - `npm run verificar` e `npm run build` verdes.
 
+## Navegação da Administração: menu por assunto, ação principal primeiro e exclusão bloqueada (proposta #382)
+
+### Objetivo e para quem
+Três melhorias de navegação, sem mudar nenhuma regra de negócio: (1) o menu "Administração" agrupado por
+assunto, como a seção "Apps"; (2) a ação principal à frente nos cabeçalhos com cadastro em lote;
+(3) o botão de excluir avisa, antes da confirmação, quando a exclusão já se sabe impossível. Para quem
+usa a Administração (diretoria, coordenação de serviço, departamento pessoal etc.).
+
+### Usuários e permissões
+Nada muda: cada item continua aparecendo só para quem tem a permissão de hoje (`navegacao.ts`), e o
+servidor continua recusando a exclusão com vínculo (`excluirArea`, `excluirServico`). O bloqueio na tela é
+só um aviso antecipado; não substitui a regra.
+
+### Entidades
+Nenhuma aba nova ou alterada. Mudança no Núcleo (a Diretoria aprova ao aprovar este PR): `src/ui/casca.tsx`,
+`src/ui/grupos-do-menu.ts`, `src/ui/confirmar.tsx` e `src/nucleo/acesso/gestao.ts`.
+
+### Regras de negócio (cada uma com teste)
+1. **Grupos do menu.** Os itens de Administração ganham o assunto (`secao`):
+   - **Pessoas e acesso:** Acessos, Encarregado de dados.
+   - **Estrutura:** Áreas, Serviços, Feriados.
+   - **Gestão de pessoas:** Cargos, Modelos de etapas, Vagas e candidatos.
+   - **Sistema:** Conexão com o banco, Atualização do Elo.
+   A ordem dentro de cada grupo e a regra de quem vê cada item não mudam.
+2. **Quando agrupar.** Com 5 itens ou menos, a lista continua simples, sem títulos (perfil com poucos
+   itens não gasta clique à toa). Com 6 ou mais, aparecem os grupos. Grupo vazio não aparece.
+3. **Abre e fecha.** Mesma regra dos grupos de app (`grupoAberto`): o grupo da tela atual fica aberto;
+   nos demais vale a escolha da pessoa, lembrada no navegador (`chaveDoGrupo('administracao', título)`);
+   sem escolha, recolhido. Alerta "Atualizar" de "Atualização do Elo" aparece também no título do grupo
+   "Sistema" quando ele está recolhido, para a pendência não sumir.
+4. **Ação principal primeiro.** Nos cabeçalhos de Acessos e Serviços a ordem passa a ser: "Dar acesso" /
+   "Adicionar serviço" (principal), depois "Atribuir perfil" e "Cadastrar em lote" (secundárias). Vale
+   para qualquer cabeçalho novo com principal e secundárias.
+5. **Exclusão já sabidamente impossível.** As verificações de `excluirArea` e `excluirServico` viram
+   funções de consulta (`impedimentoParaExcluirArea`, `impedimentoParaExcluirServico`) que devolvem o texto
+   do motivo ou nada; a própria exclusão usa as mesmas funções, para tela e servidor nunca divergirem.
+   Impedimentos de área: serviços ativos nela e perfis de acesso de escopo área. De serviço: perfis de
+   acesso de escopo serviço e pessoas vinculadas. A página lê as tabelas que já lê, mais `Atribuicoes` e
+   `VinculosServico` na de Serviços.
+6. **Testes:** (a) a navegação agrupa pelas quatro seções, com 6 itens ou mais, e fica plana com 5 ou menos
+   (perfil só com Acessos e Feriados, por exemplo); (b) cada item continua só para quem tem a permissão;
+   (c) `grupoAberto` com a chave da Administração; (d) os impedimentos devolvem o mesmo texto que a exclusão
+   lança, para área e serviço, com e sem vínculo; (e) excluir com vínculo continua recusado no servidor.
+
+### Telas
+**Menu lateral (todas as telas).** Quem usa: quem administra, e quer chegar à tela certa. Caminho: o
+grupo da tela atual já vem aberto; outra tela são 2 cliques (abrir o grupo, escolher). Componentes:
+mesma lista recolhível de `casca.tsx` usada nos apps, com título do grupo como botão (`aria-expanded`),
+sem componente novo. Menu recolhido (só ícones): mostra os itens soltos, sem títulos, como hoje. Celular
+(gaveta): igual ao computador. Teclado: Tab percorre títulos e itens; Enter/Espaço abre e fecha.
+
+**Cabeçalhos de Acessos e Serviços.** Primeira dobra: título, descrição e, à direita, a ação principal
+("Dar acesso", "Adicionar serviço") como primeiro botão, seguida das secundárias discretas. Em celular, os
+botões quebram de linha mantendo essa ordem. A ordem do teclado acompanha a visual.
+
+**Excluir em Áreas e Serviços.** Quem usa: quem organiza a estrutura. O ícone de lixeira de uma linha
+com vínculo aparece apagado (tom suave, sem vermelho no passar do mouse) e a dica diz o motivo curto
+("Tem 3 serviços; mude antes de excluir"). Ele **continua clicável**, para funcionar no celular e no
+teclado: abre uma janela com o título "Não dá para excluir “<nome>” agora", o motivo completo (o mesmo
+texto de hoje) e **um só botão, "Entendi"**; o botão vermelho "Excluir …" não existe nesse caso. Para
+quem não tem vínculo nada muda. Estados: sem vínculo = confirmação como hoje; com vínculo = janela de
+aviso; gravando e erro, como hoje (`BotaoEnviar`, `?erro=`). Componente: `FormularioConfirmado` ganha a
+propriedade opcional `bloqueio` (texto do motivo); quando presente, troca a ação por "Entendi" e apaga o
+ícone. Como o motivo não é só cor, vem em texto na dica e na janela.
+
+**Sugestões de melhoria (a Diretoria decide):**
+- Na janela de aviso de uma área, um link "Ver serviços desta área" (e, no serviço, "Ver acessos") levando à
+  tela onde se resolve. Custo: um link e um filtro por endereço por tela.
+- Cargos, Modelos de etapas e Vagas e candidatos usam o mesmo ícone de pessoas no menu; ícones distintos
+  ajudam no menu recolhido.
+- Ajuda: passo a passo "Excluir uma área ou um serviço com vínculo" (obrigatório na entrega).
+
+### Fica de fora
+Mudar quem vê cada item; mudar as regras de exclusão; menu "Administração" recolhível como um todo; mudar
+a seção "Apps"; telas de outros apps (Orçamento, Requisições etc.), que têm exclusões próprias.
+
+### Frentes
+`telas` (menu, cabeçalhos, janela de aviso, Ajuda) e `regras e dados` (funções de impedimento e testes).
+Sem `infraestrutura`.
+
+### Entregas
+Uma só, conferível na prévia.
+
+### Critérios de pronto (na prévia)
+- Como Diretoria: Administração mostra 4 grupos; só o da tela atual vem aberto; abrir e fechar fica
+  lembrado ao recarregar.
+- Em Acessos e Serviços, "Dar acesso" e "Adicionar serviço" são os primeiros botões.
+- Em Áreas, a lixeira de uma área com serviços aparece apagada e abre a janela "Não dá para excluir", só
+  com "Entendi"; de uma área sem serviços, abre a confirmação de sempre.
+- Idem em Serviços com perfil de acesso ou pessoa vinculada.
+- Perfil com poucos itens de Administração vê a lista simples.
+- Na janela "Não dá para excluir", o link "Ver serviços desta área" (área) ou "Ver acessos" (serviço) leva à
+  tela já filtrada.
+- Cargos, Modelos de etapas e Vagas e candidatos têm ícones diferentes no menu recolhido.
+- Ajuda atualizada; `npm run verificar` e `npm run build` verdes.
+
+### Decisões tomadas sozinho (e o custo se estiverem erradas)
+- **Os quatro grupos e seus nomes.** Se a Diretoria preferir outro agrupamento, é trocar a lista de seções
+  em `navegacao.ts`; custo baixo.
+- **Limite de 5 itens para agrupar.** Se quiser sempre agrupado, remove-se a regra 2; custo baixo.
+- **Janela de aviso em vez de botão desativado de vez.** Botão desativado não recebe foco nem dica no
+  celular e esconderia o motivo. Se a Diretoria preferir desativado, perde-se a explicação no celular.
+- **Principal à esquerda das secundárias** (e não só destacada pela cor). Se o costume da casa for o
+  principal à direita, desfaz-se a ordem; custo baixo.
+- **Sem critério de sucesso medido:** a proposta deixou "a confirmar"; uso o da seção acima (cliques e
+  tentativas de exclusão recusadas). Não há medição automática.
+
+### Decisões da Diretoria na conferência (18/12/2026)
+1. **Grupos do menu:** os quatro grupos e seus nomes ficam como propostos (regra 1).
+2. **Quando agrupar:** mantido o limite de 5 itens; com 5 ou menos, lista simples (regra 2).
+3. **Exclusão impossível:** janela de aviso com "Entendi", não botão desativado (Telas).
+4. **Ação principal:** à esquerda das secundárias (regra 4).
+5. **Link para resolver o vínculo:** entra nesta entrega. Na janela de aviso, "Ver serviços desta área"
+   (área) e "Ver acessos" (serviço) levam à tela filtrada pelo endereço.
+6. **Ícones distintos:** entram nesta entrega. Cargos, Modelos de etapas e Vagas e candidatos deixam de
+   usar o mesmo ícone de pessoas no menu.
+
 ## Erros das ações de Administração visíveis dentro da janela (proposta #381)
 
 ### Objetivo e para quem
