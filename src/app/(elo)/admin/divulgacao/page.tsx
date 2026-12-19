@@ -7,6 +7,7 @@ import { BotaoEnviar } from '@/ui/botao-enviar';
 import { LinkBotao } from '@/ui/botao';
 import { Campo, estiloEntrada } from '@/ui/campo';
 import { FormularioConfirmado } from '@/ui/confirmar';
+import { FormularioComErro } from '@/ui/formulario-com-erro';
 import { CabecalhoPagina, EstadoVazio, Secao } from '@/ui/pagina';
 import { acaoIniciarEnvioImagem, acaoMoverImagem, acaoRegistrarImagem, acaoRetirarImagem, acaoSalvarDivulgacao } from './acoes';
 import { entrarEmDivulgacao } from './base';
@@ -38,7 +39,7 @@ export default async function DivulgacaoDoTalentos() {
         }
       />
       <Secao titulo="Textos" id="t-textos">
-        <form action={acaoSalvarDivulgacao} className="space-y-4">
+        <FormularioComErro acao={acaoSalvarDivulgacao} className="space-y-4">
           <input type="hidden" name="versao" value={d.versao ?? ''} />
           <Campo rotulo="Título" dica="Aparece no alto da página. Deixe em branco para usar o padrão.">
             <input name="titulo" maxLength={LIMITES_DIVULGACAO.titulo} defaultValue={d.titulo} className={`${estiloEntrada} w-full max-w-xl`} />
@@ -50,7 +51,7 @@ export default async function DivulgacaoDoTalentos() {
             <textarea name="processo_seletivo" rows={4} maxLength={LIMITES_DIVULGACAO.texto} defaultValue={d.processoSeletivo} className={estiloEntrada} />
           </Campo>
           <BotaoEnviar enviando="Salvando…">Salvar divulgação</BotaoEnviar>
-        </form>
+        </FormularioComErro>
       </Secao>
       <Secao titulo={`Imagens do carrossel (${d.imagens.length} de ${LIMITES_DIVULGACAO.imagens})`} id="t-imagens">
         {d.imagens.length === 0 ? (
