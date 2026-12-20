@@ -137,7 +137,7 @@ export function montarAssuntos(ctx: {
   /** Manual completo: inclui o assunto da Administração da rede. */
   incluirRede?: boolean;
 }): Assunto[] {
-  const { pode, instituicao, encarregado } = ctx;
+  const { pode, encarregado } = ctx;
   const assuntos: Assunto[] = [
     {
       id: 'primeiros-passos',
@@ -148,12 +148,20 @@ export function montarAssuntos(ctx: {
           <Sub>Como entrar</Sub>
           <Passos
             itens={[
-              `Abra o endereço do ${NOME_PLATAFORMA} da ${instituicao.nome} no navegador do computador ou do celular. Cada instituição tem o próprio endereço e os próprios dados.`,
-              'Clique em Entrar com Google e use a sua conta institucional, do domínio da sua instituição. Contas pessoais (Gmail) e de outras instituições não entram.',
-              'Se aparecer a mensagem de que o seu e-mail ainda não tem acesso, peça à Administração da plataforma para cadastrar o seu e-mail e o seu perfil.',
+              `Abra o endereço do ${NOME_PLATAFORMA} no navegador do computador ou do celular. O endereço é o mesmo para todas as instituições; cada uma tem os próprios dados.`,
+              'Clique em Entrar com Google e use a conta de e-mail que a sua instituição cadastrou no Elo.',
+              'Se aparecer a mensagem de que o seu e-mail ainda não tem acesso, peça à Administração da plataforma da sua instituição para cadastrar o seu e-mail e o seu perfil.',
             ]}
           />
           <p className="mt-2">A sessão dura 8 horas. Para sair antes, use o botão ao lado do seu nome, no pé do menu.</p>
+          <Sub>Como entrar se tenho mais de uma instituição</Sub>
+          <Passos
+            itens={[
+              'Depois do login com o Google, aparece a lista "Em qual instituição você quer entrar?". Clique na instituição desejada. A última que você usou vem primeiro.',
+              'Para trocar depois, abra o menu da pessoa (ao lado do seu nome, no pé do menu) e clique em Trocar de instituição. Confirme o aviso e escolha a outra instituição; você não precisa entrar de novo com o Google.',
+              'O que você não salvou na tela em que estava é perdido na troca. Quem tem acesso a uma só instituição não vê esse item.',
+            ]}
+          />
           <Sub>Em todas as telas</Sub>
           <Itens
             itens={[

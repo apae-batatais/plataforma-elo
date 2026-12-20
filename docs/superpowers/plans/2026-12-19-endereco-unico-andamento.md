@@ -13,4 +13,6 @@ Especificação: `docs/especificacao-rede-endereco-unico.md`; ADR-052. Três ent
   (descoberta, escolha pendente em cookie assinado); `/entrar` genérica, `/entrar/instituicao`; redirecionamento ao
   `ENDERECO_DO_ELO` no middleware (regra 9); Rede sem "Endereços" e com "Entrada pelo domínio" e contagem de acessos;
   demonstração com pessoa de duas instituições.
-- [ ] Entrega 3 de 3 — troca sem sair e registro pela Administração.
+- [x] **Entrega 3 de 3 — troca sem sair e registro pela Administração.** `comRegistroDeAcessos` (regra 7) nas ações de Acessos
+  (cadastrar, lote, desativar), sem restrição de domínio no e-mail; `/trocar-instituicao` + item no menu (só com mais de uma);
+  `trocarInstituicao` refaz as regras 2 e 3 (regra 6); Ajuda e documentos atualizados.

@@ -330,6 +330,7 @@ export function Casca({
   faixa,
   instituicao,
   comBusca = true,
+  podeTrocarInstituicao = false,
   children,
 }: {
   instituicao: string;
@@ -339,6 +340,8 @@ export function Casca({
   faixa?: ReactNode;
   /** Campo da busca única na barra do topo (some enquanto a estrutura não está pronta). */
   comBusca?: boolean;
+  /** Mostra "Trocar de instituição" no menu da pessoa (quem tem mais de uma). */
+  podeTrocarInstituicao?: boolean;
   children: ReactNode;
 }) {
   const gaveta = useRef<HTMLDialogElement>(null);
@@ -388,7 +391,7 @@ export function Casca({
           </button>
         </div>
         <Navegacao grupos={grupos} recolhido={recolhido} />
-        <MenuUsuario usuario={usuario} sair={sair} recolhido={recolhido} />
+        <MenuUsuario usuario={usuario} sair={sair} recolhido={recolhido} instituicao={instituicao} podeTrocar={podeTrocarInstituicao} />
       </aside>
 
       {/* Celular: barra superior + menu */}
@@ -434,7 +437,7 @@ export function Casca({
             </button>
           </div>
           <Navegacao grupos={grupos} aoNavegar={() => gaveta.current?.close()} />
-          <MenuUsuario usuario={usuario} sair={sair} />
+          <MenuUsuario usuario={usuario} sair={sair} instituicao={instituicao} podeTrocar={podeTrocarInstituicao} />
         </div>
       </dialog>
 

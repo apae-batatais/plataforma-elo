@@ -21,7 +21,8 @@ Decisão de arquitetura: ADR-012. Este documento descreve o que muda para quem u
 > - Auditoria da rede e da instituição continua só com colunas e contagens, nunca valores.
 
 > **Endereço único (proposta #424, ADR-052).** A descoberta da instituição pelo endereço e o login só com o domínio do endereço
-> (regras 1 e 2 abaixo e o passo de DNS do passo a passo) foram substituídos; ver `docs/especificacao-rede-endereco-unico.md`.
+> (regras 1 e 2 abaixo e o passo de DNS do passo a passo) foram substituídos; ver `docs/especificacao-rede-endereco-unico.md`. Entregue (3 de 3): registro central (`rede.acessos`), entrada única, troca de
+> instituição pelo menu da pessoa e registro acompanhando a tela Acessos. O cadastro não tem mais "Endereços"; tem "Entrada pelo domínio".
 
 ## Quem faz o quê
 | Quem | O que faz |

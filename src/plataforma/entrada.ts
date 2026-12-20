@@ -97,3 +97,23 @@ export async function ordenarPelaUltima(lista: Instituicao[]): Promise<Instituic
   const ultima = (await cookies()).get(COOKIE_ULTIMA_INSTITUICAO)?.value;
   return [...lista].sort((a, b) => Number(b.codigo === ultima) - Number(a.codigo === ultima));
 }
+
+/** O `hd` do Google não vai na sessão; quem já está logado usa o domínio do próprio e-mail (já verificado no login). */
+const dominioDoEmail = (email: string) => email.split('@')[1]?.toLowerCase();
+
+/** Instituições (ativas) a que a pessoa já logada pode trocar: refaz as regras 2 e 3 (ADR-052, regra 6). */
+export async function instituicoesParaTroca(email: string): Promise<Instituicao[]> {
+  return (await descobrirInstituicoes(email, dominioDoEmail(email))).instituicoes;
+}
+
+/** Barato (só o registro central, sem abrir cada instituição): decide se o menu mostra "Trocar de instituição". */
+export async function temMaisDeUmaInstituicao(email: string): Promise<boolean> {
+  try {
+    const geral = configGeral();
+    const rede = await aplicacaoDaRede(geral);
+    if (!rede) return false;
+    return (await instituicoesPossiveis(rede.planilhas, await instituicoesDoElo(geral), email.trim().toLowerCase(), dominioDoEmail(email))).length > 1;
+  } catch {
+    return false;
+  }
+}

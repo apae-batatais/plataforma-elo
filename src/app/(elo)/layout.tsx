@@ -18,6 +18,7 @@ import { planoDaInstituicaoAtual } from '@/plataforma/rede';
 import { avisoDoPlano, tituloDoAvisoDoPlano } from '@/nucleo/rede/cobranca';
 import { desligadosPorPlano } from '@/plataforma/apps-liberados';
 import { alertasDoMenu } from '@/plataforma/alertas';
+import { temMaisDeUmaInstituicao } from '@/plataforma/entrada';
 import { sair } from './acoes-sessao';
 import { ConfiguracaoInvalida } from './configuracao-invalida';
 import '../globals.css';
@@ -131,6 +132,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         faixa={demonstracao ? faixaDemonstracao : undefined}
         instituicao={app.instituicao.nome}
         comBusca={!usuario.estruturaPendente}
+        podeTrocarInstituicao={await temMaisDeUmaInstituicao(usuario.email)}
       >
         {await faixaDoPlano(app.instituicao.codigo, usuario.autorizador.temPermissao('core.organizacao.gerenciar'))}
         <Suspense>

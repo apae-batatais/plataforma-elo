@@ -9,19 +9,23 @@
 import { atualizar, inserir, lerTabela, type Dados } from '@/nucleo/dados/tabela';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import type { Instituicao } from '@/nucleo/config';
+import { ErroValidacao } from '@/nucleo/acesso/gestao';
 import { Acessos } from './tabelas';
+
+export const MENSAGEM_FALHA_REGISTRO = 'Não foi possível registrar o acesso na rede. Nada foi salvo; tente de novo.';
 
 export type OrigemAcesso = 'cadastro' | 'administrador_inicial';
 
 const normalizar = (e: string) => e.trim().toLowerCase();
 
-/** Registra (ou mantém) a ligação e-mail → instituição. Repetir não duplica. */
-export async function registrarAcesso(p: Dados, autor: string, email: string, instituicao: string, origem: OrigemAcesso): Promise<void> {
+/** Registra (ou mantém) a ligação e-mail → instituição. Repetir não duplica. Devolve `true` só quando criou a linha. */
+export async function registrarAcesso(p: Dados, autor: string, email: string, instituicao: string, origem: OrigemAcesso): Promise<boolean> {
   const e = normalizar(email);
   const existente = (await lerTabela(p, Acessos)).ativos().find((a) => a.email === e && a.instituicao === instituicao);
-  if (existente) return;
+  if (existente) return false;
   const novo = await inserir(p, Acessos, { email: e, instituicao, origem }, { email: autor });
   await registrarAuditoria(p, { usuario: autor, acao: 'inclusao', entidade: 'Acessos', registroId: novo.id, detalhes: { colunas: ['email', 'instituicao', 'origem'] } });
+  return true;
 }
 
 /** Encerra a ligação (se existir). Com `origem`, só encerra a registrada por aquela origem. */
@@ -67,4 +71,39 @@ export async function contagemDeAcessos(p: Dados): Promise<Map<string, number>> 
   const n = new Map<string, number>();
   for (const a of (await lerTabela(p, Acessos)).ativos()) n.set(a.instituicao, (n.get(a.instituicao) ?? 0) + 1);
   return n;
+}
+
+/**
+ * Regra 7 (ADR-052): o registro central acompanha a ação da instituição. Registra/encerra primeiro; se isso falhar,
+ * desfaz o que fez e recusa (nada pela metade). Se a ação da instituição falhar, desfaz o registro.
+ */
+export async function comRegistroDeAcessos<T>(
+  p: Dados,
+  instituicao: string,
+  autor: string,
+  mudanca: { registrar?: string[]; encerrar?: string[] },
+  acao: () => Promise<T>,
+): Promise<T> {
+  const criados: string[] = [];
+  const encerrados: string[] = [];
+  const desfazer = async () => {
+    for (const e of criados) await encerrarAcesso(p, autor, e, instituicao, 'cadastro').catch(() => undefined);
+    for (const e of encerrados) await registrarAcesso(p, autor, e, instituicao, 'cadastro').catch(() => undefined);
+  };
+  try {
+    for (const e of mudanca.registrar ?? []) if (await registrarAcesso(p, autor, e, instituicao, 'cadastro')) criados.push(e);
+    for (const e of mudanca.encerrar ?? []) {
+      await encerrarAcesso(p, autor, e, instituicao, 'cadastro');
+      encerrados.push(e);
+    }
+  } catch {
+    await desfazer();
+    throw new ErroValidacao(MENSAGEM_FALHA_REGISTRO);
+  }
+  try {
+    return await acao();
+  } catch (erro) {
+    await desfazer();
+    throw erro;
+  }
 }

@@ -23,10 +23,12 @@ import {
   type LinhaServicoLote,
   type LinhaUsuarioLote,
 } from '@/nucleo/acesso/gestao';
-import { ErroConflito } from '@/nucleo/dados/tabela';
+import { ErroConflito, lerTabela } from '@/nucleo/dados/tabela';
+import { Usuarios } from '@/nucleo/estrutura/tabelas';
 import { ESCOPOS, type EscopoTipo } from '@/nucleo/estrutura/tabelas';
 import type { ResultadoAcao } from '@/ui/formulario-com-erro';
 import { obterAplicacao } from '@/plataforma/aplicacao';
+import { comRegistroDeAcessos } from '@/plataforma/registro-acessos';
 import { usuarioLogado } from '@/plataforma/sessao';
 
 /** Executa um caso de uso: em sucesso volta para a página com a confirmação; se a regra recusa, devolve o erro ao formulário. */
@@ -46,21 +48,28 @@ async function contexto() {
   const usuario = await usuarioLogado();
   if (!usuario) redirect('/entrar');
   const app = await obterAplicacao();
-  return { usuario, app, dominio: app.config.modo === 'producao' ? app.config.dominio : null };
+  // ADR-052: o e-mail pode ser de qualquer domínio (o registro central guia a entrada); por isso não há mais restrição de domínio aqui.
+  return { usuario, app, dominio: null };
 }
 
 const texto = (f: FormData, campo: string) => String(f.get(campo) ?? '').trim();
 
 export async function acaoCadastrarUsuario(f: FormData) {
   return executar('/admin/acessos', 'Usuário cadastrado.', ({ usuario, app, dominio }) =>
-    cadastrarUsuario(app.planilhas, usuario.autorizador, { email: texto(f, 'email'), nome: texto(f, 'nome'), perfil: texto(f, 'perfil') || null }, dominio),
+    // Regra 7 (ADR-052): o acesso e o registro central andam juntos.
+    comRegistroDeAcessos(app.instituicao.codigo, usuario.email, { registrar: [texto(f, 'email').toLowerCase()] }, () =>
+      cadastrarUsuario(app.planilhas, usuario.autorizador, { email: texto(f, 'email'), nome: texto(f, 'nome'), perfil: texto(f, 'perfil') || null }, dominio),
+    ),
   );
 }
 
 export async function acaoDesativarUsuario(f: FormData) {
-  return executar('/admin/acessos', 'Acesso desativado.', ({ usuario, app }) =>
-    desativarUsuario(app.planilhas, usuario.autorizador, texto(f, 'id'), Number(texto(f, 'versao'))),
-  );
+  return executar('/admin/acessos', 'Acesso desativado.', async ({ usuario, app }) => {
+    const alvo = (await lerTabela(app.planilhas, Usuarios)).porId(texto(f, 'id'));
+    return comRegistroDeAcessos(app.instituicao.codigo, usuario.email, { encerrar: alvo && alvo.email !== usuario.email ? [alvo.email] : [] }, () =>
+      desativarUsuario(app.planilhas, usuario.autorizador, texto(f, 'id'), Number(texto(f, 'versao'))),
+    );
+  });
 }
 
 export async function acaoAtribuirPerfil(f: FormData) {
@@ -190,7 +199,9 @@ export async function acaoCadastrarUsuariosEmLote(estado: EstadoLoteUsuarios, f:
     const linhas = (JSON.parse(texto(f, 'linhas')) as LinhaUsuarioLote[])
       .filter((l) => (l.situacao === 'novo' || l.situacao === 'perfil' || l.situacao === 'reativar') && l.perfil)
       .map((l) => ({ nome: l.nome, email: l.email, perfil: l.perfil!, escopoTipo: l.escopoTipo, escopo: l.escopo }));
-    r = await cadastrarUsuariosEmLote(app.planilhas, usuario.autorizador, linhas, dominio);
+    r = await comRegistroDeAcessos(app.instituicao.codigo, usuario.email, { registrar: linhas.map((l) => l.email.trim().toLowerCase()) }, () =>
+      cadastrarUsuariosEmLote(app.planilhas, usuario.autorizador, linhas, dominio),
+    );
   } catch (erro) {
     if (erro instanceof ErroValidacao || erro instanceof ErroPermissao || erro instanceof ErroConflito) return { ...estado, erro: erro.message };
     if (erro instanceof SyntaxError) return { ...estado, erro: 'A lista veio incompleta. Confira de novo.' };
