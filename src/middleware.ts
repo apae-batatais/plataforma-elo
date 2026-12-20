@@ -6,9 +6,19 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { CABECALHO_INSTITUICAO, reescreverCaminhoTalentos } from '@/plataforma/caminho-talentos';
 
+/** Endereço único do Elo (ADR-052); vazio em desenvolvimento e na demonstração (nada é redirecionado). */
+const enderecoDoElo = () => (process.env.ENDERECO_DO_ELO ?? '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+
 export function middleware(req: NextRequest) {
+  const unico = enderecoDoElo();
+  const host = (req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? '').toLowerCase().replace(/:\d+$/, '');
+  // Endereço antigo (ex.: o de uma instituição) → redirecionamento permanente ao único, com caminho e parâmetros.
+  if (unico && host && host !== unico.replace(/:\d+$/, '') && !req.nextUrl.pathname.startsWith('/api/')) {
+    return NextResponse.redirect(`https://${unico}${req.nextUrl.pathname}${req.nextUrl.search}`, 308);
+  }
   const cabecalhos = new Headers(req.headers);
   cabecalhos.delete(CABECALHO_INSTITUICAO);
+  cabecalhos.set('x-elo-caminho', req.nextUrl.pathname);
   const r = reescreverCaminhoTalentos(req.nextUrl.pathname);
   if (!r) {
     if (/^\/i\//.test(req.nextUrl.pathname)) return new NextResponse('Página não encontrada.', { status: 404 });

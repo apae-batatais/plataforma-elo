@@ -16,9 +16,12 @@ export const Instituicoes = definirTabela({
     codigo: texto(),
     nome: texto(),
     nome_completo: textoOpcional(),
-    dominio: texto(),
-    /** Endereços de acesso, separados por vírgula (ex.: elo.instituicao.org.br). */
+    /** Vazio quando a instituição não tem domínio de e-mail próprio (só entra por cadastro, ADR-052). */
+    dominio: textoOpcional(),
+    /** Sem uso desde o endereço único (ADR-052); a coluna não é apagada. */
     enderecos: textoOpcional(),
+    /** Todo e-mail do domínio pode tentar entrar (ADR-052). Desligada: só e-mails registrados em `acessos`. */
+    entrada_por_dominio: booleano(),
     situacao: z.enum(SITUACOES_INSTITUICAO),
     /** IDs das planilhas no Drive da instituição, em JSON ({"nucleo":"…","auditoria":"…"}). */
     planilhas: texto(),
@@ -46,6 +49,18 @@ export const AdministradoresRede = definirTabela({
     nome: texto(),
   }),
   sigilo: { email: 'pessoal', nome: 'pessoal' },
+});
+
+/** Registro central de acessos (ADR-052): em quais instituições um e-mail pode tentar entrar. Só índice de descoberta. */
+export const Acessos = definirTabela({
+  schema: 'rede',
+  tabela: 'Acessos',
+  esquema: z.object({
+    email: texto(),
+    instituicao: texto(),
+    origem: z.enum(['cadastro', 'administrador_inicial']),
+  }),
+  sigilo: { email: 'pessoal' },
 });
 
 /** Assinatura de cada instituição (ADR-048). Sem linha = isenta. */

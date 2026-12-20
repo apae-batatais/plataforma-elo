@@ -69,7 +69,7 @@ export async function acaoSalvarInstituicao(
         nome: texto(f, 'nome'),
         nomeCompleto: texto(f, 'nomeCompleto'),
         dominio: texto(f, 'dominio').replace(/^@/, ''),
-        enderecos: linhas(texto(f, 'enderecos')).map((e) => e.replace(/^https?:\/\//i, '').replace(/\/.*$/, '')),
+        entradaPorDominio: texto(f, 'entradaPorDominio') === '1',
         pasta: texto(f, 'pasta'),
         remetenteEmail: texto(f, 'remetenteEmail'),
         administradoresIniciais: linhas(texto(f, 'administradoresIniciais')),

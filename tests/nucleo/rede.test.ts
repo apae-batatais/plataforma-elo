@@ -31,7 +31,6 @@ const franca = (extra: Partial<DadosInstituicao> = {}): DadosInstituicao => ({
   nome: 'Apae Franca',
   nomeCompleto: 'Associação de Pais e Amigos dos Excepcionais de Franca',
   dominio: 'inst-b-exemplo.org.br',
-  enderecos: ['elo.inst-b-exemplo.org.br'],
   pasta: PASTA('A'),
   administradoresIniciais: ['ti@inst-b-exemplo.org.br'],
   unidades: [{ codigo: 'sede', nome: 'Apae Franca (Sede)' }],
@@ -76,7 +75,6 @@ describe('cadastro de instituições', () => {
       codigo: 'apae-franca',
       nome: 'Apae Franca',
       dominio: 'inst-b-exemplo.org.br',
-      enderecos: ['elo.inst-b-exemplo.org.br'],
       situacao: 'preparacao',
       pasta: PASTA('A'),
       administradoresIniciais: ['ti@inst-b-exemplo.org.br'],
@@ -84,25 +82,21 @@ describe('cadastro de instituições', () => {
     });
   });
 
-  it('recusa código, domínio ou endereço repetidos, pasta faltando ou repetida e administrador de outro domínio', async () => {
+  it('recusa código ou domínio repetidos e pasta faltando ou repetida', async () => {
     const op = await operadora();
     await salvarInstituicao(rede, op, franca());
     const outra = (x: Partial<DadosInstituicao>) =>
       franca({
         codigo: 'apae-batatais',
         dominio: 'inst-a-exemplo.org.br',
-        enderecos: ['elo.inst-a-exemplo.org.br'],
         pasta: PASTA('B'),
         administradoresIniciais: [],
         ...x,
       });
     await expect(salvarInstituicao(rede, op, outra({ codigo: 'apae-franca' }))).rejects.toThrow(/código/);
     await expect(salvarInstituicao(rede, op, outra({ dominio: 'inst-b-exemplo.org.br' }))).rejects.toThrow(/domínio/);
-    await expect(salvarInstituicao(rede, op, outra({ enderecos: ['elo.inst-b-exemplo.org.br'] }))).rejects.toThrow(/endereço/);
     await expect(salvarInstituicao(rede, op, outra({ pasta: undefined }))).rejects.toThrow(/link da pasta/);
     await expect(salvarInstituicao(rede, op, outra({ pasta: PASTA('A') }))).rejects.toThrow(/pasta já é de outra/);
-    await expect(salvarInstituicao(rede, op, outra({ administradoresIniciais: ['ti@gmail.com'] }))).rejects.toThrow(/@inst-a-exemplo.org.br/);
-    await expect(salvarInstituicao(rede, op, outra({ enderecos: ['https://elo.x.org.br/'] }))).rejects.toThrow(/sem https/);
     await salvarInstituicao(rede, op, outra({}));
     expect((await instituicoesCadastradas(rede)).map((i) => i.codigo).sort()).toEqual(['apae-batatais', 'apae-franca']);
   });

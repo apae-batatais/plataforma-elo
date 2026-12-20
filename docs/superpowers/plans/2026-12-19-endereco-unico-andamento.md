@@ -7,5 +7,10 @@ Especificação: `docs/especificacao-rede-endereco-unico.md`; ADR-052. Três ent
   `instituicaoAtual()` usa esse código quando existe. Links, redirecionamentos e e-mails do candidato levam o prefixo;
   cookie do candidato com `path: '/'`. Link "Abrir a vitrine de vagas" na lista da Rede. O acesso antigo por endereço
   da instituição continua valendo até a entrega 2.
-- [ ] Entrega 2 de 3 — registro central e entrada única.
+- [x] **Entrega 2 de 3 — registro central e entrada única.** Migração rede `0003` (`rede.acessos`, `entrada_por_dominio`,
+  `dominio` opcional); `src/nucleo/rede/acessos.ts` (regras 2 e 8, registro dos administradores iniciais ao salvar o
+  cadastro); `instituicaoAtual()` pela sessão em produção (sem sessão: `ErroInstituicao` `sem_sessao`); `src/plataforma/entrada.ts`
+  (descoberta, escolha pendente em cookie assinado); `/entrar` genérica, `/entrar/instituicao`; redirecionamento ao
+  `ENDERECO_DO_ELO` no middleware (regra 9); Rede sem "Endereços" e com "Entrada pelo domínio" e contagem de acessos;
+  demonstração com pessoa de duas instituições.
 - [ ] Entrega 3 de 3 — troca sem sair e registro pela Administração.

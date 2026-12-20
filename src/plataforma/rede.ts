@@ -18,6 +18,7 @@ import { aplicarMigracoes, migracoesDaRede, migracoesPendentes } from '@/nucleo/
 import { criarBancoPglite } from '@/nucleo/banco/pglite';
 import { criarBancoNeon } from '@/nucleo/banco/neon';
 import { ErroConfiguracao, INSTITUICOES_DEMONSTRACAO, type ConfigGeral, type Instituicao, type Rede } from '@/nucleo/config';
+import { registrarAcesso } from '@/nucleo/rede/acessos';
 import { instituicoesCadastradas, TABELAS_DA_REDE } from '@/nucleo/rede/rede';
 import { Assinaturas, Instituicoes } from '@/nucleo/rede/tabelas';
 import { hojeEmBrasilia, planoDaInstituicao, somarDias, type PlanoDaInstituicao } from '@/nucleo/rede/assinatura';
@@ -69,6 +70,7 @@ async function montarRede(geral: ConfigGeral): Promise<AplicacaoDaRede | null> {
           nome_completo: i.nomeCompleto,
           dominio: dominioFicticio(i.codigo),
           enderecos: null,
+          entrada_por_dominio: true,
           situacao: 'ativa',
           // Na demonstração cada instituição usa um banco em memória; não há pasta no Drive.
           pasta: null,
@@ -80,6 +82,8 @@ async function montarRede(geral: ConfigGeral): Promise<AplicacaoDaRede | null> {
         autor,
       );
     }
+    // Pessoa fictícia com acesso às duas primeiras instituições: mostra a escolha e a troca (ADR-052).
+    for (const i of INSTITUICOES_DEMONSTRACAO.slice(0, 2)) await registrarAcesso(planilhas, 'demonstracao', 'duas.instituicoes@exemplo.local', i.codigo, 'cadastro');
     // Assinatura fictícia: a primeira instituição fica isenta; a segunda é Intermediário, mensal, vence em 3 dias, com Saúde.
     const segunda = INSTITUICOES_DEMONSTRACAO[1];
     if (segunda) {

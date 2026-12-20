@@ -58,16 +58,28 @@ export function FormularioInstituicao({
       <fieldset className="space-y-3">
         <legend className="font-semibold">Acesso</legend>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Campo rotulo="Domínio dos e-mails" obrigatorio dica="Só e-mails desse domínio entram (ex.: instituicao.org.br).">
-            <input name="dominio" required defaultValue={v('dominio', i?.dominio)} placeholder="instituicao.org.br" className={estiloEntrada} />
+          <Campo rotulo="Domínio dos e-mails" dica="Obrigatório com a entrada pelo domínio ligada (ex.: instituicao.org.br).">
+            <input name="dominio" defaultValue={v('dominio', i?.dominio)} placeholder="instituicao.org.br" className={estiloEntrada} />
           </Campo>
-          <Campo rotulo="Endereços de acesso" dica="Um por linha, sem https:// (ex.: elo.instituicao.org.br).">
-            <textarea name="enderecos" rows={2} defaultValue={v('enderecos', i?.enderecos.join('\n'))} className={estiloEntrada} />
+          <Campo
+            rotulo="Entrada pelo domínio de e-mail"
+            dica="Ligada: todo e-mail terminado em @<domínio> pode entrar. Desligada: só os e-mails cadastrados pela administração da instituição."
+          >
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                name="entradaPorDominio"
+                value="1"
+                defaultChecked={estado.valores ? estado.valores.entradaPorDominio === '1' : i?.entradaPorDominio !== false}
+                className="size-4"
+              />
+              Ligada
+            </label>
           </Campo>
         </div>
         <Campo
           rotulo="Administradores iniciais"
-          dica="E-mails do domínio da instituição, um por linha. Entram mesmo antes da configuração inicial, para aplicar a atualização."
+          dica="Um e-mail por linha, de qualquer domínio (pode ser conta pessoal do Google). Entram mesmo antes da configuração inicial, para aplicar a atualização."
         >
           <textarea
             name="administradoresIniciais"

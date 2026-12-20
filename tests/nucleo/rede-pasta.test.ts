@@ -31,7 +31,6 @@ const dados = (codigo: string, extra: Partial<DadosInstituicao> = {}): DadosInst
   codigo,
   nome: `Apae ${codigo}`,
   dominio: `${codigo}.org.br`,
-  enderecos: [`elo.${codigo}.org.br`],
   administradoresIniciais: [],
   unidades: [{ codigo: 'sede', nome: 'Sede' }],
   pasta: `https://drive.google.com/drive/folders/${PASTA_A}?usp=sharing`,
@@ -64,9 +63,9 @@ describe('link da pasta', () => {
     const { op, linha } = await cadastrar('franca');
     expect(linha.pasta).toBe(PASTA_A);
     expect(linha.planilhas).toEqual({});
-    await expect(salvarInstituicao(rede, op, dados('batatais', { dominio: 'bt.org.br', enderecos: [] }))).rejects.toThrow(/pasta já é de outra/);
-    await expect(salvarInstituicao(rede, op, dados('outra', { pasta: 'lixo', dominio: 'o.org.br', enderecos: [] }))).rejects.toThrow(/link da pasta/);
-    await expect(salvarInstituicao(rede, op, dados('sem', { pasta: '', dominio: 's.org.br', enderecos: [] }))).rejects.toThrow(/link da pasta/);
+    await expect(salvarInstituicao(rede, op, dados('batatais', { dominio: 'bt.org.br' }))).rejects.toThrow(/pasta já é de outra/);
+    await expect(salvarInstituicao(rede, op, dados('outra', { pasta: 'lixo', dominio: 'o.org.br' }))).rejects.toThrow(/link da pasta/);
+    await expect(salvarInstituicao(rede, op, dados('sem', { pasta: '', dominio: 's.org.br' }))).rejects.toThrow(/link da pasta/);
   });
 
   it('alterar o cadastro mantém o ID da pasta de anexos já gravado', async () => {

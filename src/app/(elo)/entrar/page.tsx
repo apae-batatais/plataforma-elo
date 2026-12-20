@@ -14,14 +14,15 @@ import { BotaoGoogle } from './botao-google';
 
 export const metadata: Metadata = { title: 'Entrar' };
 
-async function Moldura({ children }: { children: React.ReactNode }) {
-  const instituicao = await instituicaoAtual();
+/** Na entrada única (produção) ainda não se sabe a instituição: o texto é genérico, sem nome próprio. */
+async function Moldura({ children, comInstituicao = true }: { children: React.ReactNode; comInstituicao?: boolean }) {
+  const instituicao = comInstituicao ? await instituicaoAtual() : { nome: 'Plataforma para organizações da sociedade civil', nomeCompleto: 'Organizações da sociedade civil' };
   return (
     <div className="grid min-h-[calc(100vh-2.5rem)] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
       <section className="flex flex-col justify-between bg-lateral px-8 py-10 text-lateral-texto lg:px-12 lg:py-14">
         <MarcaElo instituicao={instituicao.nome} grande />
         <div className="mt-10 max-w-md lg:mt-0">
-          <p className="text-[1.75rem] font-bold leading-tight text-white lg:text-[2.1rem]">O elo entre os setores da {instituicao.nome}.</p>
+          <p className="text-[1.75rem] font-bold leading-tight text-white lg:text-[2.1rem]">{comInstituicao ? `O elo entre os setores da ${instituicao.nome}.` : 'O elo entre os setores da sua instituição.'}</p>
           <p className="mt-3 text-lateral-suave">
             Os apps da sua instituição em um só lugar: orçamento, requisições, comunicação, avaliação e mais. Cada pessoa vê só o que o seu perfil permite.
           </p>
@@ -59,23 +60,24 @@ const O_QUE_VE: Record<string, string> = {
 
 export default async function Entrar() {
   if (await usuarioLogado()) redirect('/');
-  const app = await obterAplicacao();
+  const geral = configGeral();
 
-  if (app.config.modo === 'producao') {
+  if (geral.modo === 'producao') {
     return (
-      <Moldura>
+      <Moldura comInstituicao={false}>
         <div className="w-full max-w-sm space-y-6">
           <div>
             <h1 className="text-2xl font-bold">Entrar</h1>
-            <p className="mt-1.5 text-texto-suave">Use a sua conta institucional do Google, terminada em @{app.config.dominio}.</p>
+            <p className="mt-1.5 text-texto-suave">Use a conta de e-mail que a sua instituição cadastrou no Elo.</p>
           </div>
-          <BotaoGoogle clientId={app.config.googleClientId} dominio={app.config.dominio} />
-          <p className="text-sm text-texto-suave">Sem acesso? Peça à administração da plataforma para cadastrar o seu e-mail e o seu perfil.</p>
+          <BotaoGoogle clientId={geral.googleClientId} />
+          <p className="text-sm text-texto-suave">Sem acesso? Peça à administração da sua instituição para cadastrar o seu e-mail e o seu perfil.</p>
         </div>
       </Moldura>
     );
   }
 
+  const app = await obterAplicacao();
   const instituicoes = (await instituicoesDoElo(configGeral())).filter((i) => i.situacao === 'ativa');
   const [usuarios, atribuicoes, perfis, servicos, areas] = await lerTabelas(app.planilhas, [Usuarios, Atribuicoes, Perfis, Servicos, Areas] as const);
   const nomePerfil = new Map(perfis.todos().map((p) => [p.codigo, p.nome]));

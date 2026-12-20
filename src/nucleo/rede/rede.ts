@@ -4,7 +4,7 @@
  *
  * Regras:
  * - Só quem administra a rede altera o cadastro (permissão "rede.instituicoes.gerenciar").
- * - Código, endereços de acesso e domínio de cada instituição são únicos na rede.
+ * - Código e domínio de cada instituição são únicos na rede (o endereço de acesso é um só, ADR-052).
  * - Nada é apagado: instituição que sai fica "suspensa"; administrador que sai fica inativo.
  * - Toda alteração registra auditoria (colunas, nunca valores).
  * - A conferência só lê a configuração de perfis e permissões; nunca pessoas,
@@ -22,7 +22,8 @@ import { conferirEstrutura, prepararEstrutura, type EstruturaDosModulos, type Re
 import { emailDoDominio, ErroEmail, type EnviadorDeEmail } from '@/nucleo/email/email';
 import { RegistrosAuditoria } from '@/nucleo/estrutura/tabelas';
 import { appsLiberados, COMPLEMENTOS, type Complemento } from './planos';
-import { AdministradoresRede, Assinaturas, Instituicoes, Pagamentos, SITUACOES_INSTITUICAO, type RegInstituicao } from './tabelas';
+import { contagemDeAcessos, sincronizarAdministradoresIniciais } from './acessos';
+import { Acessos, AdministradoresRede, Assinaturas, Instituicoes, Pagamentos, SITUACOES_INSTITUICAO, type RegInstituicao } from './tabelas';
 
 export class ErroRede extends Error {}
 
@@ -31,7 +32,7 @@ export const PERMISSAO_ASSINATURAS = 'rede.assinaturas.gerenciar';
 const PERFIL_REDE = 'administrador_rede';
 
 /** Tabelas do banco da Operadora (a auditoria da rede fica no mesmo banco). */
-export const TABELAS_DA_REDE = [Instituicoes, AdministradoresRede, Assinaturas, Pagamentos, RegistrosAuditoria] as const;
+export const TABELAS_DA_REDE = [Instituicoes, AdministradoresRede, Assinaturas, Pagamentos, Acessos, RegistrosAuditoria] as const;
 
 /**
  * Quem administra a rede: os administradores ativos do banco e os iniciais
@@ -113,8 +114,10 @@ export function instituicaoDoRegistro(r: RegInstituicao): Instituicao {
     codigo: r.codigo,
     nome: r.nome,
     nomeCompleto: r.nome_completo ?? r.nome,
-    dominio: r.dominio.toLowerCase(),
-    enderecos: lista(r.enderecos),
+    dominio: (r.dominio ?? '').toLowerCase(),
+    // Sem uso desde o endereço único (ADR-052): a instituição vem da sessão, não do endereço.
+    enderecos: [],
+    entradaPorDominio: r.entrada_por_dominio !== false,
     situacao: r.situacao,
     planilhas,
     pasta: r.pasta ?? undefined,
@@ -143,6 +146,8 @@ export async function instituicoesCadastradas(p: Dados): Promise<Instituicao[]> 
 // ---------------------------------------------------------------------------
 
 export interface LinhaInstituicao extends Instituicao {
+  /** Acessos cadastrados no registro central (só a contagem). */
+  acessos: number;
   id: string;
   versao: number;
 }
@@ -150,11 +155,13 @@ export interface LinhaInstituicao extends Instituicao {
 export async function painelDaRede(p: Dados, quem: Autorizador) {
   exigir(quem);
   const [inst, admins] = await lerTabelas(p, [Instituicoes, AdministradoresRede] as const);
+  const acessos = await contagemDeAcessos(p);
   return {
     instituicoes: inst
       .ativos()
       .map((r) => ({
         ...instituicaoDoRegistro(r as RegInstituicao),
+        acessos: acessos.get(r.codigo) ?? 0,
         id: r.id,
         versao: r.versao,
       }))
@@ -178,8 +185,9 @@ export const esquemaCadastro = z.object({
     .regex(/^[a-z0-9_-]{2,40}$/, 'O código usa só letras minúsculas, números, - e _ (ex.: instituicao-exemplo).'),
   nome: z.string().trim().min(3, 'Informe o nome curto (ex.: Instituição Exemplo).'),
   nomeCompleto: z.string().trim().optional(),
-  dominio: z.string().trim().toLowerCase().regex(DOMINIO, 'Informe o domínio dos e-mails, sem @ (ex.: instituicao.org.br).'),
-  enderecos: z.array(z.string().trim().toLowerCase().regex(DOMINIO, 'Endereço inválido: use só o endereço, sem https:// (ex.: elo.instituicao.org.br).')),
+  /** Obrigatório só com "Entrada pelo domínio" ligada (ou com e-mail de envio); vazio quando a instituição não tem domínio. */
+  dominio: z.string().trim().toLowerCase().refine((v) => v === '' || DOMINIO.test(v), 'Informe o domínio dos e-mails, sem @ (ex.: instituicao.org.br).'),
+  entradaPorDominio: z.boolean().default(true),
   /** Link da pasta no Drive compartilhado (ou o ID): o Elo cria as planilhas dentro dela (ADR-018). */
   pasta: z.string().trim().optional(),
   administradoresIniciais: z.array(z.email('E-mail de administrador inválido.')),
@@ -201,10 +209,9 @@ export async function salvarInstituicao(p: Dados, quem: Autorizador, dados: Dado
   // O cadastro guarda só o ID da pasta de anexos que o Elo cria (o resto vive no banco da instituição).
   const planilhas = alvo ? instituicaoDoRegistro(alvo as RegInstituicao).planilhas : {};
   if (!pasta) throw new ErroRede('Informe o link da pasta da instituição no Drive compartilhado.');
-  for (const e of d.administradoresIniciais) {
-    if (!e.toLowerCase().endsWith(`@${d.dominio}`)) throw new ErroRede(`O administrador ${e} precisa ter e-mail @${d.dominio}.`);
-  }
-
+  // Administradores iniciais podem ter e-mail de qualquer domínio (ADR-052); ficam no registro central.
+  if (d.entradaPorDominio && !d.dominio) throw new ErroRede('Informe o domínio dos e-mails, ou desligue a "Entrada pelo domínio de e-mail".');
+  if (d.remetenteEmail && !d.dominio) throw new ErroRede('Informe o domínio da instituição: o e-mail de envio precisa ser dele.');
   if (d.remetenteEmail && !emailDoDominio(d.remetenteEmail, d.dominio))
     throw new ErroRede(`O e-mail de envio precisa ser do domínio da instituição (ex.: nao-responda@${d.dominio}).`);
 
@@ -213,17 +220,15 @@ export async function salvarInstituicao(p: Dados, quem: Autorizador, dados: Dado
     .filter((x) => x.id !== existente?.id)
     .map((x) => instituicaoDoRegistro(x as RegInstituicao));
   if (outras.some((o) => o.codigo === d.codigo)) throw new ErroRede(`Já existe uma instituição com o código "${d.codigo}".`);
-  if (outras.some((o) => o.dominio === d.dominio)) throw new ErroRede(`O domínio ${d.dominio} já é de outra instituição.`);
+  if (d.dominio && outras.some((o) => o.dominio === d.dominio)) throw new ErroRede(`O domínio ${d.dominio} já é de outra instituição.`);
   if (pasta && outras.some((o) => o.pasta === pasta)) throw new ErroRede('Essa pasta já é de outra instituição.');
-  const repetido = d.enderecos.find((e) => outras.some((o) => o.enderecos.includes(e)));
-  if (repetido) throw new ErroRede(`O endereço ${repetido} já é de outra instituição.`);
 
   const campos = {
     codigo: d.codigo,
     nome: d.nome,
     nome_completo: d.nomeCompleto || null,
-    dominio: d.dominio,
-    enderecos: d.enderecos.join(', ') || null,
+    dominio: d.dominio || null,
+    entrada_por_dominio: d.entradaPorDominio,
     planilhas: JSON.stringify(planilhas),
     pasta,
     remetente_email: d.remetenteEmail || null,
@@ -238,6 +243,7 @@ export async function salvarInstituicao(p: Dados, quem: Autorizador, dados: Dado
       entidade: 'Instituicoes',
       registroId: novo.id,
     });
+    await sincronizarAdministradoresIniciais(p, quem, d.codigo, d.administradoresIniciais);
     return novo.id;
   }
   if (!alvo || !alvo.ativo) throw new ErroRede('Instituição não encontrada.');
@@ -251,6 +257,7 @@ export async function salvarInstituicao(p: Dados, quem: Autorizador, dados: Dado
       registroId: existente.id,
       detalhes: { colunas: colunasAlteradas },
     });
+  await sincronizarAdministradoresIniciais(p, quem, d.codigo, d.administradoresIniciais);
   return existente.id;
 }
 

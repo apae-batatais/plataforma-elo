@@ -49,7 +49,7 @@ describe('cadastro da rede no banco', () => {
   it('o código da instituição é único no banco (a regra da aplicação e a trava do banco)', async () => {
     const quem = await operadora();
     await salvarInstituicao(rede, quem, dados);
-    await expect(salvarInstituicao(rede, quem, { ...dados, dominio: 'outro.org.br', enderecos: [], administradoresIniciais: [] })).rejects.toThrow(/código/);
+    await expect(salvarInstituicao(rede, quem, { ...dados, dominio: 'outro.org.br', administradoresIniciais: [] })).rejects.toThrow(/código/);
   });
 });
 
