@@ -13,7 +13,7 @@ name: Fluxo
 
 on:
   issues:
-    types: [opened, labeled, unlabeled]
+    types: [opened, closed, labeled, unlabeled]
   pull_request:
     types: [opened, reopened, edited, labeled, unlabeled, ready_for_review, converted_to_draft, closed]
   workflow_run:
@@ -37,7 +37,8 @@ jobs:
     runs-on: ubuntu-latest
     # Só roda quando o evento pode mudar uma etapa (job pulado não gasta minutos):
     # - issue aberta pela Diretoria ou por uma automação (repositório público: issue de outra pessoa
-    #   não vira proposta), ou etiqueta "etapa: …" posta ou tirada;
+    #   não vira proposta), issue fechada fora do fluxo (vira "Encerrada sem entrega", #430),
+    #   ou etiqueta "etapa: …" posta ou tirada;
     # - PR de proposta (linha "Especifica #n" ou "Entrega #n" no texto, ou etiqueta de tipo já posta),
     #   fora de forks; o Fluxo põe a etiqueta de tipo a partir da linha (#316); etiqueta posta ou tirada
     #   num PR só conta se for de tipo ("pergunta aberta" e "falha de agente" não movem etapa);
@@ -45,6 +46,7 @@ jobs:
     if: >-
       (github.event_name == 'issues' &&
         ((github.event.action == 'opened' && (github.event.issue.user.login == 'diretoria823' || github.event.issue.user.type == 'Bot')) ||
+          github.event.action == 'closed' ||
           startsWith(github.event.label.name, 'etapa: '))) ||
       (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository &&
         (contains(github.event.pull_request.body, 'Especifica #') || contains(github.event.pull_request.body, 'Entrega #') ||
