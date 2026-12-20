@@ -81,6 +81,7 @@ Owner põe a etiqueta ao registrar a proposta; a Diretoria pode trocar a qualque
 | Entrega em aprovação | PR de entrega ("PR: entrega", "Entrega #n") aberto, já verificado; a prévia é publicada em seguida | **Diretoria** |
 | Aprovada | Merge do PR de entrega (a issue é fechada) | fila da publicação |
 | Publicada | Publicação oficial semanal com sucesso | — |
+| Encerrada sem entrega | Issue fechada fora do fluxo (decisão sem PR de entrega, ou "não planejada") | — |
 
 As colunas em negrito são a caixa de entrada da Diretoria. A etapa de cada issue fica numa
 etiqueta `etapa: …` e é copiada para o quadro pela automação `.github/workflows/fluxo.yml`. Se o
@@ -270,7 +271,7 @@ quadro é criado uma vez pela Diretoria:
    Anote o número que aparece no endereço (`.../projects/<número>`).
 2. **Colunas**: no campo Status, deixe exatamente estas opções, nesta ordem: Proposta,
    Especificação em aprovação, Pronta para construir, Em construção, Entrega em aprovação,
-   Aprovada, Publicada.
+   Aprovada, Publicada, Encerrada sem entrega.
 3. **Desligar as automações próprias do quadro**: menu ⋯ → Workflows → desligue "Item closed",
    "Pull request merged" e as demais que mudam o Status.
 4. **Chave de acesso**: github.com/settings/personal-access-tokens → Generate new token

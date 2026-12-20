@@ -324,4 +324,26 @@ describe('podeConstruir', () => {
     expect(mudancas({ tipo: 'pr_merge', texto: 'Entrega: Saúde (1 de 3)\nEntrega #68', etiquetas })).toEqual([{ issue: 68, etapa: 'Pronta para construir' }]);
     expect(mudancas({ tipo: 'pr_merge', texto: 'Entrega: Saúde (3 de 3)\nEntrega #68', etiquetas })).toEqual([{ issue: 68, etapa: 'Aprovada', fechar: true }]);
   });
+
+  it('entrega parcial com texto depois do total, como "(2 de 3 da #424)", não fecha a proposta', () => {
+    expect(entregaParcial('Registro central e entrada única (2 de 3 da #424)\nEntrega #424')).toBe(true);
+    expect(entregaParcial('Troca sem sair (3 de 3 da #424)\nEntrega #424')).toBe(false);
+    expect(entregaParcial('Entrega: algo (de 3)\nEntrega #1')).toBe(false);
+  });
+
+  it('issue fechada fora do fluxo vai para "Encerrada sem entrega"; a que já terminou ou não tem etapa fica como está (#430)', () => {
+    expect(etapaDaEtiqueta('etapa: encerrada sem entrega')).toBe('Encerrada sem entrega');
+    for (const etapa of ['proposta', 'especificação em aprovação', 'pronta para construir', 'em construção', 'entrega em aprovação'])
+      expect(mudancas({ tipo: 'issue_fechada', numero: 9, etiquetas: [`etapa: ${etapa}`, 'app: rede'] }), etapa).toEqual([{ issue: 9, etapa: 'Encerrada sem entrega' }]);
+    for (const etapa of ['aprovada', 'publicada', 'encerrada sem entrega'])
+      expect(mudancas({ tipo: 'issue_fechada', numero: 9, etiquetas: [`etapa: ${etapa}`] }), etapa).toEqual([]);
+    expect(mudancas({ tipo: 'issue_fechada', numero: 9, etiquetas: ['pendência da Diretoria'] })).toEqual([]);
+  });
+
+  it('ao fechar a issue, troca a etiqueta de etapa e mantém as outras', async () => {
+    const issues: Issue[] = [{ number: 60, state: 'closed', labels: [{ name: 'etapa: proposta' }, { name: 'app: requisições' }], node_id: 'I60' }];
+    const github = githubFalso(issues);
+    await executar({ github, core, context: contexto('issues', { action: 'closed', issue: issues[0] }) });
+    expect(etiquetas(issues[0]).sort()).toEqual(['app: requisições', 'etapa: encerrada sem entrega']);
+  });
 });
