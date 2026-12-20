@@ -14,7 +14,12 @@ export const ETAPAS = [
   'Entrega em aprovação',
   'Aprovada',
   'Publicada',
+  // Fechada fora do fluxo (decisão sem PR de entrega, "não planejada"): não está mais em andamento (#430).
+  'Encerrada sem entrega',
 ];
+
+/** Etapas em que a issue fechada já terminou o fluxo: fechar nelas não muda nada. */
+const ETAPAS_FINAIS = ['Aprovada', 'Publicada', 'Encerrada sem entrega'];
 
 export const PREFIXO = 'etapa: ';
 
@@ -132,7 +137,8 @@ export function podeConstruir(issue) {
  */
 export function entregaParcial(texto = '') {
   const titulo = String(texto).split('\n')[0];
-  const m = titulo.match(/\((\d+)\s+de\s+(\d+)\)/i);
+  // "(1 de 3)" ou "(1 de 3 da #424)": o que vem depois do total não muda nada.
+  const m = titulo.match(/\((\d+)\s+de\s+(\d+)\b[^)]*\)/i);
   return Boolean(m) && Number(m[1]) < Number(m[2]);
 }
 
@@ -141,6 +147,13 @@ export function mudancas(evento) {
     const etiquetas = (evento.etiquetas ?? []).map((e) => e.toLowerCase());
     if (etiquetas.some((e) => e.startsWith(PREFIXO)) || etiquetas.includes('pendência da diretoria')) return [];
     return [{ issue: evento.numero, etapa: 'Proposta' }];
+  }
+  if (evento.tipo === 'issue_fechada') {
+    // Fechada por alguém fora do fluxo (o fechamento do fluxo usa o GITHUB_TOKEN e não chega aqui).
+    // Issue sem etapa (pendência da Diretoria, tarefa de esteira) fica como está.
+    const etapa = (evento.etiquetas ?? []).map(etapaDaEtiqueta).find(Boolean);
+    if (!etapa || ETAPAS_FINAIS.includes(etapa)) return [];
+    return [{ issue: evento.numero, etapa: 'Encerrada sem entrega' }];
   }
   const pr = tipoDoPR({ etiquetas: evento.etiquetas, texto: evento.texto });
   const saida = [];
@@ -261,6 +274,8 @@ export async function executar({ github, context, core, tokenQuadro, numeroQuadr
     const etiquetas = p.issue.labels.map((l) => l.name);
     lista = mudancas({ tipo: 'issue_aberta', numero: p.issue.number, etiquetas });
     if (etiquetas.some((e) => etapaDaEtiqueta(e))) sincronizar.push(p.issue.number);
+  } else if (nome === 'issues' && p.action === 'closed') {
+    lista = mudancas({ tipo: 'issue_fechada', numero: p.issue.number, etiquetas: p.issue.labels.map((l) => l.name) });
   } else if (nome === 'issues' && (p.action === 'labeled' || p.action === 'unlabeled')) {
     if (etapaDaEtiqueta(p.label?.name ?? '')) sincronizar.push(p.issue.number);
   } else if (nome === 'pull_request') {
