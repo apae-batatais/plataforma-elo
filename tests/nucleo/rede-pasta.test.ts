@@ -230,7 +230,7 @@ describe('instituição sem Google Workspace (ADR-053)', () => {
 
   it('recusa tirar a pasta de quem já tem anexos', async () => {
     const { op, linha } = await cadastrar('franca');
-    await garantirPastaDeAnexos(rede, op, pastas, (await instituicoesCadastradas(rede, op)).find((i) => i.codigo === 'franca')!, { id: linha.id, versao: linha.versao });
+    await garantirPastaDeAnexos(rede, op, pastas, (await instituicoesCadastradas(rede)).find((i) => i.codigo === 'franca')!, { id: linha.id, versao: linha.versao });
     const atual = (await painelDaRede(rede, op)).instituicoes.find((i) => i.codigo === 'franca')!;
     await expect(salvarInstituicao(rede, op, dados('franca', { pasta: '' }), { id: atual.id, versao: atual.versao })).rejects.toThrow(/já tem anexos guardados/);
   });
@@ -243,7 +243,7 @@ describe('instituição sem Google Workspace (ADR-053)', () => {
   it('Aplicar atualização sem pasta não falha e não cria nada', async () => {
     const op = await operadora();
     await salvarInstituicao(rede, op, minimo('pequena'));
-    const inst = (await instituicoesCadastradas(rede, op)).find((i) => i.codigo === 'pequena')!;
+    const inst = (await instituicoesCadastradas(rede)).find((i) => i.codigo === 'pequena')!;
     const linha = (await painelDaRede(rede, op)).instituicoes.find((i) => i.codigo === 'pequena')!;
     const r = await garantirPastaDeAnexos(rede, op, pastas, inst, { id: linha.id, versao: linha.versao });
     expect(r.criadas).toEqual([]);
@@ -253,7 +253,7 @@ describe('instituição sem Google Workspace (ADR-053)', () => {
   it('a conferência sem pasta não é erro e explica o que falta', async () => {
     const op = await operadora();
     await salvarInstituicao(rede, op, minimo('pequena'));
-    const inst = (await instituicoesCadastradas(rede, op)).find((i) => i.codigo === 'pequena')!;
+    const inst = (await instituicoesCadastradas(rede)).find((i) => i.codigo === 'pequena')!;
     const c = await conferirInstituicao(op, null, inst, ESTRUTURA_DOS_MODULOS, pastas);
     expect(c.pasta?.ok).toBe(true);
     expect(c.pasta?.mensagem).toMatch(/Sem pasta no Drive/);
