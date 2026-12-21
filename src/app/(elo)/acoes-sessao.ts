@@ -9,7 +9,17 @@ import { Usuarios } from '@/nucleo/estrutura/tabelas';
 import { conferirLoginGoogle, ErroLogin } from '@/nucleo/sessao/google';
 import type { Instituicao } from '@/nucleo/config';
 import { aplicacaoDa, obterAplicacao } from '@/plataforma/aplicacao';
-import { descobrirInstituicoes, escolhaPendente, instituicoesParaTroca, guardarEscolhaPendente, lembrarInstituicao, limparEscolhaPendente, MENSAGEM_SEM_ACESSO } from '@/plataforma/entrada';
+import {
+  descobrirInstituicoes,
+  escolhaPendente,
+  guardarDominioConfirmado,
+  guardarEscolhaPendente,
+  instituicoesParaTroca,
+  lembrarInstituicao,
+  limparDominioConfirmado,
+  limparEscolhaPendente,
+  MENSAGEM_SEM_ACESSO,
+} from '@/plataforma/entrada';
 import { COOKIE_INSTITUICAO_DEMONSTRACAO, configGeral } from '@/plataforma/instituicao';
 import { instituicoesDoElo } from '@/plataforma/rede';
 import { encerrarSessao, iniciarSessao, usuarioLogado } from '@/plataforma/sessao';
@@ -35,7 +45,8 @@ export async function entrarNaDemonstracao(formulario: FormData) {
 export async function escolherInstituicaoDemonstracao(formulario: FormData) {
   if (configGeral().modo !== 'demonstracao') throw new Error('A escolha de instituição só existe na demonstração.');
   const codigo = String(formulario.get('instituicao') ?? '');
-  if (!(await instituicoesDoElo(configGeral())).some((i) => i.codigo === codigo && i.situacao === 'ativa')) throw new Error('Instituição fictícia não encontrada.');
+  if (!(await instituicoesDoElo(configGeral())).some((i) => i.codigo === codigo && i.situacao === 'ativa'))
+    throw new Error('Instituição fictícia não encontrada.');
   (await cookies()).set(COOKIE_INSTITUICAO_DEMONSTRACAO, codigo, { httpOnly: true, sameSite: 'lax', path: '/' });
   await encerrarSessao();
   redirect('/entrar');
@@ -56,6 +67,7 @@ export async function entrarComGoogle(credencial: string): Promise<{ erro?: stri
       await guardarEscolhaPendente(id.email, id.nome, id.hd);
       return { destino: '/entrar/instituicao' };
     }
+    await guardarDominioConfirmado(id.email, id.hd);
     await abrirNaInstituicao(id.email, id.nome, instituicoes[0]);
     return {};
   } catch (erro) {
@@ -87,7 +99,9 @@ export async function escolherInstituicao(formulario: FormData) {
   const { instituicoes } = await descobrirInstituicoes(pendente.email, pendente.hd).catch(() => ({ instituicoes: [] as Instituicao[] }));
   const escolhida = instituicoes.find((i) => i.codigo === codigo);
   if (!escolhida) redirect('/entrar/instituicao?erro=1');
-  if (configGeral().modo === 'demonstracao') (await cookies()).set(COOKIE_INSTITUICAO_DEMONSTRACAO, escolhida.codigo, { httpOnly: true, sameSite: 'lax', path: '/' });
+  if (configGeral().modo === 'demonstracao')
+    (await cookies()).set(COOKIE_INSTITUICAO_DEMONSTRACAO, escolhida.codigo, { httpOnly: true, sameSite: 'lax', path: '/' });
+  await guardarDominioConfirmado(pendente.email, pendente.hd);
   await abrirNaInstituicao(pendente.email, pendente.nome, escolhida);
   redirect('/');
 }
@@ -103,7 +117,8 @@ export async function trocarInstituicao(formulario: FormData) {
   const possiveis = await instituicoesParaTroca(usuario.email).catch(() => [] as Instituicao[]);
   const escolhida = possiveis.find((i) => i.codigo === codigo);
   if (!escolhida) redirect('/trocar-instituicao?erro=1');
-  if (configGeral().modo === 'demonstracao') (await cookies()).set(COOKIE_INSTITUICAO_DEMONSTRACAO, escolhida.codigo, { httpOnly: true, sameSite: 'lax', path: '/' });
+  if (configGeral().modo === 'demonstracao')
+    (await cookies()).set(COOKIE_INSTITUICAO_DEMONSTRACAO, escolhida.codigo, { httpOnly: true, sameSite: 'lax', path: '/' });
   await abrirNaInstituicao(usuario.email, usuario.nome, escolhida);
   redirect('/');
 }
@@ -111,5 +126,6 @@ export async function trocarInstituicao(formulario: FormData) {
 export async function sair() {
   await encerrarSessao();
   await limparEscolhaPendente();
+  await limparDominioConfirmado();
   redirect('/entrar');
 }
