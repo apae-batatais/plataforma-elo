@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { lerTabela, type Dados } from '@/nucleo/dados/tabela';
-import { contagemDeAcessos, encerrarAcesso, instituicoesPossiveis, registrarAcesso } from '@/nucleo/rede/acessos';
+import { comRegistroDeAcessos, contagemDeAcessos, MENSAGEM_FALHA_REGISTRO, encerrarAcesso, instituicoesPossiveis, registrarAcesso } from '@/nucleo/rede/acessos';
 import { autorizadorDaRede, instituicoesCadastradas, painelDaRede, salvarInstituicao, type DadosInstituicao } from '@/nucleo/rede/rede';
 import { Acessos } from '@/nucleo/rede/tabelas';
 import { RegistrosAuditoria } from '@/nucleo/estrutura/tabelas';
@@ -92,5 +92,62 @@ describe('registro central de acessos (ADR-052)', () => {
   it('só quem administra a rede cadastra', async () => {
     const intruso = await autorizadorDaRede(rede, 'x@y.org', ['rede@operadora.org']);
     await expect(salvarInstituicao(rede, intruso, dados('zeta'))).rejects.toThrow();
+  });
+});
+
+describe('registro acompanhando a tela Acessos (regra 7)', () => {
+  const ativos = async () => (await lerTabela(rede, Acessos)).ativos().map((a) => `${a.email}@${a.instituicao}`);
+
+  it('conceder acesso grava o registro; a pessoa passa a ter a instituição possível', async () => {
+    const insts = await ativas();
+    await comRegistroDeAcessos(rede, 'alfa', 'adm@alfa.org.br', { registrar: ['Nova@Gmail.com'] }, async () => undefined);
+    expect(await ativos()).toEqual(['nova@gmail.com@alfa']);
+    expect((await instituicoesPossiveis(rede, insts, 'nova@gmail.com', undefined)).map((i) => i.codigo)).toEqual(['alfa']);
+  });
+
+  it('encerrar o acesso encerra a linha, sem apagar', async () => {
+    await registrarAcesso(rede, 'x', 'ana@alfa.org.br', 'alfa', 'cadastro');
+    await comRegistroDeAcessos(rede, 'alfa', 'adm@alfa.org.br', { encerrar: ['ana@alfa.org.br'] }, async () => undefined);
+    expect(await ativos()).toEqual([]);
+    expect((await lerTabela(rede, Acessos)).todos()).toHaveLength(1);
+  });
+
+  it('se a ação da instituição falha, o registro novo é desfeito (e o que já existia fica)', async () => {
+    await registrarAcesso(rede, 'x', 'antiga@alfa.org.br', 'alfa', 'cadastro');
+    await expect(
+      comRegistroDeAcessos(rede, 'alfa', 'adm@alfa.org.br', { registrar: ['antiga@alfa.org.br', 'nova@alfa.org.br'] }, async () => {
+        throw new Error('recusou');
+      }),
+    ).rejects.toThrow('recusou');
+    expect(await ativos()).toEqual(['antiga@alfa.org.br@alfa']);
+  });
+
+  it('se o encerramento é seguido de falha da ação, o acesso volta', async () => {
+    await registrarAcesso(rede, 'x', 'ana@alfa.org.br', 'alfa', 'cadastro');
+    await expect(
+      comRegistroDeAcessos(rede, 'alfa', 'adm@alfa.org.br', { encerrar: ['ana@alfa.org.br'] }, async () => {
+        throw new Error('conflito');
+      }),
+    ).rejects.toThrow('conflito');
+    expect(await ativos()).toEqual(['ana@alfa.org.br@alfa']);
+  });
+
+  it('se o registro falha, a ação da instituição nem roda e a mensagem é clara', async () => {
+    let rodou = false;
+    const quebrado = { ...rede, armazenamento: new Proxy({}, { get: () => () => Promise.reject(new Error('banco fora')) }) } as unknown as Dados;
+    await expect(
+      comRegistroDeAcessos(quebrado, 'alfa', 'adm@alfa.org.br', { registrar: ['a@b.com'] }, async () => {
+        rodou = true;
+      }),
+    ).rejects.toThrow(MENSAGEM_FALHA_REGISTRO);
+    expect(rodou).toBe(false);
+  });
+
+  it('a Administração da rede só vê contagens, nunca os e-mails do registro', async () => {
+    await ativas();
+    await registrarAcesso(rede, 'x', 'ana@gmail.com', 'alfa', 'cadastro');
+    const painel = JSON.stringify(await painelDaRede(rede, await operadora()));
+    expect(painel).not.toContain('ana@gmail.com');
+    expect((await contagemDeAcessos(rede)).get('alfa')).toBe(1);
   });
 });

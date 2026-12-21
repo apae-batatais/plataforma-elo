@@ -13,6 +13,7 @@ vi.mock('next/navigation', () => ({
 }));
 vi.mock('next/cache', () => ({ revalidatePath: () => {} }));
 vi.mock('@/plataforma/sessao', () => ({ usuarioLogado: async () => ({ autorizador: {} }) }));
+vi.mock('@/plataforma/registro-acessos', () => ({ comRegistroDeAcessos: async (_i: string, _a: string, _m: unknown, acao: () => Promise<unknown>) => acao() }));
 vi.mock('@/plataforma/aplicacao', () => ({ obterAplicacao: async () => ({ planilhas: {}, config: { modo: 'demonstracao' } }) }));
 vi.mock('@/nucleo/acesso/gestao', async (original) => ({ ...(await original<typeof import('@/nucleo/acesso/gestao')>()), excluirArea: () => efeito() }));
 

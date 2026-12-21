@@ -5,6 +5,7 @@
  * ao abrir (por cima), mostra nome e perfis, tema, versão e "Sair da plataforma".
  * Fecha com Esc (devolvendo o foco ao botão), ao clicar fora e ao sair.
  */
+import Link from 'next/link';
 import { useEffect, useId, useRef, useState } from 'react';
 import { NOME_PLATAFORMA, textoVersao } from './marca';
 import { IconeMaisOpcoes, IconeSair } from './icones';
@@ -25,7 +26,21 @@ export function iniciaisDoNome(nome: string): string {
     .join('');
 }
 
-export function MenuUsuario({ usuario, sair, recolhido = false }: { usuario: UsuarioMenu; sair: () => Promise<void>; recolhido?: boolean }) {
+export function MenuUsuario({
+  usuario,
+  sair,
+  recolhido = false,
+  instituicao,
+  podeTrocar = false,
+}: {
+  usuario: UsuarioMenu;
+  sair: () => Promise<void>;
+  recolhido?: boolean;
+  /** Nome da instituição atual, mostrado no item de troca. */
+  instituicao?: string;
+  /** Só quem tem acesso a mais de uma instituição vê "Trocar de instituição" (ADR-052). */
+  podeTrocar?: boolean;
+}) {
   const [aberto, setAberto] = useState(false);
   const raiz = useRef<HTMLDivElement>(null);
   const botao = useRef<HTMLButtonElement>(null);
@@ -63,6 +78,19 @@ export function MenuUsuario({ usuario, sair, recolhido = false }: { usuario: Usu
             <p className="text-xs font-medium text-texto-suave">Tema</p>
             <SeletorTema />
           </div>
+          {podeTrocar && (
+            <Link
+              href="/trocar-instituicao"
+              onClick={(e) => {
+                if (!window.confirm('O que você não salvou nesta tela será perdido. Continuar?')) e.preventDefault();
+                else setAberto(false);
+              }}
+              className="block min-h-11 rounded-md px-2 py-1.5 text-sm font-semibold text-texto hover:bg-superficie-2"
+            >
+              Trocar de instituição
+              {instituicao && <span className="block text-xs font-normal text-texto-suave">Atual: {instituicao}</span>}
+            </Link>
+          )}
           <p className="text-[0.75rem] text-texto-suave">
             {NOME_PLATAFORMA} · {textoVersao()}
           </p>

@@ -37,7 +37,6 @@ export default async function Acessos({ searchParams }: { searchParams: Promise<
   const podeExcluir = usuario.autorizador.temPermissao('core.acessos.excluir');
   const app = await obterAplicacao();
   const [painel, est] = await Promise.all([painelDeAcessos(app.planilhas, usuario.autorizador), situacaoDaEstrutura()]);
-  const dominio = app.config.modo === 'producao' ? app.config.dominio : null;
   const ativos = painel.usuarios.filter((u) => u.ativo);
   const inativos = painel.usuarios.filter((u) => !u.ativo);
 
@@ -113,7 +112,7 @@ export default async function Acessos({ searchParams }: { searchParams: Promise<
                 <Campo rotulo="Nome completo" obrigatorio>
                   <input name="nome" required autoComplete="off" className={estiloEntrada} />
                 </Campo>
-                <Campo rotulo="E-mail" obrigatorio dica={dominio ? `Precisa terminar em @${dominio}.` : undefined}>
+                <Campo rotulo="E-mail" obrigatorio dica="Pode ser de qualquer domínio (por exemplo, uma conta pessoal do Google).">
                   <input name="email" type="email" required autoComplete="off" className={estiloEntrada} />
                 </Campo>
                 <Campo rotulo="Perfil" dica="Vale para toda a instituição. Para um perfil só de uma unidade, área ou serviço, use depois “Atribuir perfil”.">
@@ -139,7 +138,7 @@ export default async function Acessos({ searchParams }: { searchParams: Promise<
               titulo="Dar acesso a várias pessoas de uma vez"
               descricao="Cole uma lista copiada da planilha (nome, e-mail, perfil e onde vale), confira e confirme."
             >
-              <CadastroDeUsuariosEmLote conferir={acaoConferirUsuariosEmLote} cadastrar={acaoCadastrarUsuariosEmLote} dominio={dominio} />
+              <CadastroDeUsuariosEmLote conferir={acaoConferirUsuariosEmLote} cadastrar={acaoCadastrarUsuariosEmLote} dominio={null} />
             </JanelaFormulario>
             <JanelaFormulario
               rotulo="Atribuir perfil"

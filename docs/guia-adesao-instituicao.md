@@ -13,7 +13,7 @@ orçamento da instituição.
 | --- | --- | --- |
 | 1 | Conferir o que é preciso ter | Instituição |
 | 2 | Assinar o termo de adesão | Diretoria da instituição e da Operadora |
-| 3 | Criar o endereço `elo.<domínio>` | TI da instituição e Operadora |
+| 3 | Endereço de acesso (único, nada a criar) | Operadora |
 | 4 | Criar o Drive compartilhado e enviar o link | TI da instituição |
 | 5 | Restringir os membros do Drive | TI da instituição |
 | 6 | Cadastrar, conferir e ativar | Operadora |
@@ -21,7 +21,8 @@ orçamento da instituição.
 
 ## 1. Antes de começar
 - Google Workspace com **domínio próprio** (e-mails como `nome@modelo.exemplo.org.br`). Só e-mails
-  desse domínio entram no Elo.
+  desse domínio podem entrar pela opção "Entrada pelo domínio"; outros e-mails (inclusive contas
+  pessoais do Google) entram se a Administração da plataforma os cadastrar em Acessos.
 - Uma pessoa da **TI** (ou quem cuide do domínio e do Google Workspace).
 - Uma pessoa da **Diretoria** para assinar o termo e indicar o(s) administrador(es) inicial(is).
 
@@ -30,10 +31,10 @@ Assine o termo (`docs/termo-adesao.md` é o modelo) **antes de qualquer dado rea
 A instituição é a controladora dos dados (LGPD) e a Operadora, a operadora.
 
 ## 3. Endereço
-1. A TI cria no DNS do domínio um registro **CNAME** de `elo.<domínio>` (ex.:
-   `elo.modelo.exemplo.org.br`) para o endereço do Elo que a Operadora informar.
-2. A Operadora inclui esse endereço no site (Netlify) e no login do Google. Quando a Operadora
-   avisar, o endereço abre.
+Todas as instituições entram pelo **mesmo endereço do Elo** (ADR-052); a instituição não cria DNS nem
+domínio próprio para o Elo. Depois do login com o Google, o Elo descobre a instituição da pessoa pelo
+registro central da rede, que é atualizado quando a Administração da plataforma dá o acesso. Quem tem
+mais de uma instituição escolhe e troca pelo menu da pessoa. A Operadora informa o endereço.
 
 ## 4. Drive compartilhado da instituição (só fotos, vídeos e currículos)
 Os dados do Elo ficam num **banco de dados** (Postgres, ADR-042), criado pela Operadora para a
@@ -59,12 +60,12 @@ banco, e só o Elo, com as permissões de cada pessoa, os lê.
 ## 6. O que a Operadora faz
 Na área da rede (Rede › Instituições), a Administração da rede:
 1. **Cadastra** a instituição (fica "em preparação"): nome, razão social, domínio dos e-mails,
-   endereço, administradores iniciais, unidades iniciais e o link da pasta. Ao salvar, o Elo confere
+   administradores iniciais (e-mail de qualquer domínio), unidades iniciais e o link da pasta. Ao salvar, o Elo confere
    a pasta e cria a pasta de anexos.
 2. Usa **Conferir**, que testa sem gravar e diz em português o que falta; clica em **Criar banco**
    (o Elo cria o banco da instituição e grava a configuração inicial) e, depois de cada versão nova
    do Elo, em **Atualizar banco** (se pedir) e **Aplicar atualização**.
-3. Com tudo em dia, clica em **Ativar**. A partir daí a equipe entra pelo endereço.
+3. Com tudo em dia, clica em **Ativar**. A partir daí a equipe entra pelo endereço único do Elo.
 
 ## 6b. E-mail de envio (opcional, ADR-027)
 O Elo pode enviar avisos por e-mail, sempre de um endereço institucional do tipo `nao-responda@<domínio>`

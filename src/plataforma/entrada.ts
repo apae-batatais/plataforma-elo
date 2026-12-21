@@ -18,6 +18,9 @@ import { aplicacaoDaRede, instituicoesDoElo } from './rede';
 export const COOKIE_ESCOLHA = 'elo_escolha';
 export const COOKIE_ULTIMA_INSTITUICAO = 'elo_ultima_instituicao';
 const MARCA_ESCOLHA = '__escolha__';
+/** Cookie assinado com o domínio que o Google confirmou no login (`hd`), para a troca de instituição (ADR-052, regra 5). */
+export const COOKIE_DOMINIO_GOOGLE = 'elo_dominio_google';
+const MARCA_DOMINIO = '__dominio__';
 
 export const MENSAGEM_SEM_ACESSO = 'Este e-mail ainda não tem acesso ao Elo. Peça à administração da sua instituição.';
 
@@ -96,4 +99,43 @@ export async function lembrarInstituicao(codigo: string): Promise<void> {
 export async function ordenarPelaUltima(lista: Instituicao[]): Promise<Instituicao[]> {
   const ultima = (await cookies()).get(COOKIE_ULTIMA_INSTITUICAO)?.value;
   return [...lista].sort((a, b) => Number(b.codigo === ultima) - Number(a.codigo === ultima));
+}
+
+/**
+ * Guarda o domínio que o Google confirmou no login (`hd`; vazio em conta pessoal). A troca de instituição usa este valor,
+ * nunca o final do e-mail: conta comum do Google com endereço do domínio não passa pela "entrada pelo domínio" (ADR-052, regra 5).
+ */
+export async function guardarDominioConfirmado(email: string, hd?: string): Promise<void> {
+  (await cookies()).set(COOKIE_DOMINIO_GOOGLE, await assinarSessao(configGeral().segredoSessao, email, '', `${MARCA_DOMINIO}${hd ?? ''}`), {
+    ...opcoesCookie,
+    maxAge: DURACAO_SESSAO_HORAS * 3600,
+  });
+}
+
+/** O `hd` confirmado no login desta pessoa, ou undefined (conta pessoal, cookie ausente ou de outro e-mail). */
+export async function dominioConfirmado(email: string): Promise<string | undefined> {
+  const s = await lerSessao(configGeral().segredoSessao, (await cookies()).get(COOKIE_DOMINIO_GOOGLE)?.value);
+  if (!s?.instituicao?.startsWith(MARCA_DOMINIO) || s.email !== email.trim().toLowerCase()) return undefined;
+  return s.instituicao.slice(MARCA_DOMINIO.length) || undefined;
+}
+
+export async function limparDominioConfirmado(): Promise<void> {
+  (await cookies()).delete(COOKIE_DOMINIO_GOOGLE);
+}
+
+/** Instituições (ativas) a que a pessoa já logada pode trocar: refaz as regras 2 e 3 (ADR-052, regra 6). */
+export async function instituicoesParaTroca(email: string): Promise<Instituicao[]> {
+  return (await descobrirInstituicoes(email, await dominioConfirmado(email))).instituicoes;
+}
+
+/** Barato (só o registro central, sem abrir cada instituição): decide se o menu mostra "Trocar de instituição". */
+export async function temMaisDeUmaInstituicao(email: string): Promise<boolean> {
+  try {
+    const geral = configGeral();
+    const rede = await aplicacaoDaRede(geral);
+    if (!rede) return false;
+    return (await instituicoesPossiveis(rede.planilhas, await instituicoesDoElo(geral), email.trim().toLowerCase(), await dominioConfirmado(email))).length > 1;
+  } catch {
+    return false;
+  }
 }
