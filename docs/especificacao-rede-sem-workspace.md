@@ -53,8 +53,9 @@ Sem coluna nova nem migração. `rede.instituicoes.pasta` e `remetente_email` j�
 
 **Apps (Requisições, Comunicação, Conhecimento, Talentos):** regra 6; sem tela nova.
 
-**Sugestão de usabilidade (decidir depois):** mostrar, na lista de instituições da Rede, um selo "Sem arquivos" e
-"Avisos só no Elo" para a Administração da rede enxergar de relance quem tem o quê.
+**Lista de instituições da Rede** (`src/app/(rede)/rede/page.tsx`): etiqueta pequena **ao lado do nome** da
+instituição: "Sem arquivos" quando não há pasta e "Avisos só no Elo" quando não há e-mail de envio. Sem coluna nova
+(a tabela está no limite de largura em 1366px, #422/#426). Decisão da Diretoria na conferência, 21/12/2026.
 
 ## Documentos a atualizar
 `docs/guia-adesao-instituicao.md` (pasta e e-mail passam a ser opcionais, com o que se perde), `docs/termo-adesao.md`
@@ -67,7 +68,7 @@ do Elo ou de terceiros; migrar arquivos entre pastas.
 
 ## Frentes
 - `regras e dados`: regras 1–5 e 7 com testes (inclui quem pode cadastrar).
-- `telas`: formulário do cadastro, quadro de conferência e ocultar campos de arquivo (regra 6).
+- `telas`: formulário do cadastro, quadro de conferência, etiquetas na lista da Rede e ocultar campos de arquivo (regra 6).
 - `infraestrutura`: nenhuma.
 
 ## Entregas
@@ -77,7 +78,15 @@ Uma só (pequena, conferível na prévia): regras, telas e documentos acima.
 1. Em Rede, cadastrar instituição fictícia só com código, nome e administrador inicial: salva.
 2. Entrar nela e abrir Requisições, Comunicação, Conhecimento e Talentos: nenhum campo de arquivo aparece e nada dá erro.
 3. O cadastro explica, nas seções de arquivos e de e-mail, o que a instituição perde.
-4. Informar uma pasta depois e usar "Aplicar atualização" liga os anexos; tentar tirar a pasta de quem já tem anexos é recusado.
+4. Na lista da Rede, a instituição fictícia mostra as etiquetas "Sem arquivos" e "Avisos só no Elo" ao lado do nome,
+   sem a tabela passar da largura da tela em 1366px.
+5. Informar uma pasta depois e usar "Aplicar atualização" liga os anexos; tentar tirar a pasta de quem já tem anexos é recusado.
+
+## Decisões da Diretoria na conferência (21/12/2026)
+1. Incluir nesta entrega a etiqueta ao lado do nome na lista da Rede (seção Telas).
+2. Confirmado: bloquear a retirada da pasta quando já há anexos (regra 3).
+3. Confirmado: esconder os campos de arquivo e mostrar a dica (regra 6).
+4. Confirmado: uma entrega só.
 
 ## Decisões tomadas sozinho (e o custo se estiverem erradas)
 1. Bloquear a retirada da pasta quando já há anexos (regra 3). Se errada: Administração da rede teria de conseguir
