@@ -1,5 +1,7 @@
 # Termo de adesão ao Elo (modelo)
 
+> Sem pasta no Drive, o Elo não guarda arquivos (fotos, vídeos, currículos enviados, anexos) da instituição (ADR-053).
+
 > **Modelo para revisão da assessoria jurídica.** O Elo não dá parecer jurídico. Tudo em
 > `[a preencher]` depende da Diretoria; nada foi inventado. Os exemplos são fictícios.
 

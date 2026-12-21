@@ -16,7 +16,7 @@ export default async function EditarPublicacao({ params }: { params: Promise<{ i
   const usuario = await usuarioLogado();
   if (!usuario) redirect('/entrar');
   if (!usuario.autorizador.temPermissao('conhecimento.publicar')) redirect('/conhecimento');
-  const { planilhas } = await obterAplicacao();
+  const { planilhas, arquivos } = await obterAplicacao();
   let valor;
   try {
     valor = await publicacaoParaEditar(planilhas, usuario.autorizador, id);
@@ -35,7 +35,7 @@ export default async function EditarPublicacao({ params }: { params: Promise<{ i
         titulo={`Editar “${valor.titulo}”`}
         descricao="Mudar título, resumo, categoria, público ou anexo não pede nova ciência. Mudar o texto ou o teste de uma publicação que já tem registros pede que você escolha."
       />
-      <FormularioPublicacao acao={acaoSalvarPublicacao} iniciarEnvio={acaoIniciarEnvioAnexo} categorias={categorias} perfis={perfis} areas={areas} valor={valor} />
+      <FormularioPublicacao acao={acaoSalvarPublicacao} iniciarEnvio={arquivos ? acaoIniciarEnvioAnexo : undefined} categorias={categorias} perfis={perfis} areas={areas} valor={valor} />
     </div>
   );
 }

@@ -122,7 +122,7 @@ export function assuntoDaRede(): Assunto {
         <Passos
           itens={[
             'Na área da Rede, em Instituições, cadastre a instituição. Ela começa “em preparação”.',
-            'Cole o link da pasta de anexos. Ao salvar, o Elo confere a pasta.',
+            'Se a instituição tem Google Workspace, cole o link da pasta de arquivos (opcional). Ao salvar, o Elo confere a pasta. Sem pasta, a instituição funciona sem fotos, vídeos, currículos e anexos; sem e-mail de envio, os avisos aparecem só dentro do Elo.',
             'Na linha da instituição, clique em Conferir. A tela diz em português o que falta, sem gravar nada.',
             'Clique em Criar banco. O Elo cria o banco da instituição e grava a configuração inicial. Se falhar, a tela mostra o motivo; corrija e use Tentar de novo.',
             'Com tudo em dia, clique em Ativar. A partir daí a equipe entra pelo endereço da instituição.',

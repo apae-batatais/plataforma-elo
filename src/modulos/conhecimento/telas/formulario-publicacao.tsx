@@ -40,7 +40,8 @@ export function FormularioPublicacao({
   valor,
 }: {
   acao: (f: FormData) => Promise<{ erro: string } | undefined>;
-  iniciarEnvio: (a: { mime: string; tamanho: number }) => Promise<{ url?: string; erro?: string }>;
+  /** Ausente quando a instituição não tem pasta de anexos (ADR-053): o campo de anexo não aparece. */
+  iniciarEnvio?: (a: { mime: string; tamanho: number }) => Promise<{ url?: string; erro?: string }>;
   categorias: { codigo: string; nome: string }[];
   perfis: { codigo: string; nome: string }[];
   areas: { codigo: string; nome: string }[];
@@ -122,7 +123,11 @@ export function FormularioPublicacao({
           </label>
         </fieldset>
       )}
-      <CampoAnexo nomeAtual={valor?.anexoNome ?? null} iniciar={iniciarEnvio} aoMudarEnvio={setEnviandoAnexo} />
+      {iniciarEnvio ? (
+        <CampoAnexo nomeAtual={valor?.anexoNome ?? null} iniciar={iniciarEnvio} aoMudarEnvio={setEnviandoAnexo} />
+      ) : (
+        <p className="text-sm text-texto-suave">Anexos não estão ativos nesta instituição.</p>
+      )}
       <fieldset className="space-y-3">
         <legend className="text-sm font-semibold">
           Quem deve ler<span className="ml-0.5 text-erro" aria-hidden="true">*</span>

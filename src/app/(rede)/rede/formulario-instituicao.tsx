@@ -106,21 +106,21 @@ export function FormularioInstituicao({
           />
         </Campo>
         <p className="text-sm text-texto-suave">
-          Quem administra o Google Workspace da instituição precisa autorizar o Elo uma vez (delegação no domínio). O roteiro está no guia de adesão.
+          Sem e-mail de envio, os avisos aparecem só dentro do Elo. Instituições sem Google Workspace ficam assim. Quem administra o Google Workspace da instituição precisa autorizar o Elo uma vez (delegação no domínio). O roteiro está no guia de adesão.
         </p>
       </fieldset>
 
       <fieldset className="space-y-3">
-        <legend className="font-semibold">Pasta no Drive da instituição</legend>
+        <legend className="font-semibold">Arquivos (opcional)</legend>
         <p className="text-sm text-texto-suave">
-          A instituição cria um Drive compartilhado, inclui a conta de serviço do Elo como <strong>Gerente de conteúdo</strong> e envia o link da pasta. Cole-o
+          Só para instituições com Google Workspace. Sem pasta, o Elo funciona normalmente, mas sem fotos, vídeos, currículos enviados e anexos. Dá para
+          informar a pasta depois. A instituição cria um Drive compartilhado, inclui a conta de serviço do Elo como <strong>Gerente de conteúdo</strong> e envia o link da pasta. Cole-o
           aqui: ao salvar, o Elo confere a pasta e cria sozinho a pasta de anexos (fotos e vídeos). Os dados da instituição ficam no banco, não no Drive.
         </p>
         <input type="hidden" name="pasta_anterior" value={i?.pasta ?? ''} />
-        <Campo rotulo="Link da pasta" obrigatorio dica="Pode colar o link copiado do Drive ou só o ID da pasta.">
+        <Campo rotulo="Link da pasta" dica="Pode colar o link copiado do Drive ou só o ID da pasta.">
           <input
             name="pasta"
-            required
             defaultValue={v('pasta', i?.pasta)}
             placeholder="https://drive.google.com/drive/folders/…"
             className={`${estiloEntrada} font-mono text-xs`}

@@ -4,6 +4,8 @@
 - Data: 2026-11-07
 - Complementa: ADR-011 (planilhas), ADR-012 (várias Apaes) e ADR-014 (anexos no Drive)
 
+> Nota: a pasta passou a ser opcional na ADR-053 (instituição sem Google Workspace).
+
 ## Contexto
 
 Hoje cada instituição cria à mão até sete planilhas (Núcleo, Auditoria, Orçamento, Folha,

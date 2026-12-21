@@ -188,7 +188,7 @@ export const esquemaCadastro = z.object({
   /** Obrigatório só com "Entrada pelo domínio" ligada (ou com e-mail de envio); vazio quando a instituição não tem domínio. */
   dominio: z.string().trim().toLowerCase().refine((v) => v === '' || DOMINIO.test(v), 'Informe o domínio dos e-mails, sem @ (ex.: instituicao.org.br).'),
   entradaPorDominio: z.boolean().default(true),
-  /** Link da pasta no Drive compartilhado (ou o ID): o Elo cria as planilhas dentro dela (ADR-018). */
+  /** Opcional (ADR-053). Link da pasta no Drive compartilhado (ou o ID): o Elo cria as planilhas dentro dela (ADR-018). */
   pasta: z.string().trim().optional(),
   administradoresIniciais: z.array(z.email('E-mail de administrador inválido.')),
   /** E-mail de envio dos avisos (ADR-027); vazio = a instituição não envia e-mail pelo Elo. */
@@ -208,7 +208,8 @@ export async function salvarInstituicao(p: Dados, quem: Autorizador, dados: Dado
   const alvo = existente ? tabela.porId(existente.id) : undefined;
   // O cadastro guarda só o ID da pasta de anexos que o Elo cria (o resto vive no banco da instituição).
   const planilhas = alvo ? instituicaoDoRegistro(alvo as RegInstituicao).planilhas : {};
-  if (!pasta) throw new ErroRede('Informe o link da pasta da instituição no Drive compartilhado.');
+  // Pasta opcional (ADR-053): instituição sem Google Workspace funciona sem anexos. Mas quem já tem anexos não perde a pasta.
+  if (!pasta && planilhas.anexos) throw new ErroRede('Esta instituição já tem anexos guardados. Para não perdê-los, mantenha a pasta.');
   // Administradores iniciais podem ter e-mail de qualquer domínio (ADR-052); ficam no registro central.
   if (d.entradaPorDominio && !d.dominio) throw new ErroRede('Informe o domínio dos e-mails, ou desligue a "Entrada pelo domínio de e-mail".');
   if (d.remetenteEmail && !d.dominio) throw new ErroRede('Informe o domínio da instituição: o e-mail de envio precisa ser dele.');
@@ -412,6 +413,7 @@ export async function conferirInstituicao(
       anexos = { ok: false, situacao: 'lixeira', id, mensagem: 'Pasta de anexos: está na lixeira do Drive. Restaure a pasta (o Elo nunca apaga nem recupera sozinho).' };
     else anexos = { ok: true, situacao: 'criada', id, mensagem: 'Pasta de anexos: criada.' };
   }
+  if (!inst.pasta) pasta = { ok: true, mensagem: 'Sem pasta no Drive: a instituição funciona sem fotos, vídeos, currículos e anexos.' };
   if (!p)
     return {
       pasta,
@@ -496,7 +498,8 @@ export async function garantirPastaDeAnexos(
   registro: { id: string; versao: number },
 ): Promise<ResultadoDaPasta> {
   exigir(quem);
-  if (!inst.pasta) throw new ErroRede('Informe o link da pasta da instituição antes de aplicar a atualização.');
+  // Sem pasta (instituição sem Google Workspace, ADR-053): nada a criar; o resto da configuração segue.
+  if (!inst.pasta) return { criadas: [], jaExistiam: [], falhas: [], inst, versao: registro.versao };
   let conferida;
   try {
     conferida = await pastas.conferirPasta(inst.pasta);
