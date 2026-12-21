@@ -968,8 +968,8 @@ coluna de candidato é lida.
 **2. Edição (Divulgação do Talentos).**
 
 - Quem usa: RH/DP ou Diretoria; caminho mais curto: abrir, preencher, "Salvar" (2 cliques por seção).
-- **Estrutura:** a tela hoje tem "Textos" e "Imagens do carrossel". Entram três seções novas, abaixo de
-  "Textos" e acima das imagens ficam as de texto, nesta ordem: "Depoimentos (0 de 3)", "Números de
+- **Estrutura:** a tela hoje tem "Textos" e "Imagens do carrossel". Entram três seções novas, entre "Textos" e as imagens, nesta ordem: "Depoimentos (0 de 3)",
+  "Números de
   impacto (0 de 4)", "Benefícios (0 de 6)", cada uma num `Secao` com formulário próprio e botão próprio
   ("Salvar depoimentos", "Salvar números", "Salvar benefícios"), para uma seção não atrapalhar a outra.
   Todas gravam a mesma linha com a versão lida.
