@@ -510,3 +510,10 @@ Especificação: `docs/especificacao-rede-endereco-unico.md` (ADR-052). Ficou pa
 - [ ] Troca de instituição para candidatos do Talentos.
 - [ ] Remover de vez a coluna `enderecos` do cadastro das instituições (hoje fica sem uso).
 - [ ] Instituição sem Google Workspace: pasta de arquivos (hoje obrigatória no Drive compartilhado) e e-mail de envio (hoje do domínio da instituição). Proposta #427, decidida na conferência de 19/12/2026.
+
+## Instituição sem Google Workspace (proposta #427)
+
+Especificação: `docs/especificacao-rede-sem-workspace.md` (ADR-053). Ficou para depois, por decisão da Diretoria (21/12/2026):
+
+- [ ] Arquivos (fotos, vídeos, currículos) para instituição sem Workspace: pasta no Drive da Operadora ou armazenamento próprio do Elo.
+- [ ] Remetente de e-mail do Elo (domínio da Operadora ou serviço de terceiros) para instituição sem Workspace.
