@@ -305,6 +305,12 @@ export default async function Instituicoes({ searchParams }: { searchParams: Pro
                     <span className="mt-1 block">
                       <Etiqueta tipo={i.bancoConexao ? 'sucesso' : 'info'}>{i.bancoConexao ? 'Com banco' : 'Sem banco'}</Etiqueta>
                     </span>
+                    {(!i.pasta || !i.remetenteEmail) && (
+                      <span className="mt-1 flex flex-wrap gap-1">
+                        {!i.pasta && <Etiqueta tipo="info">Sem arquivos</Etiqueta>}
+                        {!i.remetenteEmail && <Etiqueta tipo="info">Avisos só no Elo</Etiqueta>}
+                      </span>
+                    )}
                     {avisos.get(i.id)?.desatualizada && (
                       <span className="mt-1 block">
                         <Etiqueta tipo="atencao">Estrutura desatualizada</Etiqueta>

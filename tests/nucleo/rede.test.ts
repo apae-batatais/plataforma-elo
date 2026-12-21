@@ -82,7 +82,7 @@ describe('cadastro de instituições', () => {
     });
   });
 
-  it('recusa código ou domínio repetidos e pasta faltando ou repetida', async () => {
+  it('recusa código ou domínio repetidos e pasta repetida', async () => {
     const op = await operadora();
     await salvarInstituicao(rede, op, franca());
     const outra = (x: Partial<DadosInstituicao>) =>
@@ -95,7 +95,6 @@ describe('cadastro de instituições', () => {
       });
     await expect(salvarInstituicao(rede, op, outra({ codigo: 'apae-franca' }))).rejects.toThrow(/código/);
     await expect(salvarInstituicao(rede, op, outra({ dominio: 'inst-b-exemplo.org.br' }))).rejects.toThrow(/domínio/);
-    await expect(salvarInstituicao(rede, op, outra({ pasta: undefined }))).rejects.toThrow(/link da pasta/);
     await expect(salvarInstituicao(rede, op, outra({ pasta: PASTA('A') }))).rejects.toThrow(/pasta já é de outra/);
     await salvarInstituicao(rede, op, outra({}));
     expect((await instituicoesCadastradas(rede)).map((i) => i.codigo).sort()).toEqual(['apae-batatais', 'apae-franca']);

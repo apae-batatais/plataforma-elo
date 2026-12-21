@@ -16,7 +16,7 @@ export default async function NovaPublicacao() {
   const usuario = await usuarioLogado();
   if (!usuario) redirect('/entrar');
   if (!usuario.autorizador.temPermissao('conhecimento.publicar')) redirect('/conhecimento');
-  const { planilhas } = await obterAplicacao();
+  const { planilhas, arquivos } = await obterAplicacao();
   const categorias = (await listarCategorias(planilhas, usuario.autorizador)).filter((c) => c.ativo);
   const { perfis, areas } = await opcoesDePublico(planilhas, usuario.autorizador);
   const gerencia = usuario.autorizador.temPermissao('conhecimento.categorias.gerenciar');
@@ -37,7 +37,7 @@ export default async function NovaPublicacao() {
           Toda publicação precisa de uma categoria. {gerencia ? 'Cadastre a primeira para continuar.' : 'Peça a quem administra a Base de Conhecimento para cadastrar.'}
         </Aviso>
       ) : (
-        <FormularioPublicacao acao={acaoSalvarPublicacao} iniciarEnvio={acaoIniciarEnvioAnexo} categorias={categorias} perfis={perfis} areas={areas} />
+        <FormularioPublicacao acao={acaoSalvarPublicacao} iniciarEnvio={arquivos ? acaoIniciarEnvioAnexo : undefined} categorias={categorias} perfis={perfis} areas={areas} />
       )}
     </div>
   );

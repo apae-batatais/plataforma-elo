@@ -101,7 +101,11 @@ export default async function DivulgacaoDoTalentos() {
           </ul>
         )}
         <div className="mt-4">
-          <AdicionarImagem iniciar={acaoIniciarEnvioImagem} registrar={acaoRegistrarImagem} cheio={d.imagens.length >= LIMITES_DIVULGACAO.imagens} />
+          {app.arquivos ? (
+            <AdicionarImagem iniciar={acaoIniciarEnvioImagem} registrar={acaoRegistrarImagem} cheio={d.imagens.length >= LIMITES_DIVULGACAO.imagens} />
+          ) : (
+            <p className="text-sm text-texto-suave">Anexos não estão ativos nesta instituição.</p>
+          )}
         </div>
       </Secao>
     </div>

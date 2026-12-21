@@ -9,7 +9,7 @@ Decisão de arquitetura: ADR-012. Este documento descreve o que muda para quem u
 > "Preparar estrutura" ou "IDs das planilhas", vale o resumo abaixo; o texto antigo fica como histórico.
 >
 > - **Cadastro da instituição**: nome curto, razão social, domínio, endereços, unidades iniciais,
->   administradores iniciais, e-mail de envio e o **link da pasta** do Drive (obrigatório). Ao salvar,
+>   administradores iniciais, e-mail de envio e o **link da pasta** do Drive (opcional, ADR-053). Ao salvar,
 >   o Elo confere a pasta e cria a **pasta de anexos** dentro dela (fotos, vídeos, currículos).
 > - **Conferir** mostra a pasta, a pasta de anexos, a situação do banco ("Banco ainda não criado",
 >   "Banco desatualizado", "Banco em dia") e a configuração inicial (perfis e permissões).

@@ -1,6 +1,6 @@
 # ADR-053 · Instituição sem Google Workspace: pasta de arquivos opcional e avisos só dentro do Elo
 
-- Situação: proposta (aguarda aprovação da Diretoria no PR de especificação da #427)
+- Situação: aprovada pela Diretoria (PR de especificação da #427); implementada
 - Data: 2026-12-21
 - Complementa: ADR-014 (anexos no Drive), ADR-018 (pasta por instituição), ADR-027 (e-mail de envio) e ADR-052 (endereço único)
 

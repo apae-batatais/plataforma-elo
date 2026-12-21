@@ -45,6 +45,10 @@ num **Drive compartilhado** da instituição (ADR-018).
    Operadora informa o e-mail da conta de serviço.
 3. Copie o link da pasta e envie à Operadora. O Elo cria sozinho a pasta de anexos dentro dela.
 
+> **Instituição sem Google Workspace (ADR-053):** esta etapa e o e-mail de envio são opcionais. Sem pasta, o Elo funciona
+> normalmente, mas sem fotos, vídeos, currículos enviados e anexos; sem e-mail de envio, os avisos aparecem só dentro do Elo.
+> Quando a instituição tiver Workspace, a Operadora informa a pasta e usa "Aplicar atualização".
+
 ## 5. Restringir os membros do Drive (muito importante)
 **Quem é membro do Drive compartilhado vê os arquivos dele**, como fotos de requisições e
 currículos. O Elo **não confere** quem é membro: isso é responsabilidade da TI da instituição
@@ -60,7 +64,7 @@ banco, e só o Elo, com as permissões de cada pessoa, os lê.
 ## 6. O que a Operadora faz
 Na área da rede (Rede › Instituições), a Administração da rede:
 1. **Cadastra** a instituição (fica "em preparação"): nome, razão social, domínio dos e-mails,
-   administradores iniciais (e-mail de qualquer domínio), unidades iniciais e o link da pasta. Ao salvar, o Elo confere
+   administradores iniciais (e-mail de qualquer domínio), unidades iniciais e, se houver, o link da pasta (opcional). Ao salvar, o Elo confere
    a pasta e cria a pasta de anexos.
 2. Usa **Conferir**, que testa sem gravar e diz em português o que falta; clica em **Criar banco**
    (o Elo cria o banco da instituição e grava a configuração inicial) e, depois de cada versão nova

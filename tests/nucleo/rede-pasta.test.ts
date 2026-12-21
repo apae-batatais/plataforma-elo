@@ -65,7 +65,6 @@ describe('link da pasta', () => {
     expect(linha.planilhas).toEqual({});
     await expect(salvarInstituicao(rede, op, dados('batatais', { dominio: 'bt.org.br' }))).rejects.toThrow(/pasta já é de outra/);
     await expect(salvarInstituicao(rede, op, dados('outra', { pasta: 'lixo', dominio: 'o.org.br' }))).rejects.toThrow(/link da pasta/);
-    await expect(salvarInstituicao(rede, op, dados('sem', { pasta: '', dominio: 's.org.br' }))).rejects.toThrow(/link da pasta/);
   });
 
   it('alterar o cadastro mantém o ID da pasta de anexos já gravado', async () => {
@@ -204,5 +203,59 @@ describe('Google Drive (pastas)', () => {
     expect(JSON.parse(criar.corpo!)).toMatchObject({ parents: [PASTA_A], mimeType: 'application/vnd.google-apps.spreadsheet', appProperties: { elo_item: 'franca/nucleo' } });
     expect(decodeURIComponent(chamadas[0].url.replace(/\+/g, ' '))).toContain(`'${PASTA_A}' in parents and trashed = false`);
     expect(chamadas.some((c) => c.metodo === 'DELETE')).toBe(false);
+  });
+});
+
+describe('instituição sem Google Workspace (ADR-053)', () => {
+  const minimo = (codigo: string): DadosInstituicao => ({ codigo, nome: `Instituição ${codigo}`, dominio: '', entradaPorDominio: false, administradoresIniciais: ['adm@exemplo.com'], unidades: [] });
+
+  it('cadastra só com código, nome e administrador, sem pasta, domínio nem e-mail de envio', async () => {
+    const op = await operadora();
+    await salvarInstituicao(rede, op, minimo('pequena'));
+    const linha = (await painelDaRede(rede, op)).instituicoes.find((i) => i.codigo === 'pequena')!;
+    expect(linha.pasta).toBeUndefined();
+    expect(linha.remetenteEmail).toBeUndefined();
+  });
+
+  it('só a Administração da rede cadastra', async () => {
+    const ninguem = await autorizadorDaRede(rede, 'outra@pessoa.org', ['rede@operadora.org']);
+    await expect(salvarInstituicao(rede, ninguem, minimo('x1'))).rejects.toThrow(ErroPermissao);
+  });
+
+  it('com pasta informada, pasta repetida continua recusada', async () => {
+    await cadastrar('franca');
+    const op = await operadora();
+    await expect(salvarInstituicao(rede, op, { ...minimo('outra'), pasta: PASTA_A })).rejects.toThrow(/pasta já é de outra/);
+  });
+
+  it('recusa tirar a pasta de quem já tem anexos', async () => {
+    const { op, linha } = await cadastrar('franca');
+    await garantirPastaDeAnexos(rede, op, pastas, (await instituicoesCadastradas(rede, op)).find((i) => i.codigo === 'franca')!, { id: linha.id, versao: linha.versao });
+    const atual = (await painelDaRede(rede, op)).instituicoes.find((i) => i.codigo === 'franca')!;
+    await expect(salvarInstituicao(rede, op, dados('franca', { pasta: '' }), { id: atual.id, versao: atual.versao })).rejects.toThrow(/já tem anexos guardados/);
+  });
+
+  it('permite tirar a pasta de quem nunca teve anexos', async () => {
+    const { op, linha } = await cadastrar('franca');
+    await salvarInstituicao(rede, op, dados('franca', { pasta: '' }), { id: linha.id, versao: linha.versao });
+  });
+
+  it('Aplicar atualização sem pasta não falha e não cria nada', async () => {
+    const op = await operadora();
+    await salvarInstituicao(rede, op, minimo('pequena'));
+    const inst = (await instituicoesCadastradas(rede, op)).find((i) => i.codigo === 'pequena')!;
+    const linha = (await painelDaRede(rede, op)).instituicoes.find((i) => i.codigo === 'pequena')!;
+    const r = await garantirPastaDeAnexos(rede, op, pastas, inst, { id: linha.id, versao: linha.versao });
+    expect(r.criadas).toEqual([]);
+    expect(r.falhas).toEqual([]);
+  });
+
+  it('a conferência sem pasta não é erro e explica o que falta', async () => {
+    const op = await operadora();
+    await salvarInstituicao(rede, op, minimo('pequena'));
+    const inst = (await instituicoesCadastradas(rede, op)).find((i) => i.codigo === 'pequena')!;
+    const c = await conferirInstituicao(op, null, inst, ESTRUTURA_DOS_MODULOS, pastas);
+    expect(c.pasta?.ok).toBe(true);
+    expect(c.pasta?.mensagem).toMatch(/Sem pasta no Drive/);
   });
 });
