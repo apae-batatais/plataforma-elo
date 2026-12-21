@@ -517,3 +517,12 @@ Especificação: `docs/especificacao-rede-sem-workspace.md` (ADR-053). Ficou par
 
 - [ ] Arquivos (fotos, vídeos, currículos) para instituição sem Workspace: pasta no Drive da Operadora ou armazenamento próprio do Elo.
 - [ ] Remetente de e-mail do Elo (domínio da Operadora ou serviço de terceiros) para instituição sem Workspace.
+
+## Talentos: página pública mais empolgante (proposta #438)
+
+Especificação: `src/modulos/talentos/especificacao.md`, seção "Página pública mais empolgante". Ficou para depois:
+
+- [ ] Pré-visualizar a página pública antes de salvar (sugestão).
+- [ ] Reordenar depoimentos, números e benefícios sem reescrever as linhas (sugestão).
+- [ ] Foto de quem dá o depoimento (decisão da Diretoria: fora por ora, por causa de consentimento de imagem).
+- [ ] Números de impacto puxados automaticamente de outros apps do Elo (mudança de arquitetura maior).

@@ -868,3 +868,133 @@ Administração; mudar rota pública do candidato.
   existe é falta de teste e de aviso. Custo se estiver errado: se uma instituição real continuar sem os
   itens depois de "Aplicar atualização", a causa é outra (por exemplo, perfil sem a permissão
   desativada à mão em Acessos) e vira nova issue.
+
+## Página pública mais empolgante: banner, depoimentos, números e benefícios (#438, especificado em 21/12/2026)
+
+### Objetivo e para quem
+
+Mostrar, na página pública do Talentos, como é trabalhar na instituição: a pessoa que chega pela primeira vez
+e decide se vale a pena se candidatar vê primeiro as fotos e, em seguida, o que dizem quem já trabalha lá, os
+números da instituição e os benefícios. Só a página pública e a tela que a edita mudam.
+
+**Endereços.** A #436 (ADR-054) muda a página pública de `/talentos` para `/talentos-vagas` e leva a edição para
+dentro do app Talentos. Esta especificação vale onde a página e a edição estiverem quando for construída; por isso
+ela fala "página pública" e "Divulgação do Talentos". **Construir depois da #436 entrar na `main`.**
+
+### Decisões da Diretoria (da issue #438)
+
+1. O carrossel de fotos abre a página, antes de qualquer texto.
+2. Depoimentos: até 3, cada um com nome, cargo e texto; **sem foto** da pessoa.
+3. Números de impacto: até 4, digitados à mão (número e legenda). Nada vem de outro app (um app nunca importa outro).
+4. Benefícios: até 6 itens de texto curto.
+5. Tudo editável na mesma tela onde hoje se editam título, missão e processo seletivo.
+6. Fora: puxar números automaticamente de outro app e qualquer mudança de cor, fonte ou medida.
+
+### Usuários e permissões
+
+- **Visitante e candidato logado:** só leem, sem `Autorizador` (como o resto da divulgação). Nenhum dado de candidato aparece.
+- **Quem edita:** a mesma permissão `talentos.divulgacao.gerenciar` (`departamento_pessoal` e `diretoria`, editável em Acessos, ADR-049).
+  Nenhuma permissão nova. Nenhuma mudança no Núcleo nem em outro módulo.
+
+### Entidades (banco, schema `talentos`; migração nova, próximo número livre na construção)
+
+Três tabelas novas, declaradas com `definirTabela` (só armazenamento), sem coluna de dado pessoal de atendido. Depoimento traz
+nome e cargo de colaborador que **aceitou ser citado**: as colunas levam `sigilo: 'pessoal'` e a tela avisa (ver Telas).
+
+| Tabela | Colunas além das padrão | Limites |
+| --- | --- | --- |
+| `divulgacao_depoimentos` | `nome`, `cargo`, `texto`, `posicao` (1 a 3) | nome 80, cargo 80, texto 400 caracteres |
+| `divulgacao_numeros` | `numero`, `legenda`, `posicao` (1 a 4) | número 20, legenda 100 caracteres |
+| `divulgacao_beneficios` | `texto`, `posicao` (1 a 6) | 100 caracteres |
+
+- Posição ativa única por tabela (índice único parcial, como em `divulgacao_imagens`). Só integridade no SQL; os limites de
+  quantidade e tamanho são regra da aplicação.
+- Número é **texto livre** ("120", "2 mil", "30 anos"): a plataforma não calcula nem formata nada.
+
+### Regras de negócio (cada uma com teste)
+
+1. A seção de fotos (carrossel) é o primeiro bloco do corpo da página, antes do título e de qualquer texto. Sem imagem ativa,
+   a página abre com o título, como hoje (sem buraco).
+2. Ordem da página: carrossel, título e ações, depoimentos, números de impacto, benefícios, processo seletivo, "Quem somos", vagas,
+   "Como se candidatar". Seção sem item cadastrado **some**.
+3. Máximos: 3 depoimentos, 4 números, 6 benefícios. O item além do limite é recusado com mensagem em português.
+4. Depoimento exige nome, cargo e texto; número exige número e legenda; benefício exige texto. Item com só parte preenchida é
+   recusado, apontando o que falta. Item totalmente em branco é ignorado.
+5. Espaços nas pontas são cortados; textos acima do limite são recusados (nunca cortados em silêncio).
+6. Texto mostrado como texto simples; nunca HTML. Depoimento aparece entre aspas, com nome e cargo embaixo.
+7. Só quem tem `talentos.divulgacao.gerenciar` lê para editar e grava; os demais recebem "sem permissão".
+8. Salvar uma seção grava **a lista inteira de uma vez**: itens novos entram, itens alterados usam `atualizar` com a versão lida
+   (conflito pede para reabrir), itens retirados ficam `ativo = FALSE` (nada é apagado) e liberam a posição.
+   Auditoria (`registrarAuditoria`) com as colunas alteradas, nunca os valores.
+9. A página pública lê só estas tabelas, itens ativos, e nenhuma tabela de candidato. Teste de isolamento entre instituições (ADR-012).
+10. Erro ao ler uma das seções novas não derruba a página: a seção some e o resto aparece.
+
+### Telas
+
+**1. Página pública (`/talentos-vagas` depois da #436).**
+
+- Quem usa e o que quer: quem chegou pelo link e decide se se candidata. Caminho mais curto até a conta: 1 clique ("Criar minha conta"),
+  como hoje. Nada se perde (só leitura).
+- **Primeira dobra:** marca da instituição, **carrossel** e, logo abaixo, título e ação principal ("Criar minha conta" / "Entrar";
+  logado: "Ir para meu currículo"). A ação principal continua visível sem rolar no celular porque o carrossel tem proporção fixa e baixa.
+- Seções (cada uma com título em `h2`): "O que quem trabalha aqui diz" (depoimentos), "A instituição em números", "Por que trabalhar aqui" (benefícios).
+- **Componentes:** `Carrossel` do módulo (já existe, sem mudança), `Botao`, `Aviso`, `EstadoVazio`. Depoimentos, números e benefícios usam
+  componentes novos **dentro do módulo** (`src/modulos/talentos/telas/`), sem mexer no Núcleo. Números de destaque seguem a habilidade `graficos`
+  (número grande e legenda; sem gráfico, sem comparação, porque são só rótulos digitados).
+- **Estados:** seção sem item some; sem nenhuma das três seções novas e sem imagem, a página é igual à de hoje; erro numa seção: ela some (regra 10).
+- **Celular e teclado:** uma coluna; depoimentos empilhados; números em 2 colunas no celular e 4 em tela larga; ordem de foco = ordem visual;
+  o carrossel mantém botões e setas do teclado; sem animação automática.
+
+**2. Divulgação do Talentos (edição).**
+
+- Quem usa e o que quer: RH/Diretoria atualizando a vitrine. Caminho mais curto: abrir, preencher, "Salvar" da seção (2 cliques). Cada seção
+  salva sozinha, para um erro numa não perder o que se digitou nas outras.
+- **Primeira dobra:** as seções, na ordem da página: Textos (como hoje), Imagens do carrossel (como hoje), **Depoimentos**, **Números de impacto**,
+  **Benefícios**. Cada seção nova tem título com contagem ("Depoimentos (2 de 3)"), uma linha de dica e linhas fixas para preencher
+  (3, 4 e 6 linhas): não há botão de "adicionar", só linhas em branco até o limite. Para retirar um item, apague os campos e salve.
+- **Rótulos e dicas:** Depoimentos: "Nome", "Cargo", "O que a pessoa diz" (dica: "Até 400 caracteres. Use só com a autorização de quem fala.").
+  Números: "Número" (dica: "Escreva como quer ver na página, por exemplo 120 ou 2 mil."), "O que significa" (dica: "Uma frase curta."). Benefícios: "Benefício"
+  (dica: "Uma frase curta, por exemplo vale-alimentação."). Os exemplos de dica não citam instituição real.
+- Ação principal por seção: "Salvar depoimentos", "Salvar números", "Salvar benefícios" (`BotaoEnviar`, "Salvando…").
+- **Estados:** gravou: `?ok=` "Depoimentos salvos." (e equivalentes); erro (item pela metade, texto longo, versão antiga): `Aviso` dizendo qual linha e o que
+  fazer, **sem apagar o que foi digitado** (`FormularioComErro`); sem permissão: como hoje.
+- **Ação sem volta:** não há; apagar uma linha só tira o item da página (ele fica guardado) e pode ser digitado de novo. O botão não pede confirmação.
+- Aviso na seção de depoimentos: "O depoimento aparece na página pública com nome e cargo. Peça autorização à pessoa antes de publicar."
+- **Componentes:** `Secao`, `Campo`, `FormularioComErro`, `BotaoEnviar`, `Aviso`.
+- Ajuda (`src/app/(elo)/ajuda/`): acrescentar o passo a passo das três seções à Ajuda da edição já existente.
+
+**3. Melhorias de experiência (sugestões, a Diretoria decide):** (a) pré-visualizar a página antes de salvar; (b) reordenar itens (hoje a ordem é a das linhas);
+(c) texto de apoio no topo da edição dizendo que as seções vazias não aparecem na página.
+
+### Fica de fora
+
+- Foto de quem dá o depoimento; vídeo; números puxados de outros apps; mudança de cor, fonte ou medida.
+- Edição das frases afirmativas e do texto padrão do processo seletivo (continua fixo).
+- Contador de visitas e painel de resultados (decisão já registrada na #380).
+
+### Frentes
+
+`regras-e-dados` (migração, tabelas, casos de uso, testes), `telas` (página pública, edição, Ajuda).
+
+### Entregas
+
+Uma entrega, sem sub-issues (**depende da #436 já na `main`**): migração, tabelas, casos de uso, ordem nova da página, componentes novos,
+seções de edição, Ajuda e testes (regras 1 a 10).
+
+### Critérios de pronto (conferência na prévia, com dados fictícios)
+
+- [ ] Em Divulgação do Talentos, salvar 2 depoimentos, 3 números e 4 benefícios fictícios; cada seção avisa "salvos".
+- [ ] Salvar um depoimento só com o nome mostra erro apontando o que falta, e o que foi digitado continua nos campos.
+- [ ] A página pública abre com o carrossel antes de qualquer texto; depois vêm depoimentos, números e benefícios.
+- [ ] Apagar todas as linhas de uma seção e salvar faz a seção sumir da página; sem imagem, a página abre com o título.
+- [ ] Texto com `<b>` aparece como texto, nunca como negrito.
+- [ ] Celular, teclado, tema claro e escuro conferidos; `npm run verificar` e `npm run build` verdes.
+
+### Decisões tomadas sozinho (e o custo se estiverem erradas)
+
+- **Linhas fixas no formulário em vez de "adicionar/remover item".** Custo: se a Diretoria preferir botões, é trabalho só de tela.
+- **Limites de caracteres** (depoimento 400, nome e cargo 80, número 20, legenda 100, benefício 100). Custo: mudar é uma constante e um teste.
+- **Cada seção salva sozinha.** Custo: um único botão "Salvar tudo" exigiria um caso de uso a mais.
+- **Três tabelas novas** em vez de colunas de texto na `divulgacao`. Custo: se estiver errado, trocar exige migração (hoje não há dado real).
+- **Ordem da página** (regra 2): depoimentos, números e benefícios logo depois do título. Custo: reordenar é só tela.
+- **Sem permissão nova** e sem ADR: nenhuma decisão de arquitetura, só dados e telas do módulo.
