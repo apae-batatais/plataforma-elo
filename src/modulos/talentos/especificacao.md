@@ -805,6 +805,8 @@ A issue #378 supunha que faltava o manifesto do Talentos em `MODULOS` e que, por
 
 ### Decisão: não criar manifesto para o Talentos
 
+> **Superada pela #436 (ADR-054):** o Talentos agora tem manifesto e é app no menu; ver a seção "Talentos como app no menu e porta do candidato" abaixo.
+
 Criar o manifesto, como a issue pedia, **não é o caminho certo**, por três motivos:
 
 1. O manifesto declara um app com `rota` própria e `menu` com ao menos um item, e `menuDoUsuario`

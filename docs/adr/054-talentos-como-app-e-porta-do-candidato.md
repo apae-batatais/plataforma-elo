@@ -1,6 +1,6 @@
 # ADR-054 · Talentos como app no menu e porta do candidato em `/talentos-vagas`
 
-- Situação: proposta (PR de especificação da #436)
+- Situação: aceita (especificação da #436 aprovada; entrega construída)
 - Data: 2026-12-21
 - Substitui em parte: a decisão "não criar manifesto para o Talentos" da #378 (`src/modulos/talentos/especificacao.md`)
 - Altera os endereços de: ADR-041 (login público de candidatos), ADR-051 (imagens públicas) e ADR-052 (endereço `/i/<código>/talentos`)

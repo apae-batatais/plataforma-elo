@@ -57,7 +57,7 @@ tomada sozinho; não há tela nem etapa nova).
 8. E-mail verificado pelo Google é obrigatório sempre. Conta sem `hd` (pessoal) só entra pela regra 2(b).
 9. Pedido por endereço diferente de `ENDERECO_DO_ELO` recebe redirecionamento permanente ao endereço único, mantendo
    caminho e parâmetros. Sem a variável (desenvolvimento, demonstração), nada é redirecionado.
-10. Telas públicas do Talentos usam `/i/<código>/talentos/...`; código desconhecido ou instituição não ativa mostra a página
+10. Telas públicas do Talentos usam `/i/<código>/talentos-vagas/...`; código desconhecido ou instituição não ativa mostra a página
     "indisponível" já existente, sem dados. Links de e-mail (confirmação, redefinição) são gerados com esse caminho.
 11. A sessão de uma instituição não vale em outra, e a sessão de candidato não vale como colaborador (ADR-041, sem mudança).
 12. A Administração da rede não consegue listar nem exportar `rede.acessos`; só vê contagem por instituição.
@@ -106,7 +106,7 @@ Núcleo de UI.
   salvo; tente de novo.". Dica no campo e-mail: "Pode ser de qualquer domínio (por exemplo, uma conta pessoal do Google)."
 
 ### 6. Telas públicas do Talentos
-Só o endereço muda (`/i/<código>/talentos`). Páginas, textos e estados atuais ficam. Código desconhecido → "indisponível".
+Só o endereço muda (`/i/<código>/talentos-vagas`). Páginas, textos e estados atuais ficam. Código desconhecido → "indisponível".
 
 ### Sugestões de usabilidade (não estão na proposta; a Diretoria decide)
 1. Link "Abrir a vitrine de vagas" no cadastro da instituição, com o endereço público de vagas já montado (hoje a pessoa
@@ -134,7 +134,7 @@ fictício vive no banco em memória da rede (já existente na demonstração).
 - Cobrança/planos (ADR-048): sem mudança.
 
 ## Entregas (3, nesta ordem; títulos "(1 de 3)" etc., sem sub-issues)
-1. **Talentos pelo caminho da instituição** (`/i/<código>/talentos`): descoberta do Talentos sem host; links de e-mail novos;
+1. **Talentos pelo caminho da instituição** (`/i/<código>/talentos-vagas`): descoberta do Talentos sem host; links de e-mail novos;
    o resto do Elo continua pelo endereço. Conferível: vitrine de vagas abre pelo novo caminho; código errado → indisponível.
 2. **Registro central e entrada única**: migração `0003`, `rede.acessos`, `entrada_por_dominio`, login sem `hd` no botão, regras
    2 a 5 e 8, `instituicaoAtual()` pela sessão, redirecionamento (regra 9), tela de escolha, cadastro da instituição sem
@@ -145,10 +145,10 @@ fictício vive no banco em memória da rede (já existente na demonstração).
 ## Frentes
 - **Regras e dados**: `rede.acessos`, migração, regras 1 a 8, 11 a 13, testes (quem vê, quem altera, e-mail sem revelar existência).
 - **Telas**: entrada, escolha, menu, cadastro da instituição, Acessos, Ajuda e manual.
-- **Infraestrutura**: `ENDERECO_DO_ELO`, redirecionamento, OAuth do Google, retorno da Meta, rotas `/i/<código>/talentos`.
+- **Infraestrutura**: `ENDERECO_DO_ELO`, redirecionamento, OAuth do Google, retorno da Meta, rotas `/i/<código>/talentos-vagas`.
 
 ## Critérios de pronto (na prévia de cada entrega)
-- (1) A vitrine abre em `/i/<código>/talentos`; link de e-mail novo aponta para ela; o cadastro da instituição tem o link
+- (1) A vitrine abre em `/i/<código>/talentos-vagas`; link de e-mail novo aponta para ela; o cadastro da instituição tem o link
   "Abrir a vitrine de vagas".
 - (2) Entrar com perfil de uma instituição vai direto; com a pessoa das duas, aparece a escolha; "sem acesso" não revela nada;
   o cadastro da instituição não tem mais "Endereços"; administrador inicial com conta pessoal do Google entra numa
@@ -178,7 +178,7 @@ fictício vive no banco em memória da rede (já existente na demonstração).
    desenho de permissões (custo alto).
 3. **Entrada pelo domínio ligada por padrão** (mantém o comportamento atual). Errada: ajuste de uma opção por instituição.
 4. **Endereço antigo redireciona, em vez de sair do ar.** Errado: remover o redirecionamento (uma linha).
-5. **Telas públicas do Talentos por `/i/<código>/talentos`**, e não por subdomínio. Trocar depois exige DNS curinga.
+5. **Telas públicas do Talentos por `/i/<código>/talentos-vagas`**, e não por subdomínio. Trocar depois exige DNS curinga.
 6. **Sessões antigas deixam de valer** (todos entram uma vez de novo).
 7. **Coluna `enderecos` não é apagada** (regra de não apagar).
 8. **Entrega em 3 partes sem sub-issues** (poucas; o título do PR leva "(k de m)").

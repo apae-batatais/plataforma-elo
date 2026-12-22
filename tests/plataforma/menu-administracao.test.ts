@@ -15,28 +15,25 @@ const admin = (aut: Autorizador) => navegacaoDoUsuario(aut, false).find((g) => g
 
 const TUDO = [
   'core.acessos.ler', 'core.perfis.gerenciar', 'core.areas.ler', 'core.servicos.ler', 'core.feriados.gerenciar',
-  'talentos.cargos.gerenciar', 'talentos.modelos_etapas.gerenciar', 'talentos.vagas.gerenciar',
   'core.dpo.gerenciar', 'core.banco.conferir', 'core.organizacao.gerenciar',
 ];
 
 describe('menu Administração por assunto', () => {
-  it('com 6 itens ou mais, agrupa pelas quatro seções, na ordem', () => {
+  it('com 6 itens ou mais, agrupa pelas três seções, na ordem', () => {
     const g = admin(com(...TUDO))!;
     expect(g.agrupar).toBe(true);
     const secoes = [...new Set(g.itens.map((i) => i.secao))];
-    expect(secoes).toEqual(['Pessoas e acesso', 'Estrutura', 'Gestão de pessoas', 'Sistema']);
+    expect(secoes).toEqual(['Pessoas e acesso', 'Estrutura', 'Sistema']);
     const de = (s: string) => g.itens.filter((i) => i.secao === s).map((i) => i.rotulo);
     expect(de('Pessoas e acesso')).toEqual(['Acessos', 'Perfis de acesso', 'Encarregado de dados']);
     expect(de('Estrutura')).toEqual(['Áreas', 'Serviços', 'Feriados']);
-    expect(de('Gestão de pessoas')).toEqual(['Cargos', 'Modelos de etapas', 'Vagas e candidatos']);
     expect(de('Sistema')).toEqual(['Conexão com o banco', 'Atualização do Elo']);
   });
 
-  it('no menu recolhido (só ícones), Gestão de pessoas não repete ícone entre si nem com Feriados', () => {
-    const g = admin(com(...TUDO))!;
-    const icone = (r: string) => g.itens.find((i) => i.rotulo === r)?.icone;
-    const usados = ['Cargos', 'Modelos de etapas', 'Vagas e candidatos', 'Feriados'].map(icone);
-    expect(new Set(usados).size).toBe(4);
+  it('Administração não traz mais telas do Talentos, mesmo para quem tem as permissões (ADR-054)', () => {
+    const g = admin(com(...TUDO, 'talentos.cargos.gerenciar', 'talentos.modelos_etapas.gerenciar', 'talentos.vagas.gerenciar', 'talentos.divulgacao.gerenciar'))!;
+    expect(g.itens.map((i) => i.secao)).not.toContain('Gestão de pessoas');
+    for (const r of ['Cargos', 'Modelos de etapas', 'Vagas e candidatos', 'Divulgação do Talentos']) expect(g.itens.map((i) => i.rotulo)).not.toContain(r);
   });
 
   it('com 5 itens ou menos, a lista fica simples', () => {

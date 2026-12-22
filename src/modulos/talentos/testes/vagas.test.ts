@@ -7,7 +7,7 @@ import { popularTalentosFicticio } from '../dados/ficticios';
 import { candidatar, minhasCandidaturas, questionarioDaCandidatura, responderQuestionario, vagasAbertas } from '../aplicacao/candidatura';
 import { copiarModelo, criarModelo, editarModelo, listarModelos, mudarSituacaoModelo } from '../aplicacao/modelos';
 import { etapasDaVaga } from '../aplicacao/processo';
-import { abrirVaga, avancarEtapa, candidatosDaVaga, decidirCandidatura, detalheDaCandidatura, encerrarVaga, listarVagas, voltarEtapa } from '../aplicacao/vagas';
+import { abrirVaga, avancarEtapa, candidaturasEsperandoDecisao, candidatosDaVaga, decidirCandidatura, detalheDaCandidatura, encerrarVaga, listarVagas, voltarEtapa } from '../aplicacao/vagas';
 import { ErroAcessoCandidato, ErroTalentos } from '../dominio/regras';
 import { ADMIN, AGORA, COORDENACAO, como, DIRETORIA, FUNCIONARIO, planilhasDeCargos, RH } from './apoio-gestao';
 
@@ -120,6 +120,22 @@ describe('vagas', () => {
     expect(await listarVagas(p, outra)).toEqual([]);
     await expect(listarVagas(p, await como(p, FUNCIONARIO))).rejects.toThrow(ErroPermissao);
     await expect(candidatosDaVaga(p, outra, vagaId, o)).rejects.toThrow(/não encontrada/);
+  });
+});
+
+describe('pendência do início: candidaturas esperando decisão (#436)', () => {
+  it('conta só candidaturas em andamento em vaga aberta, no escopo de quem vê', async () => {
+    const { p, rh, coord, outra, sessao, vagaId } = await cenario();
+    expect(await candidaturasEsperandoDecisao(p, rh)).toBe(0);
+    await candidatar(p, sessao(1), vagaId, AGORA);
+    await candidatar(p, sessao(2), vagaId, AGORA);
+    expect(await candidaturasEsperandoDecisao(p, rh)).toBe(2);
+    expect(await candidaturasEsperandoDecisao(p, await como(p, DIRETORIA))).toBe(2);
+    expect(await candidaturasEsperandoDecisao(p, coord)).toBe(2);
+    expect(await candidaturasEsperandoDecisao(p, outra)).toBe(0);
+    await expect(candidaturasEsperandoDecisao(p, await como(p, FUNCIONARIO))).rejects.toThrow(ErroPermissao);
+    await encerrarVaga(p, rh, vagaId, (await listarVagas(p, rh)).find((v) => v.id === vagaId)!.versao, o);
+    expect(await candidaturasEsperandoDecisao(p, rh)).toBe(0);
   });
 });
 

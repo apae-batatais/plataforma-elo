@@ -28,6 +28,36 @@ function exemplo(parcial: Partial<Manifesto> = {}): Manifesto {
   };
 }
 
+describe('permissão ou lista ("qualquer uma destas", ADR-054)', () => {
+  const lista = exemplo({
+    permissaoAcesso: ['orcamento.painel.ver', 'orcamento.lancamentos.editar'],
+    menu: [
+      { rotulo: 'Painel', caminho: '/', permissao: ['orcamento.painel.ver', 'orcamento.lancamentos.editar'] },
+      { rotulo: 'Lançamentos', caminho: '/lancamentos', permissao: 'orcamento.lancamentos.editar' },
+    ],
+  });
+
+  it('o app e o item aparecem com qualquer uma das permissões da lista', () => {
+    const m = defineModulo(lista);
+    const so = (p: string) => menuDoUsuario([m], new Set([p]));
+    expect(so('orcamento.painel.ver')[0].itens.map((i) => i.rotulo)).toEqual(['Painel']);
+    expect(so('orcamento.lancamentos.editar')[0].itens.map((i) => i.rotulo)).toEqual(['Painel', 'Lançamentos']);
+    expect(menuDoUsuario([m], new Set(['outra.coisa.ver']))).toEqual([]);
+  });
+
+  it('permissão da lista que não foi declarada é erro', () => {
+    expect(() => defineModulo(exemplo({ permissaoAcesso: ['orcamento.painel.ver', 'orcamento.nao.existe'] }))).toThrow(/não declarada/);
+    expect(() =>
+      defineModulo(exemplo({ menu: [{ rotulo: 'Painel', caminho: '/', permissao: ['orcamento.nao.existe'] }] })),
+    ).toThrow(/não declarada/);
+  });
+
+  it('lista vazia é recusada; texto simples continua valendo', () => {
+    expect(() => defineModulo(exemplo({ permissaoAcesso: [] }))).toThrow();
+    expect(defineModulo(exemplo()).permissaoAcesso).toBe('orcamento.painel.ver');
+  });
+});
+
 describe('defineModulo', () => {
   it('recusa permissão ligada a perfil sem estar declarada', () => {
     expect(() => defineModulo(exemplo({ permissoesPorPerfil: { financeiro: ['orcamento.inexistente.ver'] } }))).toThrow(/não declarada/);

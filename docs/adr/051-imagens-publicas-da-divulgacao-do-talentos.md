@@ -3,6 +3,8 @@
 Situação: proposta (aprovada junto com a especificação da #380)
 Data: 16/12/2026
 
+> Nota (#436, ADR-054): o endereço público do Talentos passou de `/talentos` para `/talentos-vagas` (e `/i/<código>/talentos-vagas`); o restante vale como está.
+
 ## Contexto
 
 A divulgação pública do Talentos (`/talentos`, proposta #380) mostra um carrossel de imagens da

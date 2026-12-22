@@ -15,7 +15,7 @@ describe('conta do candidato', () => {
     expect(c.senha_hash).toMatch(/^scrypt\$/);
     expect(c.senha_hash).not.toContain('senha-de-exemplo');
     expect(a.email.enviadas).toHaveLength(1);
-    expect(a.email.enviadas[0].texto).toContain('https://inst.exemplo.local/talentos/confirmar?codigo=');
+    expect(a.email.enviadas[0].texto).toContain('https://inst.exemplo.local/talentos-vagas/confirmar?codigo=');
   });
 
   it('só guarda o resumo do token, nunca o token', async () => {

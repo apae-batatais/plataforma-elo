@@ -2,6 +2,7 @@
 
 - Situação: proposta (aguarda aprovação da Diretoria)
 - Data: 2026-12-19
+- Nota (#436, ADR-054): o caminho `/i/<código>/talentos` passou a `/i/<código>/talentos-vagas`; o restante vale como está.
 - Substitui, no que diz respeito à descoberta da instituição e ao login, o ADR-012 ("Descoberta", "Endereço" e "Login").
 - Complementa: ADR-041 (login público de candidatos), ADR-042 (banco por instituição). Proposta #424.
 
