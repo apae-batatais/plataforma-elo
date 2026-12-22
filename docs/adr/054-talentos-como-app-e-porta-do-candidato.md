@@ -20,12 +20,13 @@ verdade no menu. A divulgação pública ainda não foi divulgada, então o ende
 - O manifesto só descreve o app; a porta pública continua **fora** do contrato, como a Rede. Uma mudança no
   contrato do Núcleo: `permissaoAcesso` e a `permissao` de cada item de menu aceitam uma permissão **ou uma lista
   ("qualquer uma")**, para manter exatamente quem vê "Vagas e candidatos" hoje. Retrocompatível.
-- As ligações permissão ↔ perfil continuam só em `PERMISSOES_INICIAIS`; o manifesto declara as permissões e
-  não traz perfil novo.
+- As ligações permissão ↔ perfil do Talentos passam de `PERMISSOES_INICIAIS` para o `permissoesPorPerfil` do
+  manifesto, como nos outros apps (decisão da Diretoria, 22/12/2026), sem mudar nenhum par (perfil, permissão);
+  nenhum perfil novo.
 
 ## Consequências
 
 - Mudança no Núcleo (`manifesto.ts`, `registro.ts`) por pedido explícito da proposta, com teste.
 - Links de e-mail e URLs de imagem do endereço antigo deixam de funcionar (só havia dados de teste).
-- O Talentos ainda não tem cor própria no menu; a identidade visual decide depois.
+- O Talentos ganha cor própria, registrada na identidade visual (decisão da Diretoria, 22/12/2026).
 - Um app a mais na grade do início e no menu "Apps", para os perfis que o usam.

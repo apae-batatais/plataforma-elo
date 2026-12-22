@@ -919,9 +919,14 @@ O contrato do manifesto **precisa mudar em um ponto, pequeno** (mudança no Núc
    Sem isso, quem hoje vê "Vagas e candidatos" só por uma delas (por exemplo, num perfil editado, ADR-049)
    perderia o acesso. Retrocompatível: texto simples continua valendo; os outros manifestos não mudam.
    `menuDoUsuario` e o `superRefine` (permissão usada precisa estar declarada) tratam as duas formas.
-4. **Permissões:** o manifesto declara `permissoes` (as 6 `talentos.*` com descrição) e deixa
-   `permissoesPorPerfil`, `perfis` e `permissoesRetiradas` **vazios**. As ligações com os perfis continuam só em
-   `PERMISSOES_INICIAIS`, como hoje (uma fonte; nada duplica, nada muda em produção). Nenhum perfil novo.
+4. **Permissões (decisão da Diretoria, 22/12/2026):** o manifesto declara `permissoes` (as 6 `talentos.*` com
+   descrição) **e passa a ser dono das ligações com os perfis** em `permissoesPorPerfil`, como os outros apps. As
+   linhas `talentos.*` saem de `PERMISSOES_INICIAIS` (`src/nucleo/estrutura/dados-iniciais.ts`), para haver uma
+   fonte só. `perfis` e `permissoesRetiradas` ficam vazios; nenhum perfil novo. **Teste obrigatório:** o conjunto
+   de pares (perfil, permissão) do Talentos depois da mudança é exatamente o de antes (Departamento Pessoal e
+   Diretoria com as 6; Coordenação de serviço só com `candidaturas.avancar`), e "Aplicar atualização" numa
+   instituição já preparada não acrescenta nem retira nenhuma ligação (perfis editados à mão, ADR-049, continuam
+   como estão).
 
 ### Manifesto
 
@@ -992,16 +997,24 @@ estados e textos). O que muda:
 - **Estados novos:** "sem permissão" e "app fora do plano" usam os componentes dos outros apps
   (`bloqueioDoPlano`, redirecionamento para `/`); "banco ainda não disponível" mantém o texto atual.
 - **Celular e teclado:** nada novo; a ordem do teclado é a das telas atuais.
-- **Cor do app:** o Talentos **não ganha cor própria nesta entrega** (a identidade visual exige cor testada nos dois
-  temas e comparada com as dos outros apps); usa o destaque ardósia, como a Administração. Fica no roadmap.
+- **Cor do app (decisão da Diretoria, 22/12/2026): o Talentos ganha cor própria nesta entrega.** O Desenvolvedor
+  propõe a cor, testa contraste nos temas claro e escuro, compara com as dos outros apps (não pode confundir com
+  nenhuma), registra em `docs/identidade-visual.md` e em `globals.css` (`data-app`). A Diretoria confere na prévia.
 - **Textos que citavam Administração:** a Ajuda (assuntos de Cargos, Modelos de etapas, Vagas e Divulgação)
   diz "No menu Apps › Talentos" no lugar de "Administração"; a mensagem "peça para clicar em Aplicar
   atualização" continua, trocando "não aparece em Administração" por "não aparece no menu Apps". O assunto
   "Divulgação" cita `/talentos-vagas`. Sem nome próprio de instituição.
-- **Sugestões de experiência de uso** (a Diretoria decide; nada disso entra sem aprovação):
-  1. Cartão "Talentos" no início mostrar o número de candidaturas esperando decisão (hoje o app não tem pendências).
-  2. Em "Divulgação do Talentos", mostrar o endereço completo da página pública (`.../talentos-vagas`) escrito, não só
-     o botão "Compartilhar".
+- **Pendência no início (decisão da Diretoria, 22/12/2026):** o quadro de pendências do início ganha, no grupo
+  do Talentos, "N candidatura(s) espera(m) decisão" (singular/plural), com detalhe "Avance de etapa, aprove ou
+  reprove." e ação "Ver vagas" → `/talentos`. Conta **toda candidatura em andamento (`em_andamento`) em vaga aberta**
+  que a pessoa pode ver: Diretoria e Departamento Pessoal (`vagas.gerenciar` ou `candidaturas.ver_todas`), todas;
+  Coordenação (`candidaturas.avancar`), só as vagas do próprio escopo, pela mesma regra de visibilidade da tela
+  "Vagas e candidatos". Zero não mostra nada. Mesmo padrão das pendências de Requisições (`contadores...` no
+  módulo, chamado pela página inicial); se o banco falhar, a pendência some sem quebrar o início.
+- **Endereço completo em "Divulgação do Talentos" (decisão da Diretoria, 22/12/2026):** a tela mostra, escrito e
+  selecionável, o endereço completo da página pública (`<origem>/i/<código>/talentos-vagas` em produção; na
+  demonstração, o endereço local), ao lado de "Ver a página pública" e "Compartilhar", para copiar em cartaz,
+  site ou mensagem.
 
 ### O que construir (ordem)
 
@@ -1027,7 +1040,7 @@ Frentes: **regras e dados** (manifesto, contrato, testes), **telas** (mudança d
 
 ### Fica de fora
 
-- Cor própria do app; pendências e contadores no cartão; novo perfil ou permissão.
+- Novo perfil ou permissão; outras pendências além das candidaturas em andamento.
 - Redirecionamento do endereço antigo; mudança de qualquer regra de vagas, cargos, etapas ou divulgação.
 - Mudar o login do candidato ou a tela pública (só o endereço).
 
@@ -1040,6 +1053,23 @@ Frentes: **regras e dados** (manifesto, contrato, testes), **telas** (mudança d
 4. Sem entrar, `/talentos-vagas` abre a divulgação do candidato e o cadastro, a entrada e as vagas funcionam em
    `/talentos-vagas/...`; o botão "Ver a página pública" e "Compartilhar" levam a `/talentos-vagas`.
 5. Na demonstração, `/admin/cargos`, `/admin/vagas`, `/admin/modelos-etapas` e `/admin/divulgacao` não existem.
+6. Como Diretoria, com candidaturas em andamento na demonstração: o início mostra "N candidaturas esperam decisão"
+   no grupo do Talentos; como Coordenação, o número conta só as vagas do próprio serviço.
+7. "Divulgação do Talentos" mostra o endereço completo da página pública, escrito.
+8. O Talentos aparece com cor própria no menu e no cartão, legível nos temas claro e escuro.
+
+### Decisões da Diretoria na conferência (22/12/2026)
+
+1. A página pública ainda não foi divulgada: **segue sem redirecionamento** do endereço antigo.
+2. Só houve e-mails de teste: os links antigos de confirmação e redefinição **podem deixar de funcionar**.
+3. **Incluir agora** a pendência no início: conta toda candidatura em andamento em vaga aberta (seção Telas).
+4. **Incluir agora** o endereço completo em "Divulgação do Talentos" (seção Telas).
+5. Confirmado: o app abre para quem tem **qualquer uma das permissões atuais** do Talentos (sem permissão nova).
+6. Confirmado: **"Vagas e candidatos" é a página inicial** do app.
+7. **Cor própria nesta entrega** (substitui a decisão 3 abaixo, na parte da cor; o ícone segue reaproveitado).
+8. Confirmado: telas de `/admin/...` **removidas sem redirecionamento**.
+9. **Ligações perfil ↔ permissão passam para o manifesto** (substitui a decisão 5 abaixo; item 4 do ADR na seção
+   de arquitetura).
 
 ### Decisões tomadas sozinho (custo se estiverem erradas)
 
