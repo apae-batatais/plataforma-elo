@@ -869,6 +869,209 @@ Administração; mudar rota pública do candidato.
   itens depois de "Aplicar atualização", a causa é outra (por exemplo, perfil sem a permissão
   desativada à mão em Acessos) e vira nova issue.
 
+## Página pública do Talentos mais empolgante (#438, especificado em 21/12/2026)
+
+Sem ADR: não muda a arquitetura (mesma tabela da divulgação, mesma rota de imagem, nenhum dado vem de
+outro app). Soma-se à "Divulgação pública do Talentos" (#380, ADR-051). **Construir depois da entrega da
+#436** (especificação aprovada em 22/12/2026), para as duas não mexerem ao mesmo tempo nas mesmas telas: a
+página pública fica em `/talentos-vagas` e a edição em `/talentos/divulgacao`, dentro do app Talentos.
+
+### Objetivo e para quem
+
+Quem chega pela primeira vez à página pública decide se vale a pena se candidatar. Hoje só vê texto.
+Passa a ver, em ordem: o carrossel de fotos abrindo a página, depoimentos de quem trabalha na
+instituição, números de impacto e a lista de benefícios. Quem edita é a mesma pessoa de hoje
+(`talentos.divulgacao.gerenciar`), pela mesma tela de divulgação, sem ajuda do Desenvolvedor.
+
+### Decisões da Diretoria (da issue #438)
+
+1. Depoimento **sem foto** (evita consentimento de imagem e troca de foto quando a pessoa sai).
+2. Números de impacto **digitados à mão**; nunca puxados de outro app (um app não lê outro).
+3. Limites: até **3** depoimentos, **4** números de impacto e **6** benefícios.
+4. Fora: números automáticos de outros apps; qualquer mudança de cor, fonte ou medida.
+
+### Usuários e permissões
+
+Nada novo. Leitura pública sem sessão (como a divulgação de hoje); editar e gravar exige
+`talentos.divulgacao.gerenciar` (`departamento_pessoal` e `diretoria`). Sem mudança no Núcleo.
+
+### Entidades (migração SQL nova, próximo número livre na construção; nunca editar a 0016)
+
+Três colunas novas em `talentos.divulgacao` (a linha única ativa), todas `jsonb` e opcionais, como
+`opcoes` em `conhecimento` (só armazenamento; formato e limites validados na aplicação por esquema zod
+declarado em `definirTabela`):
+
+| Coluna | Formato (lista, na ordem em que aparece) |
+| --- | --- |
+| `depoimentos` | até 3 × `{ nome, cargo, texto, consentimento: { em, por } }` |
+| `numeros` | até 4 × `{ valor, legenda }` |
+| `beneficios` | até 6 × `{ texto }` |
+
+Por que numa coluna e não em tabela por item: a edição é uma lista curta salva de uma vez; uma só
+versão (`versao`) protege contra duas pessoas editando juntas; a ordem é a da lista, sem `posicao`.
+Custo se a Diretoria quiser histórico por item: trocar por tabela própria (outra migração).
+`sigilo`: `depoimentos` é `pessoal` (traz nome e cargo de quem trabalha na instituição e quem confirmou o
+consentimento; é publicado por vontade da pessoa, regra 8, mas continua dado pessoal); `numeros` e
+`beneficios` sem sigilo. Nenhuma coluna de candidato é lida.
+
+### Regras de negócio (cada uma com teste)
+
+1. **Limites:** mais de 3 depoimentos, 4 números ou 6 benefícios são recusados com mensagem em
+   português. Tamanhos: nome do depoimento até 80 caracteres, cargo até 80, texto do depoimento até
+   400; valor do número até 20, legenda até 120; benefício até 120.
+2. **Item pela metade é recusado:** depoimento exige nome, cargo e texto; número exige valor e legenda;
+   benefício exige texto. Item totalmente em branco é descartado (é assim que se retira um item).
+3. **Valor do número é texto livre** ("1.200", "30 anos", "+500"); o sistema não calcula nem formata.
+4. **Texto simples sempre:** nunca HTML; quebras de linha viram espaço (campos de uma linha).
+5. **Seção sem item some** da página pública (regra 5 da divulgação): sem depoimento, sem a seção
+   "Quem trabalha aqui conta"; sem número, sem "A instituição em números"; sem benefício, sem
+   "Benefícios de trabalhar aqui".
+6. **Salvar** usa `atualizar` com a versão lida (conflito pede para reabrir) e `registrarAuditoria`
+   com as colunas alteradas (`depoimentos`, `numeros`, `beneficios`), nunca o texto. Se a linha de
+   divulgação ainda não existe, `salvarDivulgacao`/novo caso de uso a cria (inclusão auditada).
+7. **Quem salva:** só `talentos.divulgacao.gerenciar`; os demais recebem "sem permissão".
+8. **Consentimento (guardado, decisão da Diretoria 22/12/2026):** cada depoimento tem a marcação "Esta
+   pessoa concordou em ter o nome, o cargo e o texto publicados". Sem ela, aquele depoimento não é gravado.
+   Ao salvar, cada depoimento guarda `consentimento.em` (data) e `consentimento.por` (o mesmo
+   identificador de quem salvou que a auditoria usa). Depoimento que não mudou mantém o consentimento
+   anterior; depoimento novo ou com nome, cargo ou texto alterado exige marcar de novo e grava data e
+   pessoa novas. Marcar de novo sem mudar o texto **renova** a data (regra 12). A leitura pública nunca
+   devolve o `consentimento` (regra 11).
+9. **Banner:** com pelo menos uma imagem ativa, o carrossel é o primeiro bloco do conteúdo, antes do
+   título e de qualquer texto; sem imagem, a página abre como hoje, pelo título. O carrossel deixa de
+   aparecer depois de "Quem somos".
+10. **A página pública continua sem ler tabela de candidato** (teste da regra 12 da #380 cobre também
+    as colunas novas).
+11. A leitura pública devolve só os campos dos itens (`nome`, `cargo`, `texto`; `valor`, `legenda`; `texto`);
+    nada do restante da linha, nem o `consentimento`.
+12. **Depoimento antigo (decisão da Diretoria 22/12/2026):** na edição, depoimento com `consentimento.em`
+    há mais de 6 meses mostra o aviso "Confirmado há mais de 6 meses: confira se a pessoa ainda está na
+    instituição e se concorda; marque de novo para renovar." A página pública não muda (o aviso é só para
+    quem edita). Teste com data fixa: 6 meses menos um dia sem aviso; 6 meses e um dia com aviso.
+
+### Telas
+
+**1. Página pública (`/talentos-vagas`, ou `/talentos` até a #436).**
+
+- Quem usa: visitante decidindo se se candidata; caminho mais curto até a conta: **1 clique**, como hoje.
+- **Primeira dobra:** barra de cima (`MarcaElo`, "Entrar"), o `Carrossel` (proporção fixa, sem pular ao
+  carregar) e logo abaixo o título, a frase afirmativa e a ação principal "Criar minha conta" com
+  "Entrar" (logado: "Ir para meu currículo"). Em celular a ação principal tem de aparecer na primeira
+  tela sem rolar muito: o carrossel mantém a proporção 16:9 (não fica mais alto que isso).
+- **Ordem do restante:** processo seletivo, "Quem somos", **"Quem trabalha aqui conta"** (depoimentos),
+  **"A instituição em números"**, **"Benefícios de trabalhar aqui"**, "Vagas em destaque", "Como se
+  candidatar". Depoimentos e números vêm antes das vagas porque convencem; as vagas fecham com a ação.
+- **Depoimentos:** cartões em lista (uma coluna no celular, até três lado a lado em tela larga), cada
+  um com a citação, o nome e o cargo em texto; sem foto. Semântica de citação (`blockquote`).
+- **Números:** grade de até 4 destaques: número grande e legenda abaixo; sem gráfico (são textos livres,
+  não dados medidos), portanto fora da habilidade `graficos`. Leitor de tela lê "valor, legenda".
+- **Benefícios:** lista (`ul`) com marcador, uma coluna no celular e duas em tela larga.
+- **Componentes de `src/ui/`:** `Botao`/`LinkBotao`, `MarcaElo`, `Aviso`, `EstadoVazio`; do módulo,
+  `Carrossel`. **Peças que faltam, dentro do módulo, sem mexer no Núcleo:** `telas/depoimentos.tsx`,
+  `telas/numeros-de-impacto.tsx` (destaque numérico simples). Se outro app precisar, sobe para
+  `src/ui/` em outra proposta.
+- **Estados:** sem conteúdo: a seção some (regra 5); erro ao ler a divulgação: a página aparece só com o
+  que não depende dela (como hoje, nunca falha inteira). Sem "gravando": é só leitura.
+- **Teclado e celular:** uma coluna; "pular para o conteúdo" continua o primeiro item e leva à ação
+  principal, não ao carrossel; ordem de foco = ordem visual; os cartões não são clicáveis.
+
+**2. Edição (Divulgação do Talentos).**
+
+- Quem usa: RH/DP ou Diretoria; caminho mais curto: abrir, preencher, "Salvar" (2 cliques por seção).
+- **Estrutura:** a tela hoje tem "Textos" e "Imagens do carrossel". Entram três seções novas, entre "Textos" e as imagens, nesta ordem: "Depoimentos (0 de 3)",
+  "Números de
+  impacto (0 de 4)", "Benefícios (0 de 6)", cada uma num `Secao` com formulário próprio e botão próprio
+  ("Salvar depoimentos", "Salvar números", "Salvar benefícios"), para uma seção não atrapalhar a outra.
+  Todas gravam a mesma linha com a versão lida.
+- **Formulário:** fixo, com o número máximo de linhas visíveis (3, 4 ou 6 grupos de `Campo`), em vez de
+  "adicionar/remover" dinâmico: sem JavaScript extra, funciona no teclado e no celular, e **deixar o
+  grupo em branco retira o item**. Rótulos sempre visíveis ("Nome", "Cargo", "Depoimento"; "Número",
+  "O que ele significa"; "Benefício"), com dicas do formato esperado ("Ex.: 1.200, 30 anos, +500"
+  para número) e contador de caracteres no texto do depoimento. Sem nomes próprios de instituição nos
+  exemplos.
+- **Ordem:** a da tela, de cima para baixo; sem botões subir/descer (trocar o conteúdo dos grupos basta
+  para listas tão curtas).
+- **Consentimento (regra 8):** uma caixa de marcação em **cada** depoimento, com o texto da regra; abaixo dela,
+  quando já houver, "Confirmado em <data> por <nome de quem confirmou>". Depoimento com mais de 6 meses
+  mostra o aviso da regra 12 (`Aviso` de atenção, junto do depoimento).
+  Dica fixa no alto da seção: "Depoimento é público: qualquer pessoa na internet pode ler. Publique só
+  com a concordância de quem o deu."
+- **Estados:** vazio: grupos em branco com a dica "Nada cadastrado: esta seção não aparece na página
+  pública."; gravou: `?ok=` "Depoimentos salvos." (e equivalentes); erro (item pela metade, limite,
+  versão antiga, falta o consentimento): `Aviso` dizendo qual item e o que fazer, **sem apagar o que foi
+  digitado** (`FormularioComErro`); sem permissão: como hoje (item fora do menu, rota recusa).
+- **Ação sem volta:** não há; salvar com um grupo em branco retira o item da página, e a dica da seção
+  diz isso antes do botão. O conteúdo anterior não é recuperável pela tela (a auditoria guarda só as
+  colunas, não o texto).
+- "Ver a página pública" continua; o texto da descrição da tela passa a citar os novos conteúdos.
+- **Dica nas imagens do carrossel (decisão da Diretoria 22/12/2026):** junto do campo de descrição de cada
+  imagem, a dica fixa "A foto abre a página: descreva o que ela mostra como um convite (ex.: equipe em
+  reunião). É o que o leitor de tela lê."
+
+**3. Ajuda e documentação.** A Ajuda da edição de divulgação e a seção da especificação da #380 citam
+as três novas seções (textos sem nome próprio). O manual segue o que a Ajuda diz.
+
+### Fica de fora
+
+- Foto no depoimento, números automáticos de outros apps, vídeo no banner, reordenar por arrastar,
+  histórico por item e pré-visualização antes de salvar (esta já está nas sugestões da #380).
+- Mudança de cor, fonte ou medida (identidade visual existente).
+
+### Melhorias de experiência de uso (decididas na conferência, 22/12/2026)
+
+- Quantos itens estão visíveis: já coberto pelos títulos das seções ("Depoimentos (2 de 3)").
+- Aviso de depoimento com mais de 6 meses: **incluído** (regra 12).
+- Dica para descrever as fotos do carrossel como convite: **incluída** (Telas, edição).
+
+### Decisões tomadas sozinho (custo se estiverem erradas)
+
+1. **Colunas jsonb em `divulgacao`** em vez de tabelas por item: simples e com uma versão só. Se a
+   Diretoria quiser histórico, reordenar ou auditar cada item, vira tabela própria (nova migração e
+   migração dos dados).
+2. **Formulário de linhas fixas** (sem "adicionar/remover"): menos código e mais acessível; custo: a tela
+   fica comprida com 6 benefícios. Trocar por lista dinâmica é só tela.
+3. ~~Consentimento não guardado~~: substituída pela decisão da Diretoria (regra 8, consentimento guardado).
+4. **Limites de caracteres** da regra 1 (400 no depoimento etc.): chute de tamanho de cartão; ajustar é
+   mudar uma constante e o teste.
+5. **Ordem das seções** (depoimentos e números antes das vagas): pela pesquisa da proposta, que põe
+   prova social antes da ação; trocar é só tela.
+6. **Sem ADR**, pelo que consta no começo desta seção.
+
+### Decisões da Diretoria na conferência (22/12/2026)
+
+1. **Guardar o consentimento** em cada depoimento: data e quem confirmou (regra 8).
+2. Confirmados a **ordem e os títulos** das seções da página pública.
+3. Confirmados os **limites de tamanho** da regra 1.
+4. **Incluir** o aviso de depoimento com mais de 6 meses (regra 12) e a dica das fotos do carrossel.
+5. Confirmado o **formulário de linhas fixas** (decisão 2 acima).
+6. Construir **depois da entrega da #436** (começo desta seção).
+
+### Frentes
+
+`regras e dados` (migração, esquema, caso de uso de salvar e leitura pública, testes), `telas` (página
+pública, edição, Ajuda).
+
+### Entrega
+
+Uma entrega, conferível na prévia: o conteúdo todo mexe na mesma tabela e nas mesmas duas telas.
+
+### Critérios de pronto (conferência na prévia)
+
+- [ ] Na edição, cadastrar 2 depoimentos (com a caixa de consentimento), 3 números e 4 benefícios
+  fictícios; salvar; mensagem de sucesso em cada seção.
+- [ ] Em janela anônima, a página pública abre com o carrossel antes de qualquer texto, e depois do
+  título e da ação principal aparecem depoimentos, números e benefícios; sem foto nos depoimentos.
+- [ ] Esvaziar uma seção e salvar: ela some da página pública.
+- [ ] Sem nenhuma imagem: a página abre pelo título, como antes; sem nenhum conteúdo novo: igual a hoje.
+- [ ] Tentar salvar depoimento sem a caixa, com item pela metade ou além do limite: aviso claro e o que
+  foi digitado continua na tela.
+- [ ] No celular, a ação "Criar minha conta" aparece sem rolar muito e as seções ficam em uma coluna.
+- [ ] Quem não tem a permissão não vê nem grava a edição.
+- [ ] Depois de salvar, cada depoimento mostra "Confirmado em <data> por <nome>"; alterar o texto sem marcar
+  de novo é recusado com aviso.
+- [ ] Na demonstração, um depoimento fictício confirmado há mais de 6 meses mostra o aviso de revisão.
+- [ ] Cada imagem do carrossel mostra a dica para descrever a foto como convite.
+
 ## Talentos como app no menu e porta do candidato em `/talentos-vagas` (#436)
 
 Proposta da Diretoria (21/12/2026). **Esta seção substitui a "Decisão: não criar manifesto para o Talentos"
