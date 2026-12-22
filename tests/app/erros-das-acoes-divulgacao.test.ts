@@ -62,7 +62,7 @@ describe('erros da tela Divulgação do Talentos', () => {
 
   it('redireciona com a confirmação quando dá certo', async () => {
     const { acaoSalvarDivulgacao } = await import('@/app/(elo)/talentos/divulgacao/acoes');
-    await expect(acaoSalvarDivulgacao(texto())).rejects.toThrow(/REDIRECT:\/admin\/divulgacao\?ok=/);
+    await expect(acaoSalvarDivulgacao(texto())).rejects.toThrow(/REDIRECT:\/talentos\/divulgacao\?ok=/);
   });
 
   it('falha inesperada continua subindo, sem virar mensagem', async () => {
