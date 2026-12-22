@@ -4,6 +4,7 @@ import { LIMITES_DIVULGACAO } from '@/modulos/talentos/dominio/divulgacao';
 import { AdicionarImagem } from '@/modulos/talentos/telas/adicionar-imagem';
 import { Compartilhar } from '@/modulos/talentos/telas/compartilhar';
 import { caminhoDoTalentos } from '@/plataforma/caminho-talentos';
+import { enderecoDaInstituicao } from '@/plataforma/talentos';
 import { BotaoEnviar } from '@/ui/botao-enviar';
 import { LinkBotao } from '@/ui/botao';
 import { Campo, estiloEntrada } from '@/ui/campo';
@@ -18,6 +19,7 @@ export const metadata: Metadata = { title: 'Divulgação do Talentos' };
 export default async function DivulgacaoDoTalentos() {
   const { usuario, app, disponivel } = await entrarEmDivulgacao();
   const publico = caminhoDoTalentos(app.instituicao.codigo, '/talentos-vagas');
+  const enderecoCompleto = `${await enderecoDaInstituicao(app.instituicao.codigo)}/talentos-vagas`;
   const trilha = [{ rotulo: 'Início', href: '/' }, { rotulo: 'Talentos', href: '/talentos' }, { rotulo: 'Divulgação do Talentos' }];
   if (!disponivel)
     return (
@@ -40,6 +42,10 @@ export default async function DivulgacaoDoTalentos() {
           </>
         }
       />
+      <p className="text-sm text-texto-suave">
+        Endereço da página pública, para usar em cartaz, site ou mensagem:{' '}
+        <code className="select-all break-all rounded-campo bg-fundo px-2 py-1 font-mono text-texto">{enderecoCompleto}</code>
+      </p>
       <Secao titulo="Textos" id="t-textos">
         <FormularioComErro acao={acaoSalvarDivulgacao} className="space-y-4">
           <input type="hidden" name="versao" value={d.versao ?? ''} />
