@@ -531,3 +531,9 @@ Especificação: `src/modulos/talentos/especificacao.md`, seção "Página públ
 Especificação: `src/modulos/talentos/especificacao.md`, seção "Talentos como app no menu e porta do candidato em `/talentos-vagas`". Ficou para depois:
 
 - [ ] Redirecionar o endereço antigo `/talentos` do candidato para `/talentos-vagas`, se a divulgação for compartilhada antes da entrega.
+
+## Requisições: "Desativar" no lugar de "Excluir" (proposta #444)
+
+Especificação: `src/modulos/requisicoes/especificacao.md`, seção "Tipos de requisição: "Desativar" no lugar de "Excluir"". Ficou para depois:
+
+- [ ] Trocar "Excluir" por "Desativar" (texto e ícone de interruptor) em Veículos, Espaços, Itens aceitos e nas demais telas com o mesmo liga-desliga reversível, se a Diretoria quiser padronizar.
