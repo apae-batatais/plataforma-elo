@@ -6,7 +6,8 @@ import { redirect } from 'next/navigation';
 import { ErroPermissao } from '@/nucleo/acesso/autorizador';
 import { ErroArquivo } from '@/nucleo/armazenamento/arquivos';
 import { ErroConflito } from '@/nucleo/dados/tabela';
-import { iniciarEnvioDeImagem, moverImagem, registrarImagem, retirarImagem, salvarDivulgacao } from '@/modulos/talentos/aplicacao/divulgacao';
+import { iniciarEnvioDeImagem, moverImagem, registrarImagem, retirarImagem, salvarBeneficios, salvarDepoimentos, salvarDivulgacao, salvarNumeros } from '@/modulos/talentos/aplicacao/divulgacao';
+import { LIMITES_CONTEUDO } from '@/modulos/talentos/dominio/divulgacao';
 import { ErroTalentos } from '@/modulos/talentos/dominio/regras';
 import type { ResultadoAcao } from '@/ui/formulario-com-erro';
 import { obterAplicacao } from '@/plataforma/aplicacao';
@@ -54,6 +55,28 @@ export async function acaoSalvarDivulgacao(f: FormData) {
     salvarDivulgacao(app.planilhas, quem, { versao: versao ? Number(versao) : null, titulo: texto(f, 'titulo'), missao: texto(f, 'missao'), processoSeletivo: texto(f, 'processo_seletivo') }),
     true,
   );
+}
+
+const versaoDe = (f: FormData) => {
+  const v = texto(f, 'versao');
+  return v ? Number(v) : null;
+};
+/** Grupos fixos do formulário: campo `<prefixo>_<campo>_<k>`; quem monta a lista é o caso de uso. */
+const grupos = <T,>(f: FormData, quantos: number, ler: (k: number) => T): T[] => Array.from({ length: quantos }, (_, k) => ler(k));
+
+export async function acaoSalvarDepoimentos(f: FormData) {
+  const itens = grupos(f, LIMITES_CONTEUDO.depoimentos, (k) => ({ nome: texto(f, `nome_${k}`), cargo: texto(f, `cargo_${k}`), texto: texto(f, `texto_${k}`), consentimento: f.get(`consentimento_${k}`) === 'on' }));
+  return executar('Depoimentos salvos.', ({ app, quem }) => salvarDepoimentos(app.planilhas, quem, { versao: versaoDe(f), itens }), true);
+}
+
+export async function acaoSalvarNumeros(f: FormData) {
+  const itens = grupos(f, LIMITES_CONTEUDO.numeros, (k) => ({ valor: texto(f, `valor_${k}`), legenda: texto(f, `legenda_${k}`) }));
+  return executar('Números salvos.', ({ app, quem }) => salvarNumeros(app.planilhas, quem, { versao: versaoDe(f), itens }), true);
+}
+
+export async function acaoSalvarBeneficios(f: FormData) {
+  const itens = grupos(f, LIMITES_CONTEUDO.beneficios, (k) => ({ texto: texto(f, `beneficio_${k}`) }));
+  return executar('Benefícios salvos.', ({ app, quem }) => salvarBeneficios(app.planilhas, quem, { versao: versaoDe(f), itens }), true);
 }
 
 export async function acaoRetirarImagem(f: FormData) {

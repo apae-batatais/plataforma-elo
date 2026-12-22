@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { lerDivulgacaoParaEdicao } from '@/modulos/talentos/aplicacao/divulgacao';
-import { LIMITES_DIVULGACAO } from '@/modulos/talentos/dominio/divulgacao';
+import { LIMITES_CONTEUDO, LIMITES_DIVULGACAO } from '@/modulos/talentos/dominio/divulgacao';
 import { AdicionarImagem } from '@/modulos/talentos/telas/adicionar-imagem';
 import { Compartilhar } from '@/modulos/talentos/telas/compartilhar';
 import { caminhoDoTalentos } from '@/plataforma/caminho-talentos';
@@ -10,8 +10,9 @@ import { LinkBotao } from '@/ui/botao';
 import { Campo, estiloEntrada } from '@/ui/campo';
 import { FormularioConfirmado } from '@/ui/confirmar';
 import { FormularioComErro } from '@/ui/formulario-com-erro';
+import { Aviso } from '@/ui/aviso';
 import { CabecalhoPagina, EstadoVazio, Secao } from '@/ui/pagina';
-import { acaoIniciarEnvioImagem, acaoMoverImagem, acaoRegistrarImagem, acaoRetirarImagem, acaoSalvarDivulgacao } from './acoes';
+import { acaoIniciarEnvioImagem, acaoMoverImagem, acaoRegistrarImagem, acaoRetirarImagem, acaoSalvarBeneficios, acaoSalvarDepoimentos, acaoSalvarDivulgacao, acaoSalvarNumeros } from './acoes';
 import { entrarEmDivulgacao } from './base';
 
 export const metadata: Metadata = { title: 'Divulgação do Talentos' };
@@ -34,7 +35,7 @@ export default async function DivulgacaoDoTalentos() {
       <CabecalhoPagina
         trilha={trilha}
         titulo="Divulgação do Talentos"
-        descricao="O texto e as imagens da página pública do Talentos, que quem chega pelo link da instituição vê antes de criar a conta."
+        descricao="O texto, os depoimentos, os números de impacto, os benefícios e as imagens da página pública do Talentos, que quem chega pelo link da instituição vê antes de criar a conta."
         acoes={
           <>
             <LinkBotao href={publico} variante="secundario" target="_blank" rel="noopener">Ver a página pública</LinkBotao>
@@ -59,6 +60,66 @@ export default async function DivulgacaoDoTalentos() {
             <textarea name="processo_seletivo" rows={4} maxLength={LIMITES_DIVULGACAO.texto} defaultValue={d.processoSeletivo} className={estiloEntrada} />
           </Campo>
           <BotaoEnviar enviando="Salvando…">Salvar divulgação</BotaoEnviar>
+        </FormularioComErro>
+      </Secao>
+      <Secao titulo={`Depoimentos (${d.depoimentos.length} de ${LIMITES_CONTEUDO.depoimentos})`} id="t-depoimentos">
+        <FormularioComErro acao={acaoSalvarDepoimentos} className="space-y-5">
+          <input type="hidden" name="versao" value={d.versao ?? ''} />
+          <p className="text-sm text-texto-suave">
+            Depoimento é público: qualquer pessoa na internet pode ler. Publique só com a concordância de quem o deu. Sem foto. Deixar os três campos de um depoimento em branco o retira da página
+            {d.depoimentos.length === 0 && ' (nada cadastrado: esta seção não aparece na página pública)'}.
+          </p>
+          {Array.from({ length: LIMITES_CONTEUDO.depoimentos }, (_, k) => {
+            const x = d.depoimentos[k];
+            return (
+              <fieldset key={k} className="space-y-3 rounded-lg border border-borda p-4">
+                <legend className="px-1 text-sm font-semibold">Depoimento {k + 1}</legend>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Campo rotulo="Nome"><input name={`nome_${k}`} maxLength={LIMITES_CONTEUDO.nome} defaultValue={x?.nome ?? ''} className={estiloEntrada} /></Campo>
+                  <Campo rotulo="Cargo"><input name={`cargo_${k}`} maxLength={LIMITES_CONTEUDO.cargo} defaultValue={x?.cargo ?? ''} className={estiloEntrada} /></Campo>
+                </div>
+                <Campo rotulo="Depoimento" dica={`Até ${LIMITES_CONTEUDO.depoimento} caracteres.`}>
+                  <textarea name={`texto_${k}`} rows={3} maxLength={LIMITES_CONTEUDO.depoimento} defaultValue={x?.texto ?? ''} className={estiloEntrada} />
+                </Campo>
+                <label className="flex items-start gap-2 text-sm">
+                  <input type="checkbox" name={`consentimento_${k}`} className="mt-1" />
+                  <span>Esta pessoa concordou em ter o nome, o cargo e o texto publicados.</span>
+                </label>
+                {x && (
+                  <p className="text-sm text-texto-suave">
+                    Confirmado em {new Date(x.confirmadoEm).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })} por {x.confirmadoPor}. Para manter, não precisa marcar de novo; ao mudar o texto, marque.
+                  </p>
+                )}
+                {x?.antigo && (
+                  <Aviso tipo="atencao">Confirmado há mais de 6 meses: confira se a pessoa ainda está na instituição e se concorda; marque de novo para renovar.</Aviso>
+                )}
+              </fieldset>
+            );
+          })}
+          <BotaoEnviar enviando="Salvando…">Salvar depoimentos</BotaoEnviar>
+        </FormularioComErro>
+      </Secao>
+      <Secao titulo={`Números de impacto (${d.numeros.length} de ${LIMITES_CONTEUDO.numeros})`} id="t-numeros">
+        <FormularioComErro acao={acaoSalvarNumeros} className="space-y-4">
+          <input type="hidden" name="versao" value={d.versao ?? ''} />
+          <p className="text-sm text-texto-suave">Digite o número e o que ele significa; o Elo não calcula nada. Deixar os dois campos em branco retira o número da página{d.numeros.length === 0 && ' (nada cadastrado: esta seção não aparece na página pública)'}.</p>
+          {Array.from({ length: LIMITES_CONTEUDO.numeros }, (_, k) => (
+            <div key={k} className="grid gap-3 sm:grid-cols-[12rem_1fr]">
+              <Campo rotulo={`Número ${k + 1}`} dica="Ex.: 1.200, 30 anos, +500"><input name={`valor_${k}`} maxLength={LIMITES_CONTEUDO.valor} defaultValue={d.numeros[k]?.valor ?? ''} className={estiloEntrada} /></Campo>
+              <Campo rotulo="O que ele significa" dica="Uma frase curta."><input name={`legenda_${k}`} maxLength={LIMITES_CONTEUDO.legenda} defaultValue={d.numeros[k]?.legenda ?? ''} className={estiloEntrada} /></Campo>
+            </div>
+          ))}
+          <BotaoEnviar enviando="Salvando…">Salvar números</BotaoEnviar>
+        </FormularioComErro>
+      </Secao>
+      <Secao titulo={`Benefícios (${d.beneficios.length} de ${LIMITES_CONTEUDO.beneficios})`} id="t-beneficios">
+        <FormularioComErro acao={acaoSalvarBeneficios} className="space-y-4">
+          <input type="hidden" name="versao" value={d.versao ?? ''} />
+          <p className="text-sm text-texto-suave">Um benefício por linha, em texto curto. Deixar a linha em branco a retira da página{d.beneficios.length === 0 && ' (nada cadastrado: esta seção não aparece na página pública)'}.</p>
+          {Array.from({ length: LIMITES_CONTEUDO.beneficios }, (_, k) => (
+            <Campo key={k} rotulo={`Benefício ${k + 1}`}><input name={`beneficio_${k}`} maxLength={LIMITES_CONTEUDO.beneficio} defaultValue={d.beneficios[k]?.texto ?? ''} className={`${estiloEntrada} max-w-xl`} /></Campo>
+          ))}
+          <BotaoEnviar enviando="Salvando…">Salvar benefícios</BotaoEnviar>
         </FormularioComErro>
       </Secao>
       <Secao titulo={`Imagens do carrossel (${d.imagens.length} de ${LIMITES_DIVULGACAO.imagens})`} id="t-imagens">
@@ -106,6 +167,7 @@ export default async function DivulgacaoDoTalentos() {
             ))}
           </ul>
         )}
+        <p className="mt-3 text-sm text-texto-suave">A foto abre a página: descreva o que ela mostra como um convite (ex.: equipe em reunião). É o que o leitor de tela lê.</p>
         <div className="mt-4">
           {app.arquivos ? (
             <AdicionarImagem iniciar={acaoIniciarEnvioImagem} registrar={acaoRegistrarImagem} cheio={d.imagens.length >= LIMITES_DIVULGACAO.imagens} />
