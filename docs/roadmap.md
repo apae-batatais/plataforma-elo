@@ -517,3 +517,9 @@ Especificação: `docs/especificacao-rede-sem-workspace.md` (ADR-053). Ficou par
 
 - [ ] Arquivos (fotos, vídeos, currículos) para instituição sem Workspace: pasta no Drive da Operadora ou armazenamento próprio do Elo.
 - [ ] Remetente de e-mail do Elo (domínio da Operadora ou serviço de terceiros) para instituição sem Workspace.
+
+## Talentos como app no menu (proposta #436, ADR-054)
+
+Especificação: `src/modulos/talentos/especificacao.md`, seção "Talentos como app no menu e porta do candidato em `/talentos-vagas`". Ficou para depois:
+
+- [ ] Redirecionar o endereço antigo `/talentos` do candidato para `/talentos-vagas`, se a divulgação for compartilhada antes da entrega.
