@@ -872,9 +872,9 @@ Administração; mudar rota pública do candidato.
 ## Página pública do Talentos mais empolgante (#438, especificado em 21/12/2026)
 
 Sem ADR: não muda a arquitetura (mesma tabela da divulgação, mesma rota de imagem, nenhum dado vem de
-outro app). Soma-se à "Divulgação pública do Talentos" (#380, ADR-051). Os endereços abaixo seguem a
-proposta #436 (`/talentos-vagas` para o candidato, tela de edição dentro do app Talentos); se a #436
-ainda não tiver entrado na construção, valem os de hoje (`/talentos`, `/admin/divulgacao`).
+outro app). Soma-se à "Divulgação pública do Talentos" (#380, ADR-051). **Construir depois da entrega da
+#436** (especificação aprovada em 22/12/2026), para as duas não mexerem ao mesmo tempo nas mesmas telas: a
+página pública fica em `/talentos-vagas` e a edição em `/talentos/divulgacao`, dentro do app Talentos.
 
 ### Objetivo e para quem
 
@@ -903,15 +903,16 @@ declarado em `definirTabela`):
 
 | Coluna | Formato (lista, na ordem em que aparece) |
 | --- | --- |
-| `depoimentos` | até 3 × `{ nome, cargo, texto }` |
+| `depoimentos` | até 3 × `{ nome, cargo, texto, consentimento: { em, por } }` |
 | `numeros` | até 4 × `{ valor, legenda }` |
 | `beneficios` | até 6 × `{ texto }` |
 
 Por que numa coluna e não em tabela por item: a edição é uma lista curta salva de uma vez; uma só
 versão (`versao`) protege contra duas pessoas editando juntas; a ordem é a da lista, sem `posicao`.
 Custo se a Diretoria quiser histórico por item: trocar por tabela própria (outra migração).
-`sigilo` das colunas vazio: o conteúdo é público por vontade de quem cadastra (ver regra 8). Nenhuma
-coluna de candidato é lida.
+`sigilo`: `depoimentos` é `pessoal` (traz nome e cargo de quem trabalha na instituição e quem confirmou o
+consentimento; é publicado por vontade da pessoa, regra 8, mas continua dado pessoal); `numeros` e
+`beneficios` sem sigilo. Nenhuma coluna de candidato é lida.
 
 ### Regras de negócio (cada uma com teste)
 
@@ -929,15 +930,24 @@ coluna de candidato é lida.
    com as colunas alteradas (`depoimentos`, `numeros`, `beneficios`), nunca o texto. Se a linha de
    divulgação ainda não existe, `salvarDivulgacao`/novo caso de uso a cria (inclusão auditada).
 7. **Quem salva:** só `talentos.divulgacao.gerenciar`; os demais recebem "sem permissão".
-8. **Consentimento:** a tela exige marcar "Esta pessoa concordou em ter o nome, o cargo e o texto
-   publicados" ao salvar depoimentos. Sem a marca, o depoimento não é gravado. A marca não é guardada
-   (a auditoria já registra quem publicou); a responsabilidade é da instituição.
+8. **Consentimento (guardado, decisão da Diretoria 22/12/2026):** cada depoimento tem a marcação "Esta
+   pessoa concordou em ter o nome, o cargo e o texto publicados". Sem ela, aquele depoimento não é gravado.
+   Ao salvar, cada depoimento guarda `consentimento.em` (data) e `consentimento.por` (o mesmo
+   identificador de quem salvou que a auditoria usa). Depoimento que não mudou mantém o consentimento
+   anterior; depoimento novo ou com nome, cargo ou texto alterado exige marcar de novo e grava data e
+   pessoa novas. Marcar de novo sem mudar o texto **renova** a data (regra 12). A leitura pública nunca
+   devolve o `consentimento` (regra 11).
 9. **Banner:** com pelo menos uma imagem ativa, o carrossel é o primeiro bloco do conteúdo, antes do
    título e de qualquer texto; sem imagem, a página abre como hoje, pelo título. O carrossel deixa de
    aparecer depois de "Quem somos".
 10. **A página pública continua sem ler tabela de candidato** (teste da regra 12 da #380 cobre também
     as colunas novas).
-11. A leitura pública devolve só os campos dos itens; nada do restante da linha.
+11. A leitura pública devolve só os campos dos itens (`nome`, `cargo`, `texto`; `valor`, `legenda`; `texto`);
+    nada do restante da linha, nem o `consentimento`.
+12. **Depoimento antigo (decisão da Diretoria 22/12/2026):** na edição, depoimento com `consentimento.em`
+    há mais de 6 meses mostra o aviso "Confirmado há mais de 6 meses: confira se a pessoa ainda está na
+    instituição e se concorda; marque de novo para renovar." A página pública não muda (o aviso é só para
+    quem edita). Teste com data fixa: 6 meses menos um dia sem aviso; 6 meses e um dia com aviso.
 
 ### Telas
 
@@ -981,7 +991,9 @@ coluna de candidato é lida.
   exemplos.
 - **Ordem:** a da tela, de cima para baixo; sem botões subir/descer (trocar o conteúdo dos grupos basta
   para listas tão curtas).
-- **Consentimento (regra 8):** caixa de marcação obrigatória só em "Depoimentos", com o texto da regra.
+- **Consentimento (regra 8):** uma caixa de marcação em **cada** depoimento, com o texto da regra; abaixo dela,
+  quando já houver, "Confirmado em <data> por <nome de quem confirmou>". Depoimento com mais de 6 meses
+  mostra o aviso da regra 12 (`Aviso` de atenção, junto do depoimento).
   Dica fixa no alto da seção: "Depoimento é público: qualquer pessoa na internet pode ler. Publique só
   com a concordância de quem o deu."
 - **Estados:** vazio: grupos em branco com a dica "Nada cadastrado: esta seção não aparece na página
@@ -992,6 +1004,9 @@ coluna de candidato é lida.
   diz isso antes do botão. O conteúdo anterior não é recuperável pela tela (a auditoria guarda só as
   colunas, não o texto).
 - "Ver a página pública" continua; o texto da descrição da tela passa a citar os novos conteúdos.
+- **Dica nas imagens do carrossel (decisão da Diretoria 22/12/2026):** junto do campo de descrição de cada
+  imagem, a dica fixa "A foto abre a página: descreva o que ela mostra como um convite (ex.: equipe em
+  reunião). É o que o leitor de tela lê."
 
 **3. Ajuda e documentação.** A Ajuda da edição de divulgação e a seção da especificação da #380 citam
 as três novas seções (textos sem nome próprio). O manual segue o que a Ajuda diz.
@@ -1002,13 +1017,11 @@ as três novas seções (textos sem nome próprio). O manual segue o que a Ajuda
   histórico por item e pré-visualização antes de salvar (esta já está nas sugestões da #380).
 - Mudança de cor, fonte ou medida (identidade visual existente).
 
-### Melhorias de experiência de uso (sugestões, para a Diretoria decidir)
+### Melhorias de experiência de uso (decididas na conferência, 22/12/2026)
 
-- Mostrar, na tela de edição, quantos itens já estão visíveis na página pública ("3 de 3 depoimentos").
-- Aviso na edição se um depoimento passa de 6 meses sem revisão (a pessoa pode ter saído); exigiria
-  guardar a data do item.
-- Texto alternativo do carrossel: lembrar de descrever a imagem também como convite ("equipe em
-  reunião"), já que agora é o primeiro elemento da página.
+- Quantos itens estão visíveis: já coberto pelos títulos das seções ("Depoimentos (2 de 3)").
+- Aviso de depoimento com mais de 6 meses: **incluído** (regra 12).
+- Dica para descrever as fotos do carrossel como convite: **incluída** (Telas, edição).
 
 ### Decisões tomadas sozinho (custo se estiverem erradas)
 
@@ -1017,13 +1030,21 @@ as três novas seções (textos sem nome próprio). O manual segue o que a Ajuda
    migração dos dados).
 2. **Formulário de linhas fixas** (sem "adicionar/remover"): menos código e mais acessível; custo: a tela
    fica comprida com 6 benefícios. Trocar por lista dinâmica é só tela.
-3. **Consentimento por caixa de marcação, não guardado:** protege contra publicação distraída; se a
-   Diretoria quiser prova de consentimento, precisa guardar a data e quem confirmou.
+3. ~~Consentimento não guardado~~: substituída pela decisão da Diretoria (regra 8, consentimento guardado).
 4. **Limites de caracteres** da regra 1 (400 no depoimento etc.): chute de tamanho de cartão; ajustar é
    mudar uma constante e o teste.
 5. **Ordem das seções** (depoimentos e números antes das vagas): pela pesquisa da proposta, que põe
    prova social antes da ação; trocar é só tela.
 6. **Sem ADR**, pelo que consta no começo desta seção.
+
+### Decisões da Diretoria na conferência (22/12/2026)
+
+1. **Guardar o consentimento** em cada depoimento: data e quem confirmou (regra 8).
+2. Confirmados a **ordem e os títulos** das seções da página pública.
+3. Confirmados os **limites de tamanho** da regra 1.
+4. **Incluir** o aviso de depoimento com mais de 6 meses (regra 12) e a dica das fotos do carrossel.
+5. Confirmado o **formulário de linhas fixas** (decisão 2 acima).
+6. Construir **depois da entrega da #436** (começo desta seção).
 
 ### Frentes
 
@@ -1046,6 +1067,10 @@ Uma entrega, conferível na prévia: o conteúdo todo mexe na mesma tabela e nas
   foi digitado continua na tela.
 - [ ] No celular, a ação "Criar minha conta" aparece sem rolar muito e as seções ficam em uma coluna.
 - [ ] Quem não tem a permissão não vê nem grava a edição.
+- [ ] Depois de salvar, cada depoimento mostra "Confirmado em <data> por <nome>"; alterar o texto sem marcar
+  de novo é recusado com aviso.
+- [ ] Na demonstração, um depoimento fictício confirmado há mais de 6 meses mostra o aviso de revisão.
+- [ ] Cada imagem do carrossel mostra a dica para descrever a foto como convite.
 
 ## Talentos como app no menu e porta do candidato em `/talentos-vagas` (#436)
 

@@ -524,7 +524,7 @@ Especificação: `src/modulos/talentos/especificacao.md`, seção "Página públ
 
 - [ ] Números de impacto puxados automaticamente de outros apps (exige mudança de arquitetura: um app não lê outro).
 - [ ] Foto no depoimento (depende de consentimento de imagem).
-- [ ] Histórico, reordenação e revisão periódica de cada depoimento.
+- [ ] Histórico e reordenação de cada depoimento.
 
 ## Talentos como app no menu (proposta #436, ADR-054)
 
