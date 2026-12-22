@@ -21,13 +21,13 @@ import { manifesto as avaliacao, popularAplicacoesFicticias, popularAvaliacoesFi
 import { manifesto as educacao, popularEducacaoFicticia, TABELAS_EDUCACAO } from '@/modulos/educacao';
 import { manifesto as projetos, popularProjetosFicticios, TABELAS_PROJETOS } from '@/modulos/projetos';
 import { manifesto as saude, popularSaudeFicticia, TABELAS_SAUDE } from '@/modulos/saude';
-import { TABELAS_TALENTOS } from '@/modulos/talentos';
+import { manifesto as talentos, TABELAS_TALENTOS } from '@/modulos/talentos';
 import { PLANILHAS_NO_BANCO } from '@/nucleo/banco/armazenamento-banco';
 import { TABELAS_DO_NUCLEO } from '@/nucleo/estrutura/tabelas';
 import { FAMILIAS } from './familias';
 import type { Dados } from '@/nucleo/dados/tabela';
 
-export const MODULOS: readonly Manifesto[] = [orcamento, parcerias, requisicoes, comunicacao, avaliacao, saude, educacao, projetos, conhecimento];
+export const MODULOS: readonly Manifesto[] = [orcamento, parcerias, requisicoes, comunicacao, avaliacao, saude, educacao, projetos, conhecimento, talentos];
 
 /** Tabelas (abas) de todos os módulos ativos, usadas por "Aplicar atualização". */
 export const TABELAS_DOS_MODULOS: readonly DefinicaoTabela<z.ZodObject>[] = [...TABELAS_ORCAMENTO, ...TABELAS_PARCERIAS, ...TABELAS_REQUISICOES, ...TABELAS_COMUNICACAO, ...TABELAS_AVALIACAO, ...TABELAS_SAUDE, ...TABELAS_EDUCACAO, ...TABELAS_PROJETOS, ...TABELAS_CONHECIMENTO] as DefinicaoTabela<z.ZodObject>[];

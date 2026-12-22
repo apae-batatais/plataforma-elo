@@ -72,6 +72,15 @@ export async function listarVagas(p: Dados, quem: Autorizador): Promise<VagaDaTe
     .sort((a, b) => (a.situacao === b.situacao ? b.publicadaEm.localeCompare(a.publicadaEm) : a.situacao === 'aberta' ? -1 : 1));
 }
 
+/**
+ * Pendência do início: candidaturas em andamento em vaga aberta que a pessoa pode ver (mesma regra de visibilidade
+ * de `listarVagas`: RH/Diretoria, todas; coordenação, só as vagas do próprio escopo). Só conta, não lê candidato.
+ */
+export async function candidaturasEsperandoDecisao(p: Dados, quem: Autorizador): Promise<number> {
+  const vagas = await listarVagas(p, quem);
+  return vagas.filter((v) => v.situacao === 'aberta').reduce((soma, v) => soma + v.emAndamento, 0);
+}
+
 export interface DadosDaVaga {
   titulo: string;
   cargoId: string;

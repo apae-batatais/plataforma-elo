@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { resumoFolha } from '@/modulos/orcamento/aplicacao/folha';
 import { contadoresComunicacao } from '@/modulos/comunicacao/aplicacao/pedidos';
 import { pendenciasDaPessoa as pendenciasConhecimento } from '@/modulos/conhecimento/aplicacao/publicacoes';
+import { candidaturasEsperandoDecisao } from '@/modulos/talentos/aplicacao/vagas';
 import { contadoresRequisicoes } from '@/modulos/requisicoes/aplicacao/requisicoes';
 import { painelDeAcessos } from '@/nucleo/acesso/gestao';
 import { menuDoUsuario } from '@/nucleo/modulos/registro';
@@ -283,6 +284,22 @@ export default async function Portal() {
       }
     } catch {
       // Planilha da Base de Conhecimento ainda não configurada: a página do app explica.
+    }
+  }
+  if (a.temPermissao('talentos.vagas.gerenciar') || a.temPermissao('talentos.candidaturas.ver_todas') || a.temPermissaoAlgumEscopo('talentos.candidaturas.avancar')) {
+    try {
+      const n = await candidaturasEsperandoDecisao(app.planilhas, a);
+      if (n > 0) {
+        todasAsPendencias.push({
+          app: 'talentos',
+          texto: `${n} ${n === 1 ? 'candidatura espera' : 'candidaturas esperam'} decisão`,
+          detalhe: 'Avance de etapa, aprove ou reprove.',
+          href: '/talentos',
+          acao: 'Ver vagas',
+        });
+      }
+    } catch {
+      // Banco do Talentos ainda não disponível: a página do app explica.
     }
   }
   if (a.temPermissao('core.organizacao.gerenciar')) {

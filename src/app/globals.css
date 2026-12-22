@@ -331,6 +331,26 @@
   }
 }
 
+[data-app='talentos'] {
+  --destaque: #1f4e8c;
+  --destaque-forte: #1a4177;
+  --destaque-suave: #eff4fa;
+}
+
+:root[data-tema='escuro'] [data-app='talentos'] {
+  --destaque: #8db8f2;
+  --destaque-forte: #b0d0f8;
+  --destaque-suave: #1d2c44;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema='claro']) [data-app='talentos'] {
+    --destaque: #8db8f2;
+    --destaque-forte: #b0d0f8;
+    --destaque-suave: #1d2c44;
+  }
+}
+
 /* Reservada na identidade visual para o próximo app:
    Questionários: magenta #a8197f (claro) / #f27acf (escuro) */
 

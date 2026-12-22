@@ -66,11 +66,11 @@ describe('menu', () => {
     for (const fora of ['Orçamento', 'Parcerias', 'Projetos', 'Saúde', 'Educação']) expect(nomes).not.toContain(fora);
   });
 
-  it('as telas de Talentos saem da Administração e o Núcleo continua', () => {
+  it('o app Talentos sai do menu fora do plano e o Núcleo continua', () => {
     const itens = (d?: ReadonlySet<string>) => navegacaoDoUsuario(comTudo(), false, { desligados: d, comRede: true }).flatMap((g) => g.itens.map((i) => i.rotulo));
-    expect(itens()).toContain('Cargos');
+    expect(itens()).toContain('Talentos');
     const sem = itens(desligadosPorPlano(APPS_DO_PLANO.basico));
-    expect(sem).not.toContain('Cargos');
+    expect(sem).not.toContain('Talentos');
     expect(sem).toEqual(expect.arrayContaining(['Início', 'Agenda', 'Plano']));
   });
 });

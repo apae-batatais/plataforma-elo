@@ -1511,16 +1511,16 @@ export function montarAssuntos(ctx: {
     permissoes: ['talentos.cargos.gerenciar'],
     titulo: 'Talentos: cargos e questionário de fit cultural',
     resumo: 'Como cadastrar um cargo, as características que ele espera, o nível de cada uma e as perguntas do questionário.',
-    atalhos: [{ rotulo: 'Cargos', href: '/admin/cargos' }, { rotulo: 'Características e perguntas', href: '/admin/cargos/caracteristicas' }],
+    atalhos: [{ rotulo: 'Cargos', href: '/talentos/cargos' }, { rotulo: 'Características e perguntas', href: '/talentos/cargos/caracteristicas' }],
     conteudo: (
       <Itens
         itens={[
-          'Cargo: em Administração › Cargos, informe o nome (e, se quiser, uma descrição) e clique em "Adicionar cargo". O nome não se repete, mesmo com o cargo desativado.',
+          'Cargo: em Apps › Talentos › Cargos, informe o nome (e, se quiser, uma descrição) e clique em "Adicionar cargo". O nome não se repete, mesmo com o cargo desativado.',
           'Características do cargo: abra o cargo, escolha uma característica na lista, o nível esperado de 1 a 5 e clique em "Adicionar ao cargo". Para mudar o nível, troque o valor e clique em "Salvar nível". A mesma característica pode estar em vários cargos, cada um com o seu nível.',
           'Perguntas: em "Características e perguntas", cadastre a característica e escreva frases para a pessoa concordar ou discordar (de 1 a 5). Característica sem pergunta não entra no questionário.',
           'Aderência: por característica, comparamos a média das respostas com o nível do cargo. Diferença de até 1 ponto é aderência alta, até 2 é média, acima disso é baixa. A tela mostra só a faixa, nunca o número.',
           'Desativar: cargo, característica ou pergunta desativados ficam guardados e podem ser reativados. Deixam de aparecer em questionários novos, mas quem já respondeu mantém a resposta e a aderência da época.',
-          'Se o item não aparece em Administração, peça a quem administra o Elo para clicar em Aplicar atualização (Administração › Atualização do Elo).',
+          'Se o app não aparece no menu Apps, peça a quem administra o Elo para clicar em Aplicar atualização (Administração › Atualização do Elo).',
         ]}
       />
     ),
@@ -1531,15 +1531,15 @@ export function montarAssuntos(ctx: {
     permissoes: ['talentos.modelos_etapas.gerenciar'],
     titulo: 'Talentos: modelos de etapas',
     resumo: 'Como montar a sequência de fases de uma vaga, depois do questionário.',
-    atalhos: [{ rotulo: 'Modelos de etapas', href: '/admin/modelos-etapas' }],
+    atalhos: [{ rotulo: 'Modelos de etapas', href: '/talentos/modelos-etapas' }],
     conteudo: (
       <Itens
         itens={[
-          'Em Administração › Modelos de etapas, dê um nome ao modelo e escolha até 6 etapas, em ordem. Dá para escolher as sugeridas (triagem de currículo, testes, dinâmica em grupo, entrevista com RH, entrevista com o gestor, proposta/admissão) ou escrever o nome que quiser.',
+          'Em Apps › Talentos › Modelos de etapas, dê um nome ao modelo e escolha até 6 etapas, em ordem. Dá para escolher as sugeridas (triagem de currículo, testes, dinâmica em grupo, entrevista com RH, entrevista com o gestor, proposta/admissão) ou escrever o nome que quiser.',
           'Toda vaga começa pela etapa "Questionário" (as perguntas do fit cultural do cargo). Ela é fixa e não entra no modelo.',
           'Modelo usado por uma vaga aberta não pode mudar nem ser desativado. Use "Copiar para um modelo novo" e edite a cópia.',
           'Etapa retirada de um modelo fica guardada; nada é apagado.',
-          'Se o item não aparece em Administração, peça a quem administra o Elo para clicar em Aplicar atualização (Administração › Atualização do Elo).',
+          'Se o app não aparece no menu Apps, peça a quem administra o Elo para clicar em Aplicar atualização (Administração › Atualização do Elo).',
         ]}
       />
     ),
@@ -1550,16 +1550,16 @@ export function montarAssuntos(ctx: {
     permissoes: ['talentos.divulgacao.gerenciar'],
     titulo: 'Talentos: divulgação (texto e imagens)',
     resumo: 'Como cadastrar o texto e as imagens da página pública do Talentos.',
-    atalhos: [{ rotulo: 'Divulgação do Talentos', href: '/admin/divulgacao' }],
+    atalhos: [{ rotulo: 'Divulgação do Talentos', href: '/talentos/divulgacao' }],
     conteudo: (
       <Itens
         itens={[
-          'Em Administração › Divulgação do Talentos, preencha o título (em branco, vale o padrão), o texto "Quem somos" e o texto do processo seletivo, e clique em "Salvar divulgação". Seção sem texto não aparece na página.',
+          'Em Apps › Talentos › Divulgação do Talentos, preencha o título (em branco, vale o padrão), o texto "Quem somos" e o texto do processo seletivo, e clique em "Salvar divulgação". Seção sem texto não aparece na página.',
           'Para o carrossel, escolha a imagem (JPEG, PNG ou WebP, até 2 MB), descreva-a em uma frase no texto alternativo (obrigatório, é o que quem usa leitor de tela ouve) e clique em "Adicionar imagem". O carrossel tem até 6 imagens.',
           'Atenção: as imagens do carrossel são públicas, qualquer pessoa na internet pode vê-las. Use só imagens que a instituição pode divulgar, e pessoas só com autorização de uso de imagem.',
           '"Subir" e "Descer" mudam a ordem. "Retirar" tira a imagem da página pública na hora; o arquivo continua guardado e dá para enviar de novo.',
-          '"Ver a página pública" abre o endereço /talentos da instituição; "Compartilhar" copia o link (ou abre o compartilhar do celular).',
-          'Se o item não aparece em Administração, peça a quem administra o Elo para clicar em Aplicar atualização (Administração › Atualização do Elo).',
+          '"Ver a página pública" abre o endereço /talentos-vagas da instituição; "Compartilhar" copia o link (ou abre o compartilhar do celular).',
+          'Se o app não aparece no menu Apps, peça a quem administra o Elo para clicar em Aplicar atualização (Administração › Atualização do Elo).',
         ]}
       />
     ),
@@ -1570,13 +1570,13 @@ export function montarAssuntos(ctx: {
     permissoes: ['talentos.vagas.gerenciar', 'talentos.candidaturas.ver_todas', 'talentos.candidaturas.avancar'],
     titulo: 'Talentos: vagas e candidatos',
     resumo: 'Como abrir e encerrar vagas, ver candidatos e mover cada candidatura de etapa.',
-    atalhos: [{ rotulo: 'Vagas e candidatos', href: '/admin/vagas' }],
+    atalhos: [{ rotulo: 'Vagas e candidatos', href: '/talentos' }],
     conteudo: (
       <>
         <Sub>RH/DP e Diretoria</Sub>
         <Passos
           itens={[
-            'Em Administração › Vagas e candidatos, preencha "Abrir vaga": título, cargo (as perguntas do questionário saem dele), modelo de etapas e a área ou o serviço (é a coordenação dele que acompanha os candidatos). Clique em "Abrir vaga".',
+            'Em Apps › Talentos › Vagas e candidatos, preencha "Abrir vaga": título, cargo (as perguntas do questionário saem dele), modelo de etapas e a área ou o serviço (é a coordenação dele que acompanha os candidatos). Clique em "Abrir vaga".',
             'Para o banco de talentos, escolha o tipo "Banco de talentos": ele só tem o questionário, sem outras etapas e sem modelo.',
             '"Ver candidatos" mostra cada pessoa com a fase e a aderência por característica (alta, média ou baixa, nunca um número). Clique no nome para ver o currículo e o histórico.',
             '"Encerrar vaga" tira a vaga da página do candidato e marca as candidaturas em andamento como encerradas ("Vaga encerrada"). Nada é apagado.',
@@ -1594,7 +1594,7 @@ export function montarAssuntos(ctx: {
         <Itens itens={[
           'Candidato não é funcionário: abrir a lista ou o currículo dele fica registrado na auditoria (só o fato de ter lido, nunca o conteúdo).',
           'Duas pessoas movendo a mesma candidatura ao mesmo tempo: só a primeira vale; a outra vê um aviso para conferir e tentar de novo.',
-          'Se o item não aparece em Administração, peça a quem administra o Elo para clicar em Aplicar atualização (Administração › Atualização do Elo).',
+          'Se o app não aparece no menu Apps, peça a quem administra o Elo para clicar em Aplicar atualização (Administração › Atualização do Elo).',
         ]} />
       </>
     ),
@@ -1605,14 +1605,14 @@ export function montarAssuntos(ctx: {
     permissoes: ['core.organizacao.gerenciar'],
     titulo: 'Talentos: página do candidato',
     resumo: 'Como quem é de fora da instituição cria conta e preenche o currículo no banco de talentos.',
-    atalhos: [{ rotulo: 'Página do candidato', href: caminhoDoTalentos(ctx.instituicao.codigo, '/talentos') }],
+    atalhos: [{ rotulo: 'Página do candidato', href: caminhoDoTalentos(ctx.instituicao.codigo, '/talentos-vagas') }],
     conteudo: (
       <>
-        <p>O candidato não usa conta institucional nem aparece no Cadastro Único: tem conta própria, em páginas públicas do Elo (sem o menu de colaborador). RH e coordenação acompanham as candidaturas em Administração › Vagas e candidatos.</p>
+        <p>O candidato não usa conta institucional nem aparece no Cadastro Único: tem conta própria, em páginas públicas do Elo (sem o menu de colaborador). RH e coordenação acompanham as candidaturas em Apps › Talentos › Vagas e candidatos.</p>
         <Sub>O que o candidato faz</Sub>
         <Passos
           itens={[
-            'Abre /talentos, que mostra a divulgação da instituição (para todos, inclusive quem já tem conta; quem entrou vê "Ir para meu currículo"), e escolhe "Criar minha conta": informa nome, e-mail e senha (mínimo de 8 caracteres).',
+            'Abre /talentos-vagas, que mostra a divulgação da instituição (para todos, inclusive quem já tem conta; quem entrou vê "Ir para meu currículo"), e escolhe "Criar minha conta": informa nome, e-mail e senha (mínimo de 8 caracteres).',
             'Recebe um e-mail com o link de confirmação (vale por 48 horas), abre o link e clica em "Confirmar meu e-mail". Sem confirmar, a conta não entra. Se o link vencer, "Reenviar confirmação" na tela Entrar manda outro.',
             'Em Entrar, usa e-mail e senha. Esqueceu a senha? "Esqueci minha senha" envia um link, válido por 2 horas, para criar outra.',
             'Em Meu currículo, preenche dados pessoais, formação acadêmica e experiência profissional e clica em "Salvar currículo". Para adicionar mais uma formação ou experiência, salve: aparece uma nova linha em branco. Para retirar, marque "Retirar" e salve.',

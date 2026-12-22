@@ -1,6 +1,6 @@
 /**
- * Endereço público do Talentos por instituição (ADR-052): `/i/<código>/talentos/...` é servido pelas mesmas páginas
- * de `/talentos/...`, com o código da instituição num cabeçalho interno. O cabeçalho que vier do navegador é sempre
+ * Endereço público do Talentos por instituição (ADR-052): `/i/<código>/talentos-vagas/...` é servido pelas mesmas páginas
+ * de `/talentos-vagas/...`, com o código da instituição num cabeçalho interno. O cabeçalho que vier do navegador é sempre
  * descartado: só este arquivo pode defini-lo.
  */
 import { NextResponse, type NextRequest } from 'next/server';
