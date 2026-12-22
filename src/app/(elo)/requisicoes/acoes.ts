@@ -306,7 +306,7 @@ export async function acaoSalvarTipo(f: FormData) {
 }
 
 export async function acaoExcluirTipo(f: FormData) {
-  await executar('/requisicoes/tipos', 'Tipo excluído. Ele fica em “Tipos excluídos” e pode ser reativado.', ({ usuario, app }) =>
+  await executar('/requisicoes/tipos', 'Tipo desativado. Ele fica em “Tipos desativados” e pode ser reativado.', ({ usuario, app }) =>
     mudarSituacaoTipo(app.planilhas, usuario.autorizador, texto(f, 'id'), Number(texto(f, 'versao')), false),
   );
 }

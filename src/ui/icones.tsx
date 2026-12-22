@@ -209,6 +209,11 @@ export const IconeMaisOpcoes = (p: Props) => (
     <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth={3} />
   </Icone>
 );
+export const IconeDesativar = (p: Props) => (
+  <Icone {...p}>
+    <path d="M12 3v9M6.4 6.6a8 8 0 1 0 11.2 0" />
+  </Icone>
+);
 export const IconeLixeira = (p: Props) => (
   <Icone {...p}>
     <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />

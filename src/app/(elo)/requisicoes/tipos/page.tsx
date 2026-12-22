@@ -12,7 +12,7 @@ import { BotaoEnviar } from '@/ui/botao-enviar';
 import { Campo, estiloEntrada } from '@/ui/campo';
 import { FormularioConfirmado } from '@/ui/confirmar';
 import { Excluidos } from '@/ui/excluidos';
-import { IconeEditar, IconeLixeira, IconeMais } from '@/ui/icones';
+import { IconeDesativar, IconeEditar, IconeMais } from '@/ui/icones';
 import { JanelaFormulario } from '@/ui/janela';
 import { CabecalhoPagina, Etiqueta, Secao } from '@/ui/pagina';
 import { TabelaDados } from '@/ui/tabela-dados';
@@ -202,12 +202,12 @@ export default async function TiposDeRequisicao({ searchParams }: { searchParams
                 <FormularioConfirmado
                   acao={acaoExcluirTipo}
                   campos={{ id: x.id, versao: x.versao }}
-                  rotulo={<IconeLixeira tamanho={16} />}
-                  rotuloAcessivel={`Excluir ${x.nome}`}
+                  rotulo={<IconeDesativar tamanho={16} />}
+                  rotuloAcessivel={`Desativar ${x.nome}`}
                   variante="icone-perigo"
-                  titulo={`Excluir o tipo “${x.nome}”?`}
-                  mensagem="Ninguém mais consegue abrir requisição deste tipo. As que já existem continuam e podem ser atendidas. O tipo fica em “Tipos excluídos”."
-                  confirmar="Excluir tipo"
+                  titulo={`Desativar o tipo “${x.nome}”?`}
+                  mensagem="Ninguém mais consegue abrir requisição deste tipo. As que já existem continuam e podem ser atendidas. O tipo fica em “Tipos desativados” e pode ser reativado quando quiser."
+                  confirmar="Desativar tipo"
                 />
               </div>
             ),
@@ -216,7 +216,7 @@ export default async function TiposDeRequisicao({ searchParams }: { searchParams
       />
 
       <Excluidos
-        titulo="Tipos excluídos"
+        titulo="Tipos desativados"
         itens={t.excluidos.map((x) => ({ id: x.id, versao: x.versao, nome: x.nome }))}
         acao={acaoReativarTipo}
         mensagem="O tipo volta a aparecer para quem faz requisições."

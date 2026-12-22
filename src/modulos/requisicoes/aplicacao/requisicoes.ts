@@ -1395,7 +1395,7 @@ export async function salvarTipo(p: Dados, quem: Autorizador, dados: DadosTipo, 
   const erros: string[] = [];
   if (!nome) erros.push('Informe o nome do tipo.');
   const igual = d.tipos.todos().find((t) => t.id !== existente?.id && t.nome.toLowerCase() === nome.toLowerCase());
-  if (igual) erros.push(igual.ativo ? `Já existe o tipo "${igual.nome}".` : `"${igual.nome}" está entre os excluídos: reative em vez de cadastrar de novo.`);
+  if (igual) erros.push(igual.ativo ? `Já existe o tipo "${igual.nome}".` : `"${igual.nome}" está entre os desativados: reative em vez de cadastrar de novo.`);
   if (!['material', 'servico'].includes(dados.categoria)) erros.push('Escolha se é material ou serviço.');
   if (!FORMULARIOS.includes(dados.formulario)) erros.push('Escolha a ficha.');
   if (dados.formulario === 'espaco') {
