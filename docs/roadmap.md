@@ -525,3 +525,9 @@ Especificação: `src/modulos/talentos/especificacao.md`, seção "Página públ
 - [ ] Números de impacto puxados automaticamente de outros apps (exige mudança de arquitetura: um app não lê outro).
 - [ ] Foto no depoimento (depende de consentimento de imagem).
 - [ ] Histórico, reordenação e revisão periódica de cada depoimento.
+
+## Talentos como app no menu (proposta #436, ADR-054)
+
+Especificação: `src/modulos/talentos/especificacao.md`, seção "Talentos como app no menu e porta do candidato em `/talentos-vagas`". Ficou para depois:
+
+- [ ] Redirecionar o endereço antigo `/talentos` do candidato para `/talentos-vagas`, se a divulgação for compartilhada antes da entrega.

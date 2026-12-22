@@ -1046,3 +1046,218 @@ Uma entrega, conferível na prévia: o conteúdo todo mexe na mesma tabela e nas
   foi digitado continua na tela.
 - [ ] No celular, a ação "Criar minha conta" aparece sem rolar muito e as seções ficam em uma coluna.
 - [ ] Quem não tem a permissão não vê nem grava a edição.
+
+## Talentos como app no menu e porta do candidato em `/talentos-vagas` (#436)
+
+Proposta da Diretoria (21/12/2026). **Esta seção substitui a "Decisão: não criar manifesto para o Talentos"
+(#378)**: o motivo 1 dela (conflito de rota) deixa de valer porque a porta do candidato muda de endereço; os
+motivos 2 e 3 são resolvidos abaixo. As demais regras do Talentos não mudam; só mudam **onde as telas moram**.
+
+### Objetivo e para quem
+
+Quem usa as telas de gestão (Diretoria, Departamento Pessoal e Coordenação de serviço) passa a achar o Talentos
+como app, no grupo "Apps" do menu e como cartão no início, com as telas dentro. Administração deixa de ter o
+grupo "Gestão de pessoas". O candidato continua com a mesma porta pública, só que em outro endereço.
+
+### Endereços (decisão da Diretoria)
+
+| Antes | Depois |
+| --- | --- |
+| `/talentos` (porta pública do candidato) | `/talentos-vagas` |
+| `/talentos/vagas`, `/talentos/curriculo`, `/talentos/candidaturas`, `/talentos/entrar`, `/talentos/cadastro`, `/talentos/confirmar`, `/talentos/esqueci`, `/talentos/redefinir`, `/talentos/imagem/<id>` | o mesmo caminho sob `/talentos-vagas/...` |
+| `/i/<código>/talentos/...` | `/i/<código>/talentos-vagas/...` |
+| `/admin/vagas` (e `/admin/vagas/<id>`, `/admin/vagas/<id>/candidato/<id>`) | `/talentos` (e `/talentos/vagas/<id>`, `/talentos/vagas/<id>/candidato/<id>`) |
+| `/admin/cargos` (e `/<id>`, `/caracteristicas`) | `/talentos/cargos` (e `/<id>`, `/caracteristicas`) |
+| `/admin/modelos-etapas` | `/talentos/modelos-etapas` |
+| `/admin/divulgacao` | `/talentos/divulgacao` |
+
+- **Sem redirecionamento** do endereço antigo (Diretoria): a divulgação pública saiu em 19/12 e nenhum link foi
+  divulgado. `/talentos` passa a ser a tela do colaborador; quem abrir `/talentos` sem entrar vai ao login de
+  sempre (`/entrar`). `/i/<código>/talentos/...` deixa de existir e responde "Página não encontrada" (o
+  middleware já responde 404 a qualquer `/i/...` que não reescreve). **Se a divulgação for compartilhada antes da
+  entrega, avisar a Diretoria antes de seguir sem redirecionamento** (observação 2 da proposta).
+- As telas antigas em `/admin/...` **somem**, sem redirecionamento: são telas internas, recentes, e nada pode ficar
+  duplicado em Administração.
+- Links que já saíram por e-mail de teste (`.../i/<código>/talentos/confirmar?...`) deixam de funcionar; só há
+  dados fictícios e de teste, então não há candidato real afetado (confirmar com a Diretoria na conferência).
+
+### Decisão de arquitetura: manifesto do Talentos e contrato do Núcleo (ADR-054)
+
+O contrato do manifesto **precisa mudar em um ponto, pequeno** (mudança no Núcleo pedida pela proposta):
+
+1. **Rota do app e porta pública em rotas diferentes não exige mudança**: o manifesto só declara `rota`
+   (`/talentos`); a porta do candidato é de fora do contrato (rotas públicas, `src/app/(talentos)`), como
+   já era para o Talentos e para a Rede. `validarRegistro` continua exigindo rota única; não há conflito.
+2. **Os itens de menu passam a ser de dentro da rota do app** (`/talentos/cargos` etc.), então o motivo 2 da
+   decisão antiga (itens em `/admin/...`) some. Nada em Administração precisa do manifesto.
+3. **Mudança no contrato:** `permissaoAcesso` e a `permissao` de cada item do menu aceitam **uma permissão ou uma
+   lista ("qualquer uma destas")**. Motivo: "Vagas e candidatos" hoje abre para quem tem
+   `talentos.vagas.gerenciar` **ou** `talentos.candidaturas.ver_todas` **ou** `talentos.candidaturas.avancar`
+   (esta, em qualquer escopo), e o app deve abrir para quem tem qualquer uma das permissões do Talentos.
+   Sem isso, quem hoje vê "Vagas e candidatos" só por uma delas (por exemplo, num perfil editado, ADR-049)
+   perderia o acesso. Retrocompatível: texto simples continua valendo; os outros manifestos não mudam.
+   `menuDoUsuario` e o `superRefine` (permissão usada precisa estar declarada) tratam as duas formas.
+4. **Permissões (decisão da Diretoria, 22/12/2026):** o manifesto declara `permissoes` (as 6 `talentos.*` com
+   descrição) **e passa a ser dono das ligações com os perfis** em `permissoesPorPerfil`, como os outros apps. As
+   linhas `talentos.*` saem de `PERMISSOES_INICIAIS` (`src/nucleo/estrutura/dados-iniciais.ts`), para haver uma
+   fonte só. `perfis` e `permissoesRetiradas` ficam vazios; nenhum perfil novo. **Teste obrigatório:** o conjunto
+   de pares (perfil, permissão) do Talentos depois da mudança é exatamente o de antes (Departamento Pessoal e
+   Diretoria com as 6; Coordenação de serviço só com `candidaturas.avancar`), e "Aplicar atualização" numa
+   instituição já preparada não acrescenta nem retira nenhuma ligação (perfis editados à mão, ADR-049, continuam
+   como estão).
+
+### Manifesto
+
+`src/modulos/talentos/manifesto.ts` passa a exportar `manifesto = defineModulo({...})` (mantém `ID_TALENTOS`):
+
+- `id: 'talentos'`, `nome: 'Talentos'`, `schema: 'talentos'`, `rota: '/talentos'`, `icone` e `descricao` (abaixo).
+- `permissaoAcesso`: qualquer uma de `talentos.vagas.gerenciar`, `talentos.candidaturas.ver_todas`,
+  `talentos.candidaturas.avancar`, `talentos.cargos.gerenciar`, `talentos.modelos_etapas.gerenciar`,
+  `talentos.divulgacao.gerenciar`.
+- `menu`, nesta ordem, sem `secao` (são só 4 itens):
+  1. "Vagas e candidatos", caminho `/` (página inicial do app), qualquer uma de `vagas.gerenciar`, `candidaturas.ver_todas`, `candidaturas.avancar`.
+  2. "Cargos", `/cargos`, `talentos.cargos.gerenciar`.
+  3. "Modelos de etapas", `/modelos-etapas`, `talentos.modelos_etapas.gerenciar`.
+  4. "Divulgação do Talentos", `/divulgacao`, `talentos.divulgacao.gerenciar`.
+- `eventos: { publica: [], consome: [] }`, `indicadores: []`.
+- Entra em `MODULOS` (`src/plataforma/registro-modulos.ts`). **Não** entra em `TABELAS_DOS_MODULOS`: as tabelas já
+  vêm do banco (`TABELAS_NO_BANCO` e migrações); o Desenvolvedor segue o que os módulos já no banco fazem e
+  confirma que "Aplicar atualização" e `conferirEstrutura` continuam iguais (o teste de `permissoes-talentos` cobre).
+- Entra em `ICONE_DO_APP` (`src/plataforma/icones-dos-apps.ts`), reaproveitando um ícone que já existe (sugestão:
+  `vagas`).
+- Não entra em `FAMILIAS`: é um app solto, como Orçamento.
+
+Descrição do cartão: "Cargos, vagas e candidatos: abra vagas, acompanhe cada etapa e cuide da divulgação."
+
+### Usuários e permissões
+
+Nada muda em quem vê e quem altera. Departamento Pessoal e Diretoria veem os 4 itens; Coordenação de serviço vê
+o app com **só** "Vagas e candidatos" (e, dentro dele, só as vagas do próprio escopo, como hoje); Funcionário,
+Leitura e demais perfis não veem o app. Com estrutura pendente, o app não aparece. App fora do plano da
+instituição (ADR-048) continua sem entrar no menu e a rota mostra o aviso de sempre.
+
+### Regras (com teste)
+
+1. **Menu:** `navegacaoDoUsuario` mostra "Talentos" no grupo "Apps" para quem tem qualquer permissão do Talentos, com os
+   itens conforme a permissão de cada um (matriz acima); não mostra para Funcionário e Leitura; não mostra com
+   `estruturaPendente` nem com o Talentos em `desligados`.
+2. **Administração limpa:** nenhum dos 4 itens, nem a seção "Gestão de pessoas", aparece mais em Administração
+   (`ORDEM_DAS_SECOES` perde "Gestão de pessoas"); o teste de `menu-administracao` é atualizado (a contagem para
+   agrupar, `LIMITE_PARA_AGRUPAR`, é conferida de novo). Nenhuma rota `/admin/cargos`, `/admin/vagas`,
+   `/admin/modelos-etapas` ou `/admin/divulgacao` sobra (teste que lista as pastas de `src/app/(elo)/admin`).
+3. **Porta do candidato:** `reescreverCaminhoTalentos` só reconhece `/i/<código>/talentos-vagas[/...]` e devolve
+   `/talentos-vagas[/...]`; `/i/<código>/talentos` e `/i/<código>/talentos/...` não reescrevem (404). O cabeçalho da
+   instituição continua apagado quando vem do navegador.
+4. **Links montados** (`caminhoDoTalentos`, `rotasDoTalentos`, moldura do candidato, e-mails de confirmação e
+   redefinição, link "Ver a página pública"/"Compartilhar", link da Rede, atalhos e textos da Ajuda): todos
+   `.../talentos-vagas/...`; e-mail sai sempre `<origem>/i/<código>/talentos-vagas/...`. A URL de imagem pública
+   passa a `/talentos-vagas/imagem/<id>` (continua a única rota que entrega arquivo sem sessão; mesmas regras da ADR-051).
+5. **Acesso às telas do app:** sem sessão → `/entrar`; estrutura pendente → `/admin/estrutura`; app fora do plano →
+   aviso; sem nenhuma permissão do Talentos → `/`; dentro, cada tela confere a própria permissão pelo
+   `Autorizador`, como já faz (nada afrouxa). Coordenação, ao abrir `/talentos/cargos` pelo endereço, é mandada
+   para `/` (como hoje em `/admin/cargos`).
+6. **Cookie e sessão do candidato** não mudam (`elo_candidato`, `path: '/'`). A saída continua apagando o cookie.
+7. O app aparece no cartão do início apenas para quem o vê no menu.
+
+### Telas
+
+Todas as telas já existem; **só mudam de lugar** (mesmo conteúdo, mesmos componentes de `src/ui/`, mesmos
+estados e textos). O que muda:
+
+- **Caminho mais curto:** quem abre "Talentos" no menu cai direto em "Vagas e candidatos" (1 clique; era
+  Administração › Gestão de pessoas › Vagas e candidatos). O cartão do início leva ao mesmo lugar.
+- **Menu:** grupo "Apps" › "Talentos" › Vagas e candidatos, Cargos, Modelos de etapas, Divulgação do Talentos. O
+  menu abre sozinho no app e no item da tela atual (comportamento dos outros apps).
+- **Trilha de navegação** (primeira dobra de cada tela): "Início › Talentos › Cargos" (antes "Início ›
+  Administração › Cargos"); na página inicial do app: "Início › Talentos". Detalhe de vaga: "Início › Talentos ›
+  <nome da vaga>"; detalhe de cargo: "Início › Talentos › Cargos › <nome do cargo>".
+- **Ação principal e estados** de cada tela: iguais aos de hoje (não se redescrevem aqui).
+- **Estados novos:** "sem permissão" e "app fora do plano" usam os componentes dos outros apps
+  (`bloqueioDoPlano`, redirecionamento para `/`); "banco ainda não disponível" mantém o texto atual.
+- **Celular e teclado:** nada novo; a ordem do teclado é a das telas atuais.
+- **Cor do app (decisão da Diretoria, 22/12/2026): o Talentos ganha cor própria nesta entrega.** O Desenvolvedor
+  propõe a cor, testa contraste nos temas claro e escuro, compara com as dos outros apps (não pode confundir com
+  nenhuma), registra em `docs/identidade-visual.md` e em `globals.css` (`data-app`). A Diretoria confere na prévia.
+- **Textos que citavam Administração:** a Ajuda (assuntos de Cargos, Modelos de etapas, Vagas e Divulgação)
+  diz "No menu Apps › Talentos" no lugar de "Administração"; a mensagem "peça para clicar em Aplicar
+  atualização" continua, trocando "não aparece em Administração" por "não aparece no menu Apps". O assunto
+  "Divulgação" cita `/talentos-vagas`. Sem nome próprio de instituição.
+- **Pendência no início (decisão da Diretoria, 22/12/2026):** o quadro de pendências do início ganha, no grupo
+  do Talentos, "N candidatura(s) espera(m) decisão" (singular/plural), com detalhe "Avance de etapa, aprove ou
+  reprove." e ação "Ver vagas" → `/talentos`. Conta **toda candidatura em andamento (`em_andamento`) em vaga aberta**
+  que a pessoa pode ver: Diretoria e Departamento Pessoal (`vagas.gerenciar` ou `candidaturas.ver_todas`), todas;
+  Coordenação (`candidaturas.avancar`), só as vagas do próprio escopo, pela mesma regra de visibilidade da tela
+  "Vagas e candidatos". Zero não mostra nada. Mesmo padrão das pendências de Requisições (`contadores...` no
+  módulo, chamado pela página inicial); se o banco falhar, a pendência some sem quebrar o início.
+- **Endereço completo em "Divulgação do Talentos" (decisão da Diretoria, 22/12/2026):** a tela mostra, escrito e
+  selecionável, o endereço completo da página pública (`<origem>/i/<código>/talentos-vagas` em produção; na
+  demonstração, o endereço local), ao lado de "Ver a página pública" e "Compartilhar", para copiar em cartaz,
+  site ou mensagem.
+
+### O que construir (ordem)
+
+Frentes: **regras e dados** (manifesto, contrato, testes), **telas** (mudança de lugar e trilhas) e
+**infraestrutura** (middleware).
+
+1. Núcleo: `permissaoAcesso` e `permissao` do menu aceitam texto ou lista; `menuDoUsuario` e validação; testes de
+   `tests/nucleo` do manifesto e do registro (inclui: permissão da lista não declarada é erro).
+2. Porta do candidato: mover `src/app/(talentos)/talentos/` para `src/app/(talentos)/talentos-vagas/`;
+   `caminho-talentos.ts` (regex, destino, comentário), `middleware.ts`, `plataforma/talentos.ts` (comentários e
+   cookie), `moldura.tsx`, `aplicacao/divulgacao.ts` (URL da imagem), e-mails, rota da Rede, atalhos da Ajuda,
+   `dados-iniciais.ts` (comentário). Testes existentes ajustados (`caminho-talentos`, `middleware-talentos`,
+   `conta.test`, `divulgacao.test`, `erros-das-acoes-divulgacao`) e um teste novo: `/i/x/talentos` → 404.
+3. App: mover as pastas de `(elo)/admin/{cargos,modelos-etapas,vagas,divulgacao}` para `(elo)/talentos/...`
+   (`vagas` vira a página inicial `(elo)/talentos/page.tsx` e `(elo)/talentos/vagas/[id]/...`), um `layout.tsx`
+   do app (padrão de `(elo)/orcamento/layout.tsx`: login, estrutura pendente, plano, acesso), todos os
+   `redirect`/`href`/`revalidatePath` internos e as trilhas. Remover os layouts de `admin/*`.
+4. `navegacao.ts`: tirar os 4 itens e "Gestão de pessoas" de Administração; manifesto em `MODULOS`; ícone.
+5. Documentação: `CLAUDE.md` do módulo (escopo e rotas), seção "Decisão: não criar manifesto" marcada como
+   superada por esta, ADR-051 e ADR-052 ganham nota "endereço trocado pela ADR-054" (só a nota, sem reescrever),
+   `docs/especificacao-rede-endereco-unico.md` se citar o caminho.
+6. Rodar `npm run verificar` (atenção a testes que percorrem `MODULOS`: ícone, ajuda, cor, família) e `npm run build`.
+
+### Fica de fora
+
+- Novo perfil ou permissão; outras pendências além das candidaturas em andamento.
+- Redirecionamento do endereço antigo; mudança de qualquer regra de vagas, cargos, etapas ou divulgação.
+- Mudar o login do candidato ou a tela pública (só o endereço).
+
+### Critérios de pronto (na prévia)
+
+1. Entrando como Diretoria ou Departamento Pessoal: "Talentos" aparece em "Apps" (e como cartão no início), com
+   4 telas dentro; Administração não mostra mais "Gestão de pessoas" nem nenhuma delas.
+2. Como Coordenação de serviço: "Talentos" mostra só "Vagas e candidatos". Como Funcionário: não aparece.
+3. `/talentos` abre "Vagas e candidatos"; cada tela mostra "Início › Talentos › ..." na trilha.
+4. Sem entrar, `/talentos-vagas` abre a divulgação do candidato e o cadastro, a entrada e as vagas funcionam em
+   `/talentos-vagas/...`; o botão "Ver a página pública" e "Compartilhar" levam a `/talentos-vagas`.
+5. Na demonstração, `/admin/cargos`, `/admin/vagas`, `/admin/modelos-etapas` e `/admin/divulgacao` não existem.
+6. Como Diretoria, com candidaturas em andamento na demonstração: o início mostra "N candidaturas esperam decisão"
+   no grupo do Talentos; como Coordenação, o número conta só as vagas do próprio serviço.
+7. "Divulgação do Talentos" mostra o endereço completo da página pública, escrito.
+8. O Talentos aparece com cor própria no menu e no cartão, legível nos temas claro e escuro.
+
+### Decisões da Diretoria na conferência (22/12/2026)
+
+1. A página pública ainda não foi divulgada: **segue sem redirecionamento** do endereço antigo.
+2. Só houve e-mails de teste: os links antigos de confirmação e redefinição **podem deixar de funcionar**.
+3. **Incluir agora** a pendência no início: conta toda candidatura em andamento em vaga aberta (seção Telas).
+4. **Incluir agora** o endereço completo em "Divulgação do Talentos" (seção Telas).
+5. Confirmado: o app abre para quem tem **qualquer uma das permissões atuais** do Talentos (sem permissão nova).
+6. Confirmado: **"Vagas e candidatos" é a página inicial** do app.
+7. **Cor própria nesta entrega** (substitui a decisão 3 abaixo, na parte da cor; o ícone segue reaproveitado).
+8. Confirmado: telas de `/admin/...` **removidas sem redirecionamento**.
+9. **Ligações perfil ↔ permissão passam para o manifesto** (substitui a decisão 5 abaixo; item 4 do ADR na seção
+   de arquitetura).
+
+### Decisões tomadas sozinho (custo se estiverem erradas)
+
+1. **Contrato do manifesto com "qualquer uma destas permissões"** em vez de uma permissão nova de acesso: evita
+   mexer em perfis e em "Aplicar atualização". Se a Diretoria preferir uma permissão nova `talentos.acessar`,
+   é trocar o manifesto e dar a permissão aos 3 perfis (custo baixo, mas exige "Aplicar atualização").
+2. **Vagas e candidatos é a página inicial** do app, por ser a única que a Coordenação vê. Se preferir uma tela
+   de resumo, é uma tela nova (outra proposta).
+3. **Sem cor própria** e ícone reaproveitado: dá para trocar depois sem refazer nada.
+4. **Telas de `/admin/...` removidas sem redirecionamento**, no mesmo espírito da regra da Diretoria para a porta
+   pública. Se alguém guardou o endereço antigo, vê "Página não encontrada" até usar o menu.
+5. **Permissões ficam em `PERMISSOES_INICIAIS`** (manifesto só as descreve): se um dia a Diretoria quiser que o
+   módulo seja dono das ligações, é mover as linhas para `permissoesPorPerfil`.
