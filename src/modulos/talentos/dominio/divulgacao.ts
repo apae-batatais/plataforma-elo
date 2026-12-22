@@ -21,3 +21,53 @@ export function conferirImagem(a: { mime: string; tamanho: number }): string[] {
   if (a.tamanho > LIMITES_DIVULGACAO.imagemBytes) erros.push('A imagem passa de 2 MB. Reduza o tamanho e envie de novo.');
   return erros;
 }
+
+/** Conteúdo da página pública (#438): listas curtas, digitadas à mão, em texto simples. */
+export const LIMITES_CONTEUDO = {
+  depoimentos: 3,
+  numeros: 4,
+  beneficios: 6,
+  nome: 80,
+  cargo: 80,
+  depoimento: 400,
+  valor: 20,
+  legenda: 120,
+  beneficio: 120,
+} as const;
+
+/** Meses depois dos quais o depoimento pede nova confirmação de quem edita (regra 12). */
+export const MESES_DO_AVISO_DE_DEPOIMENTO = 6;
+
+export interface Consentimento { em: string; por: string }
+export interface Depoimento { nome: string; cargo: string; texto: string; consentimento: Consentimento }
+export interface NumeroDeImpacto { valor: string; legenda: string }
+export interface Beneficio { texto: string }
+
+/** Campo de uma linha: sem HTML a interpretar (a tela escreve como texto) e quebras de linha viram espaço. */
+export const umaLinha = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
+
+/** Mais de 6 meses (calendário) desde a confirmação: 6 meses menos um dia não avisa; 6 meses e um dia avisa. */
+export function confirmacaoAntiga(em: string, agora: Date): boolean {
+  const limite = new Date(em);
+  if (Number.isNaN(limite.getTime())) return true;
+  limite.setUTCMonth(limite.getUTCMonth() + MESES_DO_AVISO_DE_DEPOIMENTO);
+  return agora.getTime() > limite.getTime();
+}
+
+/** Lê a coluna jsonb guardada; formato inesperado vira lista vazia (a página nunca falha por isso). */
+export function lerLista<T>(json: string | null | undefined, valido: (x: unknown) => x is T): T[] {
+  if (!json) return [];
+  try {
+    const v = JSON.parse(json);
+    return Array.isArray(v) ? v.filter(valido) : [];
+  } catch {
+    return [];
+  }
+}
+
+const eTexto = (x: unknown): x is string => typeof x === 'string';
+const eObjeto = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null;
+export const eDepoimento = (x: unknown): x is Depoimento =>
+  eObjeto(x) && eTexto(x.nome) && eTexto(x.cargo) && eTexto(x.texto) && eObjeto(x.consentimento) && eTexto(x.consentimento.em) && eTexto(x.consentimento.por);
+export const eNumero = (x: unknown): x is NumeroDeImpacto => eObjeto(x) && eTexto(x.valor) && eTexto(x.legenda);
+export const eBeneficio = (x: unknown): x is Beneficio => eObjeto(x) && eTexto(x.texto);
