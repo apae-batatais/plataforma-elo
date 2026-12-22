@@ -298,7 +298,7 @@ export default async function Instituicoes({ searchParams }: { searchParams: Pro
                     <span className="font-semibold">{i.nome}</span>
                     <span className="block text-xs text-texto-suave">{i.codigo}</span>
                     {vitrineDisponivel(i.situacao, assinaturas.get(i.codigo)) && (
-                      <a href={caminhoDoTalentos(i.codigo, '/talentos')} target="_blank" rel="noopener" className="block text-xs font-semibold text-destaque hover:underline">
+                      <a href={caminhoDoTalentos(i.codigo, '/talentos-vagas')} target="_blank" rel="noopener" className="block text-xs font-semibold text-destaque hover:underline">
                         Abrir a vitrine de vagas
                       </a>
                     )}

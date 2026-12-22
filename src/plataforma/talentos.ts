@@ -64,12 +64,12 @@ export async function iniciarSessaoCandidato(app: Aplicacao, candidatoId: string
 export async function encerrarSessaoCandidato(): Promise<void> {
   const c = await cookies();
   c.delete({ name: COOKIE_CANDIDATO, path: '/' });
-  c.delete({ name: COOKIE_CANDIDATO, path: '/talentos' });
+  c.delete({ name: COOKIE_CANDIDATO, path: '/talentos-vagas' });
 }
 
 /**
- * Montador dos caminhos públicos do Talentos: dentro de `/i/<código>/talentos` mantém o prefixo; pelo endereço da
- * instituição (modo antigo) devolve o caminho como veio. Passe sempre caminhos que começam com `/talentos`.
+ * Montador dos caminhos públicos do Talentos: dentro de `/i/<código>/talentos-vagas` mantém o prefixo; pelo endereço da
+ * instituição (modo antigo) devolve o caminho como veio. Passe sempre caminhos que começam com `/talentos-vagas`.
  */
 export async function rotasDoTalentos(): Promise<(caminho: string) => string> {
   const codigo = (await headers()).get(CABECALHO_INSTITUICAO);

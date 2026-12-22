@@ -58,7 +58,7 @@ export async function lerDivulgacaoParaEdicao(p: Dados, quem: Autorizador): Prom
     imagens: imagens
       .ativos()
       .sort((a, b) => Number(a.posicao) - Number(b.posicao))
-      .map((i) => ({ id: i.id, versao: i.versao, posicao: Number(i.posicao), textoAlternativo: i.texto_alternativo, nome: i.nome_original ?? 'imagem', url: `/talentos/imagem/${i.id}` })),
+      .map((i) => ({ id: i.id, versao: i.versao, posicao: Number(i.posicao), textoAlternativo: i.texto_alternativo, nome: i.nome_original ?? 'imagem', url: `/talentos-vagas/imagem/${i.id}` })),
   };
 }
 
@@ -202,7 +202,7 @@ export async function lerDivulgacaoPublica(p: Dados): Promise<DivulgacaoPublica>
     imagens: imagens
       .ativos()
       .sort((a, b) => Number(a.posicao) - Number(b.posicao))
-      .map((i) => ({ id: i.id, url: `/talentos/imagem/${i.id}`, textoAlternativo: i.texto_alternativo })),
+      .map((i) => ({ id: i.id, url: `/talentos-vagas/imagem/${i.id}`, textoAlternativo: i.texto_alternativo })),
   };
 }
 

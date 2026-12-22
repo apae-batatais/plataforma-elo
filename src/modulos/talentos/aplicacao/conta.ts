@@ -60,8 +60,8 @@ async function enviar(ctx: ContextoConta, para: string, assunto: string, texto: 
   await ctx.email.enviar({ para: [para], assunto, texto });
 }
 
-const linkConfirmacao = (ctx: ContextoConta, token: string) => `${ctx.enderecoBase}/talentos/confirmar?codigo=${token}`;
-const linkRedefinicao = (ctx: ContextoConta, token: string) => `${ctx.enderecoBase}/talentos/redefinir?codigo=${token}`;
+const linkConfirmacao = (ctx: ContextoConta, token: string) => `${ctx.enderecoBase}/talentos-vagas/confirmar?codigo=${token}`;
+const linkRedefinicao = (ctx: ContextoConta, token: string) => `${ctx.enderecoBase}/talentos-vagas/redefinir?codigo=${token}`;
 
 async function enviarConfirmacao(ctx: ContextoConta, p: Dados, candidatoId: string, email: string, agora: Date) {
   const token = await emitirToken(p, candidatoId, 'confirmacao_email', agora);

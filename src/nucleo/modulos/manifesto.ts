@@ -11,6 +11,16 @@ const SCHEMA = /^[a-z][a-z0-9_]*$/;
 const EVENTO = /^[A-Z][A-Za-z]+$/;
 const INDICADOR = /^[a-z][a-z0-9_]*$/;
 
+/** Uma permissão, ou uma lista em que vale qualquer uma delas (ADR-054). */
+const permissaoOuLista = z.union([z.string(), z.array(z.string()).min(1)]);
+
+/** As permissões de uma exigência de acesso, sempre como lista. */
+export const permissoesDe = (exigencia: string | readonly string[]): readonly string[] => (typeof exigencia === 'string' ? [exigencia] : exigencia);
+
+/** Vale se a pessoa tem pelo menos uma das permissões da exigência. */
+export const temAlguma = (exigencia: string | readonly string[], permissoes: ReadonlySet<string>): boolean =>
+  permissoesDe(exigencia).some((p) => permissoes.has(p));
+
 export const esquemaManifesto = z
   .object({
     id: z.string().regex(ID, 'id em minúsculas, com hífens'),
@@ -23,15 +33,16 @@ export const esquemaManifesto = z
     rota: z.string().regex(/^\/[a-z0-9-]+$/),
     /** Família de apps no menu (ex.: "avaliacoes"); nome, ícone e ordem ficam no mapa de src/plataforma/familias.ts. */
     familia: z.string().regex(SCHEMA).optional(),
-    /** Permissão mínima para o app aparecer no portal. */
-    permissaoAcesso: z.string(),
+    /** Permissão mínima para o app aparecer no portal (ou lista: basta uma delas). */
+    permissaoAcesso: permissaoOuLista,
     menu: z
       .array(
         z.object({
           rotulo: z.string().min(2),
           /** Caminho relativo à rota base; "/" é a página inicial do app. */
           caminho: z.string().regex(/^\/[a-z0-9-/]*$/),
-          permissao: z.string(),
+          /** Permissão do item (ou lista: basta uma delas). */
+          permissao: permissaoOuLista,
           /** Seção do menu (ex.: "Cadastros"); itens seguidos da mesma seção ficam juntos. */
           secao: z.string().optional(),
         }),
@@ -71,7 +82,7 @@ export const esquemaManifesto = z
         }
       }
     }
-    const usadas = [m.permissaoAcesso, ...m.menu.map((i) => i.permissao)];
+    const usadas = [m.permissaoAcesso, ...m.menu.map((i) => i.permissao)].flatMap((e) => [...permissoesDe(e)]);
     for (const p of usadas) {
       if (!declaradas.has(p)) {
         ctx.addIssue({ code: 'custom', message: `Permissão "${p}" usada mas não declarada`, path: ['permissoes'] });

@@ -2,7 +2,7 @@
  * Validação do conjunto de módulos e montagem do menu do portal.
  */
 import { EVENTOS_DO_NUCLEO } from '@/nucleo/eventos/catalogo';
-import type { Manifesto } from './manifesto';
+import { temAlguma, type Manifesto } from './manifesto';
 
 /** Confere regras que só fazem sentido olhando todos os módulos juntos. */
 export function validarRegistro(manifestos: readonly Manifesto[], familiasConhecidas?: readonly string[]): void {
@@ -55,7 +55,7 @@ export interface AppNoMenu {
 /** Apps e itens de menu que um usuário com estas permissões pode ver. */
 export function menuDoUsuario(manifestos: readonly Manifesto[], permissoes: ReadonlySet<string>): AppNoMenu[] {
   return manifestos
-    .filter((m) => permissoes.has(m.permissaoAcesso))
+    .filter((m) => temAlguma(m.permissaoAcesso, permissoes))
     .map((m) => ({
       id: m.id,
       nome: m.nome,
@@ -64,7 +64,7 @@ export function menuDoUsuario(manifestos: readonly Manifesto[], permissoes: Read
       rota: m.rota,
       familia: m.familia,
       itens: m.menu
-        .filter((i) => permissoes.has(i.permissao))
+        .filter((i) => temAlguma(i.permissao, permissoes))
         .map((i) => ({ rotulo: i.rotulo, href: i.caminho === '/' ? m.rota : `${m.rota}${i.caminho}`, secao: i.secao })),
     }));
 }

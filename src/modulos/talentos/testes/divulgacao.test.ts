@@ -124,7 +124,7 @@ describe('imagens do carrossel', () => {
     await registrarImagem(p, rh, arquivos, { arquivoId, nomeOriginal: 'a.png', textoAlternativo: 'Descrição' }, o);
     const d = await lerDivulgacaoParaEdicao(p, rh);
     expect(JSON.stringify(d)).not.toContain(arquivoId);
-    expect(d.imagens[0].url).toBe(`/talentos/imagem/${d.imagens[0].id}`);
+    expect(d.imagens[0].url).toBe(`/talentos-vagas/imagem/${d.imagens[0].id}`);
   });
 
   it('retirar libera a posição, não apaga a linha e audita só colunas', async () => {

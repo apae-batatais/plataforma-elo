@@ -12,7 +12,7 @@ import { MODULOS } from './registro-modulos';
 /** Com este número de itens ou menos, a Administração fica numa lista simples, sem títulos de grupo. */
 export const LIMITE_PARA_AGRUPAR = 5;
 
-const ORDEM_DAS_SECOES = ['Pessoas e acesso', 'Estrutura', 'Gestão de pessoas', 'Sistema'];
+const ORDEM_DAS_SECOES = ['Pessoas e acesso', 'Estrutura', 'Sistema'];
 
 /** Itens da Administração na ordem dos grupos (a ordem dentro de cada grupo não muda). */
 function ordenarPorSecao<T extends { secao?: string }>(itens: T[]): T[] {
@@ -76,11 +76,6 @@ export function navegacaoDoUsuario(
   if (!estruturaPendente && autorizador.temPermissao('core.areas.ler')) admin.push({ secao: 'Estrutura', rotulo: 'Áreas', href: '/admin/areas', icone: 'areas' });
   if (!estruturaPendente && autorizador.temPermissao('core.servicos.ler')) admin.push({ secao: 'Estrutura', rotulo: 'Serviços', href: '/admin/servicos', icone: 'servicos' });
   if (!estruturaPendente && autorizador.temPermissao('core.feriados.gerenciar')) admin.push({ secao: 'Estrutura', rotulo: 'Feriados', href: '/admin/feriados', icone: 'agenda' });
-  if (!estruturaPendente && !opcoes.desligados?.has('talentos') && autorizador.temPermissao('talentos.cargos.gerenciar')) admin.push({ secao: 'Gestão de pessoas', rotulo: 'Cargos', href: '/admin/cargos', icone: 'cargos' });
-  if (!estruturaPendente && !opcoes.desligados?.has('talentos') && autorizador.temPermissao('talentos.modelos_etapas.gerenciar')) admin.push({ secao: 'Gestão de pessoas', rotulo: 'Modelos de etapas', href: '/admin/modelos-etapas', icone: 'etapas' });
-  if (!estruturaPendente && !opcoes.desligados?.has('talentos') && (autorizador.temPermissao('talentos.vagas.gerenciar') || autorizador.temPermissao('talentos.candidaturas.ver_todas') || autorizador.temPermissaoAlgumEscopo('talentos.candidaturas.avancar')))
-    admin.push({ secao: 'Gestão de pessoas', rotulo: 'Vagas e candidatos', href: '/admin/vagas', icone: 'vagas' });
-  if (!estruturaPendente && !opcoes.desligados?.has('talentos') && autorizador.temPermissao('talentos.divulgacao.gerenciar')) admin.push({ secao: 'Gestão de pessoas', rotulo: 'Divulgação do Talentos', href: '/admin/divulgacao', icone: 'divulgacao' });
   if (!estruturaPendente && autorizador.temPermissao('core.dpo.gerenciar')) admin.push({ secao: 'Pessoas e acesso', rotulo: 'Encarregado de dados', href: '/admin/encarregado', icone: 'acessos' });
   if (!estruturaPendente && autorizador.temPermissao('core.banco.conferir')) admin.push({ secao: 'Sistema', rotulo: 'Conexão com o banco', href: '/admin/banco', icone: 'planilhas' });
   if (opcoes.comRede && !estruturaPendente && autorizador.temPermissao('core.organizacao.gerenciar')) admin.push({ secao: 'Sistema', rotulo: 'Plano', href: '/admin/plano', icone: 'planilhas' });

@@ -57,16 +57,5 @@ export const PERMISSOES_INICIAIS: { perfil: string; permissao: string }[] = [
   { perfil: 'tecnico_avaliador', permissao: 'plataforma.servicos.ver' },
   // Painel de indicadores (ADR-025): só a Diretoria.
   { perfil: 'diretoria', permissao: 'plataforma.indicadores.ver' },
-  // Talentos, T2 (cargos, características e perguntas do fit cultural): RH/DP e Diretoria.
-  { perfil: 'departamento_pessoal', permissao: 'talentos.cargos.gerenciar' },
-  { perfil: 'diretoria', permissao: 'talentos.cargos.gerenciar' },
-  // Talentos, T3 (modelos de etapas, vagas e candidaturas): RH/DP e Diretoria em tudo; coordenação só avança no próprio escopo.
-  ...['modelos_etapas.gerenciar', 'vagas.gerenciar', 'candidaturas.ver_todas', 'candidaturas.avancar'].flatMap((p) => [
-    { perfil: 'departamento_pessoal', permissao: `talentos.${p}` },
-    { perfil: 'diretoria', permissao: `talentos.${p}` },
-  ]),
-  { perfil: 'coordenacao_servico', permissao: 'talentos.candidaturas.avancar' },
-  // Talentos, divulgação pública (#380): texto e imagens da página /talentos.
-  { perfil: 'departamento_pessoal', permissao: 'talentos.divulgacao.gerenciar' },
-  { perfil: 'diretoria', permissao: 'talentos.divulgacao.gerenciar' },
+  // As permissões do Talentos (`talentos.*`) são ligadas aos perfis pelo manifesto do app (ADR-054).
 ];

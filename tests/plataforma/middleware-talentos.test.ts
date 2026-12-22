@@ -12,17 +12,22 @@ const pedido = (caminho: string, cabecalhos: Record<string, string> = {}) =>
 
 describe('middleware do caminho público do Talentos (ADR-052): ninguém escolhe a instituição pelo cabeçalho', () => {
   it('descarta o cabeçalho interno vindo do navegador em qualquer outra página', () => {
-    for (const caminho of ['/', '/admin', '/pessoas', '/talentos', '/rede', '/api/rotina']) {
+    for (const caminho of ['/', '/admin', '/pessoas', '/talentos-vagas', '/rede', '/api/rotina']) {
       const r = middleware(pedido(caminho, { [CABECALHO_INSTITUICAO]: 'outra' }));
       expect(r.status, caminho).toBe(200);
       expect(repassado(r, CABECALHO_INSTITUICAO), caminho).toBeNull();
     }
   });
 
-  it('em /i/<código>/talentos, vale o código do caminho, nunca o do navegador', () => {
-    const r = middleware(pedido('/i/exemplo/talentos/vagas', { [CABECALHO_INSTITUICAO]: 'outra' }));
+  it('em /i/<código>/talentos-vagas, vale o código do caminho, nunca o do navegador', () => {
+    const r = middleware(pedido('/i/exemplo/talentos-vagas/vagas', { [CABECALHO_INSTITUICAO]: 'outra' }));
     expect(repassado(r, CABECALHO_INSTITUICAO)).toBe('exemplo');
-    expect(r.headers.get('x-middleware-rewrite')).toContain('/talentos/vagas');
+    expect(r.headers.get('x-middleware-rewrite')).toContain('/talentos-vagas/vagas');
+  });
+
+  it('/i/<código>/talentos (endereço antigo) responde 404', () => {
+    expect(middleware(pedido('/i/exemplo/talentos')).status).toBe(404);
+    expect(middleware(pedido('/i/exemplo/talentos/entrar')).status).toBe(404);
   });
 
   it('/i/<código> fora do Talentos não abre nada', () => {

@@ -35,10 +35,10 @@ export const link = 'font-semibold text-destaque hover:underline';
 /** Atalhos do candidato logado e o botão de sair, no cabeçalho das páginas dele. */
 export function BarraDoCandidato({ sair, atual, rotas = (c) => c }: { sair: ReactNode; atual: 'inicio' | 'curriculo' | 'vagas' | 'candidaturas'; rotas?: (caminho: string) => string }) {
   const itens = [
-    { id: 'inicio', href: rotas('/talentos'), rotulo: 'Início' },
-    { id: 'curriculo', href: rotas('/talentos/curriculo'), rotulo: 'Meu currículo' },
-    { id: 'vagas', href: rotas('/talentos/vagas'), rotulo: 'Vagas' },
-    { id: 'candidaturas', href: rotas('/talentos/candidaturas'), rotulo: 'Minhas candidaturas' },
+    { id: 'inicio', href: rotas('/talentos-vagas'), rotulo: 'Início' },
+    { id: 'curriculo', href: rotas('/talentos-vagas/curriculo'), rotulo: 'Meu currículo' },
+    { id: 'vagas', href: rotas('/talentos-vagas/vagas'), rotulo: 'Vagas' },
+    { id: 'candidaturas', href: rotas('/talentos-vagas/candidaturas'), rotulo: 'Minhas candidaturas' },
   ];
   return (
     <nav aria-label="Páginas do candidato" className="flex flex-wrap items-center gap-1">

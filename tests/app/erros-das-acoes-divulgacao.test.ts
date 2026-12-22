@@ -44,7 +44,7 @@ describe('erros da tela Divulgação do Talentos', () => {
     efeito = async () => {
       throw new ErroConflito('versão antiga');
     };
-    const { acaoSalvarDivulgacao } = await import('@/app/(elo)/admin/divulgacao/acoes');
+    const { acaoSalvarDivulgacao } = await import('@/app/(elo)/talentos/divulgacao/acoes');
     expect(await acaoSalvarDivulgacao(texto())).toEqual({ erro: 'A divulgação mudou enquanto você editava. Reabra a página e tente de novo.' });
   });
 
@@ -55,13 +55,13 @@ describe('erros da tela Divulgação do Talentos', () => {
     efeito = async () => {
       throw erro;
     };
-    const { acaoSalvarDivulgacao, acaoRetirarImagem } = await import('@/app/(elo)/admin/divulgacao/acoes');
+    const { acaoSalvarDivulgacao, acaoRetirarImagem } = await import('@/app/(elo)/talentos/divulgacao/acoes');
     expect(await acaoSalvarDivulgacao(texto())).toEqual({ erro: erro.message });
     expect(await acaoRetirarImagem(imagem())).toEqual({ erro: erro.message });
   });
 
   it('redireciona com a confirmação quando dá certo', async () => {
-    const { acaoSalvarDivulgacao } = await import('@/app/(elo)/admin/divulgacao/acoes');
+    const { acaoSalvarDivulgacao } = await import('@/app/(elo)/talentos/divulgacao/acoes');
     await expect(acaoSalvarDivulgacao(texto())).rejects.toThrow(/REDIRECT:\/admin\/divulgacao\?ok=/);
   });
 
@@ -69,7 +69,7 @@ describe('erros da tela Divulgação do Talentos', () => {
     efeito = async () => {
       throw new Error('banco caiu');
     };
-    const { acaoSalvarDivulgacao } = await import('@/app/(elo)/admin/divulgacao/acoes');
+    const { acaoSalvarDivulgacao } = await import('@/app/(elo)/talentos/divulgacao/acoes');
     await expect(acaoSalvarDivulgacao(texto())).rejects.toThrow('banco caiu');
   });
 });

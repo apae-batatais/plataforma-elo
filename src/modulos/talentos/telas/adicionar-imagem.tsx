@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Adicionar imagem ao carrossel (Administração › Divulgação do Talentos).
+ * Adicionar imagem ao carrossel (Apps › Talentos › Divulgação do Talentos).
  * O arquivo vai direto para o armazenamento da instituição; depois a imagem é registrada com o texto
  * alternativo. Um erro nunca apaga o que foi digitado.
  */

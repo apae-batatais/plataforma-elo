@@ -14,6 +14,7 @@ export const ICONE_DO_APP: Record<string, NomeIcone> = {
   projetos: 'projetos',
   educacao: 'educacao',
   conhecimento: 'conhecimento',
+  talentos: 'vagas',
 };
 
 export function iconeDoApp(id: string): NomeIcone {
