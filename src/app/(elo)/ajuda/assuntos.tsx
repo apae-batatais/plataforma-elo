@@ -192,11 +192,11 @@ export function montarAssuntos(ctx: {
             ]}
           />
           <Sub>Agenda da semana</Sub>
-          <p>Mostra só o que é seu, de hoje até 6 dias à frente: atividades de projeto em que você é a pessoa responsável e publicações agendadas dos pedidos que você fez. O que está atrasado vem primeiro, marcado como "Atrasada". Clique no item para abri-lo; "Ver agenda completa" abre a agenda com tudo o que você pode ver.</p>
+          <p>Mostra só o que é seu, de hoje até 6 dias à frente: atividades de projeto em que você é a pessoa responsável e publicações agendadas dos pedidos que você fez. O que está atrasado vem primeiro, marcado como “Atrasada”. Clique no item para abri-lo; “Ver agenda completa” abre a agenda com tudo o que você pode ver.</p>
           <Sub>Precisa da sua atenção</Sub>
-          <p>Uma linha por app, com a quantidade de pendências e a primeira delas. Clique em "Ver tudo" para abrir o app. Se não houver pendência, aparece "Nada pendente por aqui".</p>
+          <p>Uma linha por app, com a quantidade de pendências e a primeira delas. Clique em “Ver tudo” para abrir o app. Se não houver pendência, aparece “Nada pendente por aqui”.</p>
           <Sub>Seus apps e Administração da plataforma</Sub>
-          <p>Os cartões abrem cada app. A Administração (Acessos, Áreas e Serviços) fica numa seção à parte, só para quem tem essas permissões. No fim da tela, "Em construção" abre a lista dos apps que ainda estão sendo feitos.</p>
+          <p>Os cartões abrem cada app. A Administração (Acessos, Áreas e Serviços) fica numa seção à parte, só para quem tem essas permissões. No fim da tela, “Em construção” abre a lista dos apps que ainda estão sendo feitos.</p>
         </>
       ),
     },

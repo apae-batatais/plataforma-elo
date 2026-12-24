@@ -67,7 +67,7 @@ describe('Ajuda e manual: fonte única (ADR-040)', () => {
     const ids = daAjuda(com(...permissoesDoPerfil('funcionario'))).map((s) => s.id);
     expect(ids).not.toContain('orcamento');
     expect(ids).not.toContain('administracao');
-    expect(daAjuda(com()).map((s) => s.id)).toEqual(['primeiros-passos', 'agenda-busca', 'duvidas']);
+    expect(daAjuda(com()).map((s) => s.id)).toEqual(['primeiros-passos', 'tela-inicial', 'agenda-busca', 'duvidas']);
   });
 
   it('regra 3: o texto de um assunto é o mesmo na Ajuda e no manual quando a pessoa pode tudo daquele assunto', () => {
