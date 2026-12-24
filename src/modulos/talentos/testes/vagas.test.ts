@@ -137,6 +137,17 @@ describe('pendência do início: candidaturas esperando decisão (#436)', () => 
     await encerrarVaga(p, rh, vagaId, (await listarVagas(p, rh)).find((v) => v.id === vagaId)!.versao, o);
     expect(await candidaturasEsperandoDecisao(p, rh)).toBe(0);
   });
+
+  it('banco de talentos aberto não entra na conta (#442)', async () => {
+    const { p, rh, coord, sessao, cargoId, vagaId } = await cenario();
+    const { id: bancoId } = await abrirVaga(p, rh, { titulo: 'Banco de talentos', cargoId, tipo: 'banco_talentos' }, o);
+    await candidatar(p, sessao(1), bancoId, AGORA);
+    expect(await candidaturasEsperandoDecisao(p, rh)).toBe(0);
+    await candidatar(p, sessao(2), vagaId, AGORA);
+    await candidatar(p, sessao(2), bancoId, AGORA);
+    expect(await candidaturasEsperandoDecisao(p, rh)).toBe(1);
+    expect(await candidaturasEsperandoDecisao(p, coord)).toBe(1);
+  });
 });
 
 describe('candidatura (lado do candidato)', () => {

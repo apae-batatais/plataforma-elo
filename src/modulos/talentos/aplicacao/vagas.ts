@@ -73,12 +73,12 @@ export async function listarVagas(p: Dados, quem: Autorizador): Promise<VagaDaTe
 }
 
 /**
- * Pendência do início: candidaturas em andamento em vaga aberta que a pessoa pode ver (mesma regra de visibilidade
+ * Pendência do início: candidaturas em andamento em vaga comum aberta (banco de talentos não entra: não tem decisão a tomar) que a pessoa pode ver (mesma regra de visibilidade
  * de `listarVagas`: RH/Diretoria, todas; coordenação, só as vagas do próprio escopo). Só conta, não lê candidato.
  */
 export async function candidaturasEsperandoDecisao(p: Dados, quem: Autorizador): Promise<number> {
   const vagas = await listarVagas(p, quem);
-  return vagas.filter((v) => v.situacao === 'aberta').reduce((soma, v) => soma + v.emAndamento, 0);
+  return vagas.filter((v) => v.situacao === 'aberta' && v.tipo === 'vaga').reduce((soma, v) => soma + v.emAndamento, 0);
 }
 
 export interface DadosDaVaga {
