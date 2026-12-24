@@ -531,3 +531,13 @@ Especificação: `src/modulos/talentos/especificacao.md`, seção "Página públ
 Especificação: `src/modulos/talentos/especificacao.md`, seção "Talentos como app no menu e porta do candidato em `/talentos-vagas`". Ficou para depois:
 
 - [ ] Redirecionar o endereço antigo `/talentos` do candidato para `/talentos-vagas`, se a divulgação for compartilhada antes da entrega.
+
+## Tela principal com indicadores gerenciais (proposta #446, especificado em 24/12/2026)
+
+Especificação: `docs/especificacao-tela-principal.md` (ADR-055). Ficou para depois:
+
+- [ ] Reservas de espaço e de veículo na agenda da semana.
+- [ ] Escolher o período do tempo de atendimento e da execução orçamentária na tela principal.
+- [ ] Tempo de atendimento por Tipo ou por setor na tela principal (já existe no Painel de prazos).
+- [ ] Agenda da equipe ou da área para coordenação e Comunicação (hoje a agenda da semana é só da pessoa).
+- [ ] Marcar atividade como concluída direto da tela principal (sugestão).
