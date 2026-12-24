@@ -196,7 +196,16 @@ export const CandidaturasAderencia = definirTabela({
 export const Divulgacao = definirTabela({
   schema: PLANILHA_TALENTOS,
   tabela: 'Divulgacao',
-  esquema: z.object({ titulo: textoOpcional(), missao: textoOpcional(), processo_seletivo: textoOpcional() }),
+  esquema: z.object({
+    titulo: textoOpcional(),
+    missao: textoOpcional(),
+    processo_seletivo: textoOpcional(),
+    /** Listas em JSON (#438): depoimentos (com consentimento), números de impacto e benefícios. Validadas na aplicação. */
+    depoimentos: textoOpcional(),
+    numeros: textoOpcional(),
+    beneficios: textoOpcional(),
+  }),
+  sigilo: { depoimentos: 'pessoal' },
 });
 
 export const DivulgacaoImagens = definirTabela({

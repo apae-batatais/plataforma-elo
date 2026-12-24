@@ -518,6 +518,14 @@ Especificação: `docs/especificacao-rede-sem-workspace.md` (ADR-053). Ficou par
 - [ ] Arquivos (fotos, vídeos, currículos) para instituição sem Workspace: pasta no Drive da Operadora ou armazenamento próprio do Elo.
 - [ ] Remetente de e-mail do Elo (domínio da Operadora ou serviço de terceiros) para instituição sem Workspace.
 
+## Talentos: página pública mais empolgante (#438, especificado em 21/12/2026)
+
+Especificação: `src/modulos/talentos/especificacao.md`, seção "Página pública do Talentos mais empolgante". Ficou para depois:
+
+- [ ] Números de impacto puxados automaticamente de outros apps (exige mudança de arquitetura: um app não lê outro).
+- [ ] Foto no depoimento (depende de consentimento de imagem).
+- [ ] Histórico e reordenação de cada depoimento.
+
 ## Talentos como app no menu (proposta #436, ADR-054)
 
 Especificação: `src/modulos/talentos/especificacao.md`, seção "Talentos como app no menu e porta do candidato em `/talentos-vagas`". Ficou para depois:

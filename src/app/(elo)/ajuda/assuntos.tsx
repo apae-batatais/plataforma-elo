@@ -1548,13 +1548,17 @@ export function montarAssuntos(ctx: {
   if (pode.divulgacaoTalentos) assuntos.push({
     id: 'talentos-divulgacao',
     permissoes: ['talentos.divulgacao.gerenciar'],
-    titulo: 'Talentos: divulgação (texto e imagens)',
-    resumo: 'Como cadastrar o texto e as imagens da página pública do Talentos.',
+    titulo: 'Talentos: divulgação (texto, depoimentos, números, benefícios e imagens)',
+    resumo: 'Como cadastrar o texto, os depoimentos, os números de impacto, os benefícios e as imagens da página pública do Talentos.',
     atalhos: [{ rotulo: 'Divulgação do Talentos', href: '/talentos/divulgacao' }],
     conteudo: (
       <Itens
         itens={[
           'Em Apps › Talentos › Divulgação do Talentos, preencha o título (em branco, vale o padrão), o texto "Quem somos" e o texto do processo seletivo, e clique em "Salvar divulgação". Seção sem texto não aparece na página.',
+          'Cada seção abaixo tem o próprio botão de salvar: "Salvar depoimentos" (até 3), "Salvar números" (até 4) e "Salvar benefícios" (até 6). Deixar um grupo em branco o retira da página; seção sem nada some da página pública.',
+          'Depoimento é público e não tem foto: preencha nome, cargo e texto e marque que a pessoa concordou em ter tudo publicado. O Elo guarda a data e quem confirmou. Ao mudar o texto, marque de novo; depois de 6 meses a tela avisa para conferir se a pessoa ainda concorda.',
+          'Números de impacto são digitados por você (por exemplo "1.200" e "pessoas atendidas por ano"); o Elo não calcula nem busca esses números em outros apps.',
+          'Na página pública, o carrossel abre a página, antes do título. Descreva cada foto como um convite (por exemplo, equipe em reunião): é o que o leitor de tela lê.',
           'Para o carrossel, escolha a imagem (JPEG, PNG ou WebP, até 2 MB), descreva-a em uma frase no texto alternativo (obrigatório, é o que quem usa leitor de tela ouve) e clique em "Adicionar imagem". O carrossel tem até 6 imagens.',
           'Atenção: as imagens do carrossel são públicas, qualquer pessoa na internet pode vê-las. Use só imagens que a instituição pode divulgar, e pessoas só com autorização de uso de imagem.',
           '"Subir" e "Descer" mudam a ordem. "Retirar" tira a imagem da página pública na hora; o arquivo continua guardado e dá para enviar de novo.',

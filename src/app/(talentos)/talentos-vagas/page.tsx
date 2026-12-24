@@ -1,5 +1,8 @@
 import Link from 'next/link';
 import { FRASES_AFIRMATIVAS, lerDivulgacaoPublica, vagasEmDestaque } from '@/modulos/talentos/aplicacao/divulgacao';
+import { Beneficios } from '@/modulos/talentos/telas/beneficios';
+import { Depoimentos } from '@/modulos/talentos/telas/depoimentos';
+import { NumerosDeImpacto } from '@/modulos/talentos/telas/numeros-de-impacto';
 import { Carrossel } from '@/modulos/talentos/telas/carrossel';
 import { BarraDoCandidato, link } from '@/modulos/talentos/telas/moldura';
 import { aplicacaoDoTalentos, candidatoLogado, rotasDoTalentos } from '@/plataforma/talentos';
@@ -68,6 +71,11 @@ export default async function Divulgacao() {
           <Link href={rt('/talentos-vagas/entrar')} className={link}>Entrar</Link>
         )}
       </header>
+      {d.imagens.length > 0 && (
+        <div className="mx-auto w-full max-w-4xl px-5 pt-6">
+          <Carrossel imagens={d.imagens.map((i) => ({ ...i, url: rt(i.url) }))} />
+        </div>
+      )}
       <main id="conteudo" className="mx-auto w-full max-w-4xl space-y-10 px-5 py-8">
         <section className={secao} aria-labelledby="inicio">
           <h1 id="inicio" className="text-3xl font-bold">{d.titulo}</h1>
@@ -91,7 +99,10 @@ export default async function Divulgacao() {
             <div className="space-y-2"><Paragrafos texto={d.missao} /></div>
           </section>
         )}
-        {d.imagens.length > 0 && <Carrossel imagens={d.imagens.map((i) => ({ ...i, url: rt(i.url) }))} />}
+
+        <Depoimentos itens={d.depoimentos} />
+        <NumerosDeImpacto itens={d.numeros} />
+        <Beneficios itens={d.beneficios} />
 
         <section className={secao} aria-labelledby="vagas">
           <h2 id="vagas" className={titulo2}>Vagas em destaque</h2>

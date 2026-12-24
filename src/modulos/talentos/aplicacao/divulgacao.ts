@@ -9,7 +9,22 @@ import type { ArmazenamentoArquivos } from '@/nucleo/armazenamento/arquivos';
 import { registrarAuditoria } from '@/nucleo/auditoria/auditoria';
 import { atualizar, inserir, lerTabelas, type Dados } from '@/nucleo/dados/tabela';
 import { Divulgacao, DivulgacaoImagens } from '../dados/tabelas';
-import { conferirImagem, LIMITES_DIVULGACAO, MIME_DA_IMAGEM, tipoDaImagem } from '../dominio/divulgacao';
+import {
+  confirmacaoAntiga,
+  conferirImagem,
+  eBeneficio,
+  eDepoimento,
+  eNumero,
+  LIMITES_CONTEUDO,
+  LIMITES_DIVULGACAO,
+  lerLista,
+  MIME_DA_IMAGEM,
+  tipoDaImagem,
+  umaLinha,
+  type Beneficio,
+  type Depoimento,
+  type NumeroDeImpacto,
+} from '../dominio/divulgacao';
 import { ErroTalentos } from '../dominio/regras';
 
 export const PERMISSAO_DIVULGACAO = 'talentos.divulgacao.gerenciar';
@@ -38,20 +53,44 @@ export interface ImagemDaTela {
   url: string;
 }
 
+export interface DepoimentoDaTela {
+  nome: string;
+  cargo: string;
+  texto: string;
+  confirmadoEm: string;
+  confirmadoPor: string;
+  /** Confirmação com mais de 6 meses: a tela avisa quem edita (a página pública não muda). */
+  antigo: boolean;
+}
+
 export interface DivulgacaoDaTela {
   versao: number | null;
+  depoimentos: DepoimentoDaTela[];
+  numeros: NumeroDeImpacto[];
+  beneficios: Beneficio[];
   titulo: string;
   missao: string;
   processoSeletivo: string;
   imagens: ImagemDaTela[];
 }
 
-export async function lerDivulgacaoParaEdicao(p: Dados, quem: Autorizador): Promise<DivulgacaoDaTela> {
+export async function lerDivulgacaoParaEdicao(p: Dados, quem: Autorizador, opcoes: Opcoes = {}): Promise<DivulgacaoDaTela> {
   exigir(quem);
+  const agora = opcoes.agora ?? new Date();
   const [textos, imagens] = await lerTabelas(p, [Divulgacao, DivulgacaoImagens] as const);
   const t = textos.ativos()[0];
   return {
     versao: t?.versao ?? null,
+    depoimentos: lerLista(t?.depoimentos, eDepoimento).map((d) => ({
+      nome: d.nome,
+      cargo: d.cargo,
+      texto: d.texto,
+      confirmadoEm: d.consentimento.em,
+      confirmadoPor: d.consentimento.por,
+      antigo: confirmacaoAntiga(d.consentimento.em, agora),
+    })),
+    numeros: lerLista(t?.numeros, eNumero),
+    beneficios: lerLista(t?.beneficios, eBeneficio),
     titulo: t?.titulo ?? '',
     missao: t?.missao ?? '',
     processoSeletivo: t?.processo_seletivo ?? '',
@@ -84,6 +123,95 @@ export async function salvarDivulgacao(
   // A versão lida na tela é conferida: duas pessoas editando ao mesmo tempo não se atropelam.
   const r = await atualizar(p, Divulgacao, atual.id, dados.versao ?? 0, campos, autoriaDe(quem, agora));
   if (r.colunasAlteradas.length) await auditar(p, quem, 'alteracao', 'Divulgacao', atual.id, r.colunasAlteradas, agora);
+}
+
+/** Grava uma coluna de lista na linha única da divulgação (cria a linha se ainda não existe). Audita só o nome da coluna. */
+async function gravarLista(p: Dados, quem: Autorizador, coluna: 'depoimentos' | 'numeros' | 'beneficios', versao: number | null, lista: unknown[], agora: Date) {
+  const valor = lista.length ? JSON.stringify(lista) : null;
+  const [textos] = await lerTabelas(p, [Divulgacao] as const);
+  const atual = textos.ativos()[0];
+  if (!atual) {
+    const nova = await inserir(p, Divulgacao, { [coluna]: valor }, autoriaDe(quem, agora));
+    await auditar(p, quem, 'inclusao', 'Divulgacao', nova.id, [coluna], agora);
+    return;
+  }
+  const r = await atualizar(p, Divulgacao, atual.id, versao ?? 0, { [coluna]: valor }, autoriaDe(quem, agora));
+  if (r.colunasAlteradas.length) await auditar(p, quem, 'alteracao', 'Divulgacao', atual.id, r.colunasAlteradas, agora);
+}
+
+const TEXTOS = {
+  depoimentos: { um: 'depoimento', mais: 'depoimentos', max: LIMITES_CONTEUDO.depoimentos },
+  numeros: { um: 'número', mais: 'números', max: LIMITES_CONTEUDO.numeros },
+  beneficios: { um: 'benefício', mais: 'benefícios', max: LIMITES_CONTEUDO.beneficios },
+} as const;
+
+function exigirTamanho(coluna: keyof typeof TEXTOS, itens: number) {
+  if (itens > TEXTOS[coluna].max) throw new ErroTalentos(`Há no máximo ${TEXTOS[coluna].max} ${TEXTOS[coluna].mais}. Retire algum para salvar.`);
+}
+
+function limitar(valor: string, max: number, rotulo: string, posicao: number) {
+  if (valor.length > max) throw new ErroTalentos(`${rotulo} ${posicao} passa de ${max} caracteres.`);
+}
+
+export interface DepoimentoDigitado { nome: string; cargo: string; texto: string; consentimento: boolean }
+
+/**
+ * Depoimentos (até 3). Grupo todo em branco é descartado; pela metade é recusado. Cada depoimento novo ou
+ * alterado exige a marcação de consentimento e guarda data e quem confirmou; o que não mudou mantém o anterior.
+ */
+export async function salvarDepoimentos(p: Dados, quem: Autorizador, dados: { versao: number | null; itens: DepoimentoDigitado[] }, opcoes: Opcoes = {}): Promise<void> {
+  exigir(quem);
+  const agora = opcoes.agora ?? new Date();
+  const [textos] = await lerTabelas(p, [Divulgacao] as const);
+  const anteriores = lerLista(textos.ativos()[0]?.depoimentos, eDepoimento);
+  const lista: Depoimento[] = [];
+  dados.itens.forEach((bruto, k) => {
+    const [nome, cargo, texto] = [umaLinha(bruto.nome), umaLinha(bruto.cargo), umaLinha(bruto.texto)];
+    if (!nome && !cargo && !texto) return;
+    const n = k + 1;
+    if (!nome || !cargo || !texto) throw new ErroTalentos(`Depoimento ${n}: preencha nome, cargo e depoimento, ou deixe os três em branco para retirá-lo.`);
+    limitar(nome, LIMITES_CONTEUDO.nome, 'O nome do depoimento', n);
+    limitar(cargo, LIMITES_CONTEUDO.cargo, 'O cargo do depoimento', n);
+    limitar(texto, LIMITES_CONTEUDO.depoimento, 'O depoimento', n);
+    const antes = anteriores.find((a) => a.nome === nome && a.cargo === cargo && a.texto === texto);
+    if (bruto.consentimento) lista.push({ nome, cargo, texto, consentimento: { em: agora.toISOString(), por: quem.email } });
+    else if (antes) lista.push({ nome, cargo, texto, consentimento: antes.consentimento });
+    else throw new ErroTalentos(`Depoimento ${n}: marque que a pessoa concordou em ter o nome, o cargo e o texto publicados.`);
+  });
+  exigirTamanho('depoimentos', lista.length);
+  await gravarLista(p, quem, 'depoimentos', dados.versao, lista, agora);
+}
+
+/** Números de impacto (até 4): valor e legenda, texto livre; o sistema não calcula nem formata. */
+export async function salvarNumeros(p: Dados, quem: Autorizador, dados: { versao: number | null; itens: NumeroDeImpacto[] }, opcoes: Opcoes = {}): Promise<void> {
+  exigir(quem);
+  const agora = opcoes.agora ?? new Date();
+  const lista: NumeroDeImpacto[] = [];
+  dados.itens.forEach((bruto, k) => {
+    const [valor, legenda] = [umaLinha(bruto.valor), umaLinha(bruto.legenda)];
+    if (!valor && !legenda) return;
+    if (!valor || !legenda) throw new ErroTalentos(`Número ${k + 1}: preencha o número e o que ele significa, ou deixe os dois em branco para retirá-lo.`);
+    limitar(valor, LIMITES_CONTEUDO.valor, 'O número', k + 1);
+    limitar(legenda, LIMITES_CONTEUDO.legenda, 'A legenda do número', k + 1);
+    lista.push({ valor, legenda });
+  });
+  exigirTamanho('numeros', lista.length);
+  await gravarLista(p, quem, 'numeros', dados.versao, lista, agora);
+}
+
+/** Benefícios (até 6): um texto curto cada. */
+export async function salvarBeneficios(p: Dados, quem: Autorizador, dados: { versao: number | null; itens: Beneficio[] }, opcoes: Opcoes = {}): Promise<void> {
+  exigir(quem);
+  const agora = opcoes.agora ?? new Date();
+  const lista: Beneficio[] = [];
+  dados.itens.forEach((bruto, k) => {
+    const texto = umaLinha(bruto.texto);
+    if (!texto) return;
+    limitar(texto, LIMITES_CONTEUDO.beneficio, 'O benefício', k + 1);
+    lista.push({ texto });
+  });
+  exigirTamanho('beneficios', lista.length);
+  await gravarLista(p, quem, 'beneficios', dados.versao, lista, agora);
 }
 
 /** Abre o envio direto ao Drive de uma imagem do carrossel (JPEG, PNG ou WebP, até 2 MB). */
@@ -189,6 +317,10 @@ export interface DivulgacaoPublica {
   missao: string | null;
   processoSeletivo: string;
   imagens: { id: string; url: string; textoAlternativo: string }[];
+  /** Só o que se publica: nunca o consentimento nem o restante da linha. */
+  depoimentos: { nome: string; cargo: string; texto: string }[];
+  numeros: NumeroDeImpacto[];
+  beneficios: string[];
 }
 
 /** Página pública (sem sessão): só texto da divulgação e imagens ativas. Nenhuma tabela de candidato é lida. */
@@ -199,6 +331,9 @@ export async function lerDivulgacaoPublica(p: Dados): Promise<DivulgacaoPublica>
     titulo: t?.titulo?.trim() || TITULO_PADRAO,
     missao: t?.missao?.trim() || null,
     processoSeletivo: t?.processo_seletivo?.trim() || PROCESSO_PADRAO,
+    depoimentos: lerLista(t?.depoimentos, eDepoimento).map(({ nome, cargo, texto }) => ({ nome, cargo, texto })),
+    numeros: lerLista(t?.numeros, eNumero).map(({ valor, legenda }) => ({ valor, legenda })),
+    beneficios: lerLista(t?.beneficios, eBeneficio).map((b) => b.texto),
     imagens: imagens
       .ativos()
       .sort((a, b) => Number(a.posicao) - Number(b.posicao))

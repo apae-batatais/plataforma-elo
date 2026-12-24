@@ -15,7 +15,10 @@ import {
   moverImagem,
   registrarImagem,
   retirarImagem,
+  salvarBeneficios,
+  salvarDepoimentos,
   salvarDivulgacao,
+  salvarNumeros,
 } from '../aplicacao/divulgacao';
 import { ErroTalentos } from '../dominio/regras';
 import { ADMIN, AGORA, COORDENACAO, como, DIRETORIA, FUNCIONARIO, planilhasDeCargos, RH } from './apoio-gestao';
@@ -226,5 +229,102 @@ describe('página pública da divulgação', () => {
   it('prévia de vagas: sem vaga aberta, a lista é vazia', async () => {
     const { p } = await com();
     expect(await vagasEmDestaque(p)).toEqual([]);
+  });
+});
+
+describe('conteúdo da página pública (#438)', () => {
+  const dep = (n: number, extra: Partial<{ consentimento: boolean }> = {}) => ({ nome: `Pessoa ${n}`, cargo: `Cargo ${n}`, texto: `Texto ${n}`, consentimento: true, ...extra });
+
+  it('só quem tem a permissão grava', async () => {
+    const { p } = await com();
+    for (const email of [COORDENACAO, FUNCIONARIO, ADMIN]) {
+      const q = await como(p, email);
+      await expect(salvarDepoimentos(p, q, { versao: null, itens: [dep(1)] }, o)).rejects.toBeInstanceOf(ErroPermissao);
+      await expect(salvarNumeros(p, q, { versao: null, itens: [{ valor: '1', legenda: 'x' }] }, o)).rejects.toBeInstanceOf(ErroPermissao);
+      await expect(salvarBeneficios(p, q, { versao: null, itens: [{ texto: 'x' }] }, o)).rejects.toBeInstanceOf(ErroPermissao);
+    }
+    const dir = await como(p, DIRETORIA);
+    await expect(salvarNumeros(p, dir, { versao: null, itens: [{ valor: '1', legenda: 'x' }] }, o)).resolves.toBeUndefined();
+  });
+
+  it('grava as três listas, descarta grupo em branco e a leitura pública não traz o consentimento', async () => {
+    const { p, rh } = await com();
+    await salvarDepoimentos(p, rh, { versao: null, itens: [dep(1), { nome: '', cargo: '', texto: '', consentimento: true }, dep(2)] }, o);
+    await salvarNumeros(p, rh, { versao: 1, itens: [{ valor: '+500', legenda: 'famílias atendidas' }, { valor: '', legenda: '' }] }, o);
+    await salvarBeneficios(p, rh, { versao: 2, itens: [{ texto: 'Vale-refeição' }, { texto: '  ' }] }, o);
+    const d = await lerDivulgacaoParaEdicao(p, rh, o);
+    expect(d.depoimentos.map((x) => x.nome)).toEqual(['Pessoa 1', 'Pessoa 2']);
+    expect(d.depoimentos[0]).toMatchObject({ confirmadoPor: RH, antigo: false });
+    expect(d.numeros).toEqual([{ valor: '+500', legenda: 'famílias atendidas' }]);
+    expect(d.beneficios).toEqual([{ texto: 'Vale-refeição' }]);
+    const pub = await lerDivulgacaoPublica(p);
+    expect(pub.depoimentos).toEqual([
+      { nome: 'Pessoa 1', cargo: 'Cargo 1', texto: 'Texto 1' },
+      { nome: 'Pessoa 2', cargo: 'Cargo 2', texto: 'Texto 2' },
+    ]);
+    expect(JSON.stringify(pub)).not.toContain('consentimento');
+    expect(pub.numeros).toHaveLength(1);
+    expect(pub.beneficios).toEqual(['Vale-refeição']);
+  });
+
+  it('esvaziar uma seção a retira da página pública', async () => {
+    const { p, rh } = await com();
+    await salvarBeneficios(p, rh, { versao: null, itens: [{ texto: 'A' }] }, o);
+    await salvarBeneficios(p, rh, { versao: 1, itens: [{ texto: '' }] }, o);
+    expect((await lerDivulgacaoPublica(p)).beneficios).toEqual([]);
+  });
+
+  it('recusa além do limite, item pela metade e texto longo demais', async () => {
+    const { p, rh } = await com();
+    await expect(salvarDepoimentos(p, rh, { versao: null, itens: [dep(1), dep(2), dep(3), dep(4)] }, o)).rejects.toThrow(/no máximo 3/);
+    await expect(salvarNumeros(p, rh, { versao: null, itens: Array.from({ length: 5 }, (_, i) => ({ valor: `${i + 1}`, legenda: 'x' })) }, o)).rejects.toThrow(/no máximo 4/);
+    await expect(salvarBeneficios(p, rh, { versao: null, itens: Array.from({ length: 7 }, (_, i) => ({ texto: `b${i}` })) }, o)).rejects.toThrow(/no máximo 6/);
+    await expect(salvarDepoimentos(p, rh, { versao: null, itens: [{ ...dep(1), cargo: '' }] }, o)).rejects.toThrow(/Depoimento 1/);
+    await expect(salvarNumeros(p, rh, { versao: null, itens: [{ valor: '10', legenda: '' }] }, o)).rejects.toThrow(/Número 1/);
+    await expect(salvarDepoimentos(p, rh, { versao: null, itens: [{ ...dep(1), texto: 'x'.repeat(401) }] }, o)).rejects.toBeInstanceOf(ErroTalentos);
+    await expect(salvarNumeros(p, rh, { versao: null, itens: [{ valor: 'x'.repeat(21), legenda: 'y' }] }, o)).rejects.toBeInstanceOf(ErroTalentos);
+    await expect(salvarBeneficios(p, rh, { versao: null, itens: [{ texto: 'x'.repeat(121) }] }, o)).rejects.toBeInstanceOf(ErroTalentos);
+  });
+
+  it('texto simples: quebras de linha viram espaço e HTML não é interpretado nem alterado', async () => {
+    const { p, rh } = await com();
+    await salvarBeneficios(p, rh, { versao: null, itens: [{ texto: 'Plano\n  de <b>saúde</b>' }] }, o);
+    expect((await lerDivulgacaoPublica(p)).beneficios).toEqual(['Plano de <b>saúde</b>']);
+  });
+
+  it('depoimento sem a marcação de consentimento não é gravado; o que não mudou mantém o anterior', async () => {
+    const { p, rh } = await com();
+    await expect(salvarDepoimentos(p, rh, { versao: null, itens: [dep(1, { consentimento: false })] }, o)).rejects.toThrow(/concordou/);
+    expect((await lerDivulgacaoParaEdicao(p, rh)).depoimentos).toEqual([]);
+    await salvarDepoimentos(p, rh, { versao: null, itens: [dep(1)] }, o);
+    const depois = new Date('2026-12-20T10:00:00Z');
+    // Sem mudar o texto e sem marcar: mantém data e pessoa anteriores.
+    await salvarDepoimentos(p, rh, { versao: 1, itens: [dep(1, { consentimento: false })] }, { agora: depois });
+    expect((await lerDivulgacaoParaEdicao(p, rh, o)).depoimentos[0].confirmadoEm).toBe(AGORA.toISOString());
+    // Alterar o texto sem marcar de novo é recusado.
+    await expect(salvarDepoimentos(p, rh, { versao: 1, itens: [{ ...dep(1, { consentimento: false }), texto: 'Outro' }] }, { agora: depois })).rejects.toThrow(/concordou/);
+    // Marcar de novo, mesmo sem mudar o texto, renova data e pessoa.
+    const dir = await como(p, DIRETORIA);
+    await salvarDepoimentos(p, dir, { versao: 2, itens: [dep(1)] }, { agora: depois });
+    expect((await lerDivulgacaoParaEdicao(p, rh, o)).depoimentos[0]).toMatchObject({ confirmadoEm: depois.toISOString(), confirmadoPor: DIRETORIA });
+  });
+
+  it('avisa na edição só quando a confirmação passa de 6 meses (data fixa)', async () => {
+    const { p, rh } = await com();
+    await salvarDepoimentos(p, rh, { versao: null, itens: [dep(1)] }, { agora: new Date('2026-06-10T12:00:00Z') });
+    const ler = async (agora: string) => (await lerDivulgacaoParaEdicao(p, rh, { agora: new Date(agora) })).depoimentos[0].antigo;
+    expect(await ler('2026-12-09T12:00:00Z')).toBe(false);
+    expect(await ler('2026-12-10T12:00:00Z')).toBe(false);
+    expect(await ler('2026-12-11T12:00:00Z')).toBe(true);
+  });
+
+  it('versão antiga dá conflito; auditoria guarda só o nome da coluna', async () => {
+    const { p, rh } = await com();
+    await salvarNumeros(p, rh, { versao: null, itens: [{ valor: '12345', legenda: 'segredo-de-teste' }] }, o);
+    await salvarBeneficios(p, rh, { versao: 1, itens: [{ texto: 'A' }] }, o);
+    await expect(salvarBeneficios(p, rh, { versao: 1, itens: [{ texto: 'B' }] }, o)).rejects.toBeInstanceOf(ErroConflito);
+    const a = JSON.stringify((await lerTabela(p, RegistrosAuditoria)).todos().filter((x) => x.entidade === 'Divulgacao'));
+    expect(a).toContain('numeros');
+    expect(a).not.toContain('segredo-de-teste');
   });
 });

@@ -44,6 +44,9 @@ const TIPOS: Record<string, Tipo> = {
   'feriados.data': 'data',
   'eventos.ocorrido_em': 'instante',
   'eventos.detalhes': 'json',
+  'divulgacao.depoimentos': 'json',
+  'divulgacao.numeros': 'json',
+  'divulgacao.beneficios': 'json',
   // Rede: assinaturas e pagamentos (ADR-048)
   'assinaturas.vencimento': 'data',
   'assinaturas.suspensa_por_falta_de_pagamento': 'booleano',
