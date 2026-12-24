@@ -150,3 +150,31 @@ export function montarPainel(lista: RequisicaoParaPainel[], de: string, ate: str
     atrasadas,
   };
 }
+
+export interface TempoDeAtendimento {
+  /** Requisições concluídas no período (envio até a conclusão). */
+  total: number;
+  /** Média de horas úteis do envio à conclusão (null sem nenhuma). */
+  mediaHoras: number | null;
+  /** Média do prazo combinado (aprovação + atendimento do Tipo), em horas úteis. */
+  referenciaHoras: number | null;
+  /** Concluídas dentro do prazo combinado somado. */
+  noPrazo: number;
+  /** % dentro do prazo combinado (null sem nenhuma). */
+  pct: number | null;
+  /** Média dentro do combinado? (null sem nenhuma). */
+  dentroDoCombinado: boolean | null;
+}
+
+/** Tempo médio do envio até o atendimento completo, das concluídas nos meses de `de` a `ate` (horário de Brasília). */
+export function tempoDeAtendimentoCompleto(lista: RequisicaoParaPainel[], de: string, ate: string, e: Expediente): TempoDeAtendimento {
+  const meses = new Set(mesesEntre(de, ate));
+  const concluidas = lista
+    .filter((r) => r.concluidaEm && Number.isFinite(r.prazoAtendimento) && (r.situacao === 'atendida' || r.situacao === 'atendida_parcial') && meses.has(mesDe(r.concluidaEm)))
+    .map((r) => ({ horas: horasUteis(r.enviadaEm, r.concluidaEm!, e), combinado: r.prazoAprovacao + r.prazoAtendimento }));
+  if (concluidas.length === 0) return { total: 0, mediaHoras: null, referenciaHoras: null, noPrazo: 0, pct: null, dentroDoCombinado: null };
+  const noPrazo = concluidas.filter((x) => x.horas <= x.combinado).length;
+  const mediaHoras = media(concluidas.map((x) => x.horas));
+  const referenciaHoras = media(concluidas.map((x) => x.combinado));
+  return { total: concluidas.length, mediaHoras, referenciaHoras, noPrazo, pct: pct(noPrazo, concluidas.length), dentroDoCombinado: mediaHoras! <= referenciaHoras! };
+}

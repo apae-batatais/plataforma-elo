@@ -20,6 +20,7 @@ import {
   iniciarEnvioAnexo,
   lerAnexo,
   painelDePrazos,
+  tempoDeAtendimento,
   listarRequisicoes,
   analisarItensEmLote,
   cadastrarItensEmLote,
@@ -670,6 +671,42 @@ describe('feriados e painel de prazos (SLA)', () => {
     await expect(painelDePrazos(p, pede, {}, { agora })).rejects.toBeInstanceOf(ErroPermissao);
     // Período padrão: os últimos 6 meses.
     expect(await painelDePrazos(p, coord, {}, { agora })).toMatchObject({ de: '2026-05', ate: '2026-10' });
+  });
+});
+
+describe('tempo até o atendimento completo (tela principal)', () => {
+  const em = (dia: string, h: number) => new Date(`${dia}T${String(h).padStart(2, '0')}:00:00-03:00`);
+  it('média do envio à conclusão dos últimos 3 meses, só do que a pessoa vê no painel', async () => {
+    const pede = await como('financeiro@exemplo.local');
+    const coord = await como('coord.educacao@exemplo.local');
+    const almox = await como('almoxarifado@exemplo.local');
+    const tudo = async (id: string) =>
+      Object.fromEntries(
+        (await lerTabela(p, RequisicaoItens))
+          .ativos()
+          .filter((i) => i.requisicao_id === id)
+          .map((i) => [i.id, i.quantidade]),
+      );
+    const a = await enviarRequisicao(p, pede, ficha(), { agora: em('2026-10-05', 9) });
+    await decidirRequisicao(p, coord, a.id, await versao(a.id), 'aprovar', null, { agora: em('2026-10-05', 10) });
+    await receberRequisicao(p, almox, a.id, await versao(a.id), { agora: em('2026-10-05', 11) });
+    await concluirRequisicao(p, almox, a.id, await versao(a.id), await tudo(a.id), null, { agora: em('2026-10-07', 17) });
+    // Enviada e aprovada, mas ainda não concluída: não entra.
+    const b = await enviarRequisicao(p, pede, ficha(), { agora: em('2026-10-06', 9) });
+    await decidirRequisicao(p, coord, b.id, await versao(b.id), 'aprovar', null, { agora: em('2026-10-08', 9) });
+
+    const agora = em('2026-10-30', 12);
+    const dir = await tempoDeAtendimento(p, await como('diretoria@exemplo.local'), { agora });
+    expect(dir).toMatchObject({ de: '2026-08', ate: '2026-10', total: 1, referenciaHoras: 24 });
+    expect(dir.mediaHoras).toBeGreaterThan(24);
+    expect(dir).toMatchObject({ noPrazo: 0, pct: 0, dentroDoCombinado: false });
+    // Coordenação vê as do seu escopo; o setor também tem o painel.
+    expect((await tempoDeAtendimento(p, coord, { agora })).total).toBe(1);
+    // Fora dos 3 meses: sem concluídas, tudo vazio (nunca zero).
+    const depois = await tempoDeAtendimento(p, await como('diretoria@exemplo.local'), { agora: em('2027-02-10', 12) });
+    expect(depois).toMatchObject({ total: 0, mediaHoras: null, referenciaHoras: null, pct: null, dentroDoCombinado: null });
+    // Quem não tem o painel de prazos não recebe o dado.
+    await expect(tempoDeAtendimento(p, pede, { agora })).rejects.toBeInstanceOf(ErroPermissao);
   });
 });
 

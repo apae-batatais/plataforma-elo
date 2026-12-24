@@ -100,7 +100,7 @@ import {
   type PedidoParaConflito,
 } from '../dominio/veiculo';
 import { aceitaAnexos, conferirArquivo, conferirQuantidade, type TipoAnexo } from '../dominio/anexos';
-import { mesDe, montarPainel } from '../dominio/painel';
+import { mesDe, montarPainel, tempoDeAtendimentoCompleto, type RequisicaoParaPainel } from '../dominio/painel';
 import { diaLimite, EXPEDIENTE_PADRAO, prazoDaEtapa, type Expediente, type SituacaoPrazo } from '../dominio/sla';
 
 export { ErroRequisicao };
@@ -1592,21 +1592,9 @@ export function periodoPadrao(agora: Date) {
   return { de: `${a}-${String(m).padStart(2, '0')}`, ate };
 }
 
-/**
- * Painel com as requisições que a pessoa pode ver: a Diretoria vê todas; a
- * coordenação, as do seu escopo; o setor, as dos seus tipos depois de aprovadas.
- */
-export async function painelDePrazos(p: Dados, quem: Autorizador, periodo: { de?: string; ate?: string } = {}, opcoes: { agora?: Date } = {}) {
-  if (!quem.temPermissaoAlgumEscopo(PERM.painel)) throw new ErroPermissao();
-  const agora = opcoes.agora ?? new Date();
-  const padrao = periodoPadrao(agora);
-  const mes = /^\d{4}-(0[1-9]|1[0-2])$/;
-  let de = periodo.de && mes.test(periodo.de) ? periodo.de : padrao.de;
-  let ate = periodo.ate && mes.test(periodo.ate) ? periodo.ate : padrao.ate;
-  if (de > ate) [de, ate] = [ate, de];
-  const d = await ler(p, agora);
+function listaParaPainel(d: Awaited<ReturnType<typeof ler>>, quem: Autorizador): RequisicaoParaPainel[] {
   const nomePerfil = new Map(d.perfis.todos().map((x) => [x.codigo, x.nome]));
-  const lista = d.requisicoes
+  return d.requisicoes
     .ativos()
     .filter((r) => podeVer(quem, d, r))
     .flatMap((r) => {
@@ -1629,6 +1617,22 @@ export async function painelDePrazos(p: Dados, quem: Autorizador, periodo: { de?
         },
       ];
     });
+}
+
+/**
+ * Painel com as requisições que a pessoa pode ver: a Diretoria vê todas; a
+ * coordenação, as do seu escopo; o setor, as dos seus tipos depois de aprovadas.
+ */
+export async function painelDePrazos(p: Dados, quem: Autorizador, periodo: { de?: string; ate?: string } = {}, opcoes: { agora?: Date } = {}) {
+  if (!quem.temPermissaoAlgumEscopo(PERM.painel)) throw new ErroPermissao();
+  const agora = opcoes.agora ?? new Date();
+  const padrao = periodoPadrao(agora);
+  const mes = /^\d{4}-(0[1-9]|1[0-2])$/;
+  let de = periodo.de && mes.test(periodo.de) ? periodo.de : padrao.de;
+  let ate = periodo.ate && mes.test(periodo.ate) ? periodo.ate : padrao.ate;
+  if (de > ate) [de, ate] = [ate, de];
+  const d = await ler(p, agora);
+  const lista = listaParaPainel(d, quem);
   return {
     de,
     ate,
@@ -2034,4 +2038,19 @@ export async function agendaDeVeiculos(p: Dados, quem: Autorizador, opcoes: { ag
         })
         .sort((a, b) => a.saida.localeCompare(b.saida)),
     }));
+}
+
+/**
+ * Tempo até o atendimento completo (tela principal, ADR-055): média do envio à conclusão das requisições
+ * concluídas nos últimos 3 meses que a pessoa já vê no Painel de prazos. Só leitura.
+ */
+export async function tempoDeAtendimento(p: Dados, quem: Autorizador, opcoes: { agora?: Date } = {}) {
+  if (!quem.temPermissaoAlgumEscopo(PERM.painel)) throw new ErroPermissao();
+  const agora = opcoes.agora ?? new Date();
+  const ate = mesDe(agora.toISOString());
+  const [a, m] = ate.split('-').map(Number);
+  const t = a * 12 + (m - 1) - 2;
+  const de = `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, '0')}`;
+  const d = await ler(p, agora);
+  return { de, ate, ...tempoDeAtendimentoCompleto(listaParaPainel(d, quem), de, ate, d.expediente) };
 }

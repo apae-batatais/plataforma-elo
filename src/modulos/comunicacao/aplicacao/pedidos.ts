@@ -813,6 +813,27 @@ export async function itensDaAgenda(p: Dados, quem: Autorizador): Promise<ItemDa
   return itens;
 }
 
+/** Agenda da pessoa (ADR-055): só as publicações agendadas dos pedidos que ela mesma fez. Nada de tema nem de pedido de outra pessoa. */
+export async function publicacoesDaPessoa(p: Dados, quem: Autorizador): Promise<ItemDaAgenda[]> {
+  if (!quem.temPermissaoAlgumEscopo('comunicacao.acessar')) return [];
+  const [pedidos] = await lerTabelas(p, [PedidosComunicacao] as const);
+  const eu = quem.email.trim().toLowerCase();
+  return pedidos
+    .ativos()
+    .filter((x) => x.situacao === 'agendado' && x.agendado_para && x.solicitante.trim().toLowerCase() === eu && podeVer(quem, x))
+    .map((r) => ({
+      app: 'comunicacao',
+      tipo: 'Publicação agendada',
+      titulo: `Publicação agendada: ${r.titulo}`,
+      data: diaEmBrasilia(new Date(r.agendado_para!)),
+      ate: null,
+      mes: null,
+      servico: r.servico ?? null,
+      href: `/comunicacao/${r.id}`,
+      vencivel: true,
+    }));
+}
+
 /** Pedidos por número ou título, e temas do calendário (para quem o gerencia). Nunca o nome de quem pediu. */
 export async function buscar(p: Dados, quem: Autorizador, termo: string): Promise<ResultadoDaBusca[]> {
   if (!quem.temPermissaoAlgumEscopo('comunicacao.acessar')) return [];
