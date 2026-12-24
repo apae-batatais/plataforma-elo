@@ -1288,3 +1288,49 @@ Frentes: **regras e dados** (manifesto, contrato, testes), **telas** (mudança d
    pública. Se alguém guardou o endereço antigo, vê "Página não encontrada" até usar o menu.
 5. **Permissões ficam em `PERMISSOES_INICIAIS`** (manifesto só as descreve): se um dia a Diretoria quiser que o
    módulo seja dono das ligações, é mover as linhas para `permissoesPorPerfil`.
+
+## Pendência do início sem as vagas de banco de talentos (#442, especificado em 22/12/2026)
+
+**Objetivo:** o aviso "N candidaturas esperam decisão" do início volta a servir como aviso. Vaga de banco de
+talentos não tem etapas (regra 5): a candidatura fica "em andamento" por tempo indefinido, sem decisão a tomar,
+e inflaria o número. **Para quem:** Diretoria, Departamento Pessoal e Coordenação, que veem a pendência.
+
+**Altera** a regra da seção "Talentos como app" (#436, "Pendência no início"): onde ela diz "toda candidatura
+em andamento em vaga aberta", vale agora o texto abaixo. O resto daquela pendência (quem vê, escopo da
+Coordenação, textos, "zero não mostra nada", falha do banco some sem quebrar o início) continua igual. A decisão
+da #437 vale para as vagas comuns.
+
+### Regra (com teste)
+
+1. `candidaturasEsperandoDecisao` conta só candidaturas `em_andamento` de vagas **abertas** do tipo **`vaga`**,
+   no escopo de quem vê. Vagas do tipo `banco_talentos` não entram, qualquer que seja o número de candidaturas.
+2. Quem vê o quê não muda: Diretoria e Departamento Pessoal, todas as vagas comuns; Coordenação, só as do próprio
+   escopo; quem não tem permissão continua recebendo `ErroPermissao`.
+3. Vaga comum encerrada continua fora da conta (como hoje). Banco de talentos encerrado também.
+
+### Telas
+
+Nenhuma tela nova; os textos do início não mudam. O que muda é o número mostrado.
+
+### Fica de fora
+
+Contar bancos de talentos em outro lugar (a tela "Vagas e candidatos" continua mostrando o total de cada vaga,
+inclusive bancos); qualquer aviso próprio de banco de talentos.
+
+### Frentes e construção
+
+Frente **regras e dados**, só no módulo Talentos: em `aplicacao/vagas.ts`, filtrar `v.tipo === 'vaga'` além de
+`situacao === 'aberta'` (a lista de `listarVagas` já traz `tipo`) e ajustar o comentário da função.
+Teste novo em `testes/vagas.test.ts`: com uma vaga comum e um banco de talentos abertos, cada um com
+candidaturas em andamento, o número conta só as da vaga comum (para RH e para a Coordenação do escopo da vaga).
+Atualizar a frase da pendência no `CLAUDE.md` do módulo. Sem migração, sem ADR (não é decisão de arquitetura).
+
+### Critérios de pronto
+
+Na prévia: com uma vaga comum e um banco de talentos abertos, cada um com candidaturas, o início mostra só as
+candidaturas da vaga comum. Com candidaturas só no banco de talentos, a pendência não aparece.
+
+### Decisões tomadas sozinho
+
+1. **Banco de talentos encerrado também fora da conta** (já ficaria fora por estar encerrado). Custo se errado: nenhum.
+2. **Sem aviso substituto para bancos de talentos.** Se a Diretoria quiser saber de currículos novos, é outra proposta.
