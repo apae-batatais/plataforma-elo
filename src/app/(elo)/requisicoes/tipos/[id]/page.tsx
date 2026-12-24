@@ -98,7 +98,7 @@ export default async function ItensAceitos({ params, searchParams }: { params: P
         }
       />
 
-      {!c.tipo.ativo && <Aviso tipo="atencao">Este tipo está excluído: a lista fica guardada, mas ninguém abre requisição dele.</Aviso>}
+      {!c.tipo.ativo && <Aviso tipo="atencao">Este tipo está desativado: a lista fica guardada, mas ninguém abre requisição dele.</Aviso>}
 
       {emEdicao && (
         <JanelaFormulario rotulo={null} abrirAoCarregar voltarPara={`/requisicoes/tipos/${id}`} titulo={`Alterar “${emEdicao.descricao}”`}>
