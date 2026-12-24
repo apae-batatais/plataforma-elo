@@ -532,6 +532,12 @@ Especificação: `src/modulos/talentos/especificacao.md`, seção "Talentos como
 
 - [ ] Redirecionar o endereço antigo `/talentos` do candidato para `/talentos-vagas`, se a divulgação for compartilhada antes da entrega.
 
+## Requisições: "Desativar" no lugar de "Excluir" (proposta #444)
+
+Especificação: `src/modulos/requisicoes/especificacao.md`, seção "Tipos de requisição: "Desativar" no lugar de "Excluir"". Ficou para depois:
+
+- [ ] Trocar "Excluir" por "Desativar" (texto e ícone de interruptor) em Veículos, Espaços, Itens aceitos e nas demais telas com o mesmo liga-desliga reversível, se a Diretoria quiser padronizar.
+
 ## Tela principal com indicadores gerenciais (proposta #446, especificado em 24/12/2026)
 
 Especificação: `docs/especificacao-tela-principal.md` (ADR-055). Ficou para depois:

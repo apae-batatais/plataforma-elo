@@ -606,3 +606,86 @@ conflito de horário, fechamento) **não mudaram** e continuam na camada de apli
    `atividade_id` continuam texto **sem** chave (apontam para o Núcleo ou outro módulo, e módulo não liga tabela de outro por chave).
 3. `numero` da requisição e `chave` de parâmetro passam a ser únicos (a regra já valia na aplicação). Custo: se uma regra futura precisar repetir, migração nova.
 4. Produção: instituição com banco criado usa Requisições no Postgres; sem banco criado, segue na planilha, como hoje.
+
+## Tipos de requisição: "Desativar" no lugar de "Excluir" (proposta #444)
+
+**Objetivo.** Em `/requisicoes/tipos`, tirar um tipo de circulação hoje aparece como exclusão (lixeira,
+"Excluir", "Tipos excluídos"), mas é um liga-desliga reversível: o campo `ativo` vai a FALSE e o tipo pode
+ser reativado quando quiser. Só o texto e o ícone mudam, para a tela dizer o que de fato acontece.
+**Para quem:** Administração da plataforma da instituição (quem já cria e altera tipos, regra 12).
+
+**Não muda (com os testes que já existem):** a ação `mudarSituacaoTipo`, o campo `ativo`, a permissão, a
+auditoria (só as colunas), a trava de versão, os prazos, a planilha/banco e as migrações. Um tipo
+desativado continua sem aparecer no formulário de nova requisição; as requisições já feitas continuam e
+podem ser atendidas; a lista de itens aceitos do tipo fica guardada. Nenhum nome interno precisa mudar
+(`acaoExcluirTipo`, `excluidos` etc. podem ficar; renomear é opcional e só dentro do módulo).
+
+### Telas
+
+`/requisicoes/tipos` (e o aviso em `/requisicoes/tipos/[id]`). Quem usa: a Administração, que quer
+parar de oferecer um tipo sem perder nada. Caminho mais curto: 2 cliques (botão da linha, confirmar);
+reativar: 2 cliques (abrir "Tipos desativados", "Reativar").
+
+1. **Botão da linha:** ícone de interruptor (liga-desliga) no lugar da lixeira, com nome acessível e dica
+   "Desativar <nome do tipo>". Como não é ação sem volta, usa a variante neutra `icone` (não `icone-perigo`,
+   que fica vermelha ao passar o mouse).
+2. **Janela de confirmação** (`FormularioConfirmado`, `perigoso={false}`, botão azul de ação, não vermelho):
+   - Título: "Desativar o tipo “<nome>”?"
+   - Texto: "Ninguém mais consegue abrir requisição deste tipo. As que já existem continuam e podem ser
+     atendidas. O tipo fica em “Tipos desativados” e você pode reativar quando quiser."
+   - Botão de confirmar: "Desativar tipo". O de cancelar não muda.
+3. **Mensagem depois de gravar:** "Tipo desativado. Ele fica em “Tipos desativados” e pode ser reativado."
+4. **Seção recolhida da lista de baixo:** título "Tipos desativados (n)"; a linha de apoio e o botão
+   "Reativar" (e a confirmação "Reativar “<nome>”?") não mudam. A seção continua sumindo quando não há
+   nenhum. Mensagem ao reativar: "Tipo reativado." (já é assim).
+5. **`/requisicoes/tipos/[id]`:** o aviso passa a "Este tipo está desativado: a lista fica guardada, mas
+   ninguém abre requisição dele."
+6. **Erro ao cadastrar tipo de nome repetido** (aplicação): "“<nome>” está entre os desativados: reative em
+   vez de cadastrar de novo."
+7. **Estados:** vazio (sem tipos desativados: a seção não aparece), gravando ("Registrando…", como hoje),
+   erro (a janela mostra o erro e mantém o que foi digitado), sem permissão (as ações não aparecem para
+   quem não é da Administração, como hoje).
+8. **Celular e teclado:** nada muda de lugar; o botão continua do tamanho de toque atual (`size-8`),
+   alcançável por Tab logo depois de "Alterar", e a janela fecha com Esc.
+
+**Componentes de `src/ui/`:** `FormularioConfirmado`, `Excluidos` e `Botao` (como hoje). **Mudança no
+Núcleo (a proposta pede o ícone novo; a Diretoria aprova ao aprovar este PR):** novo `IconeInterruptor` em
+`src/ui/icones.tsx`, no mesmo estilo dos demais (traço, `tamanho`, `currentColor`). `Excluidos` tem texto
+fixo "Ficam guardados e podem ser reativados." que já serve para "desativados"; o título vem por
+parâmetro, então não muda.
+
+### Regras de negócio (com teste)
+
+1. Desativar e reativar um tipo continuam como hoje: só a Administração; tipo desativado some do
+   formulário de nova requisição; as requisições antigas continuam; reativar devolve o tipo (testes já
+   existentes em `testes/requisicoes.test.ts`, que seguem verdes sem mudança de comportamento).
+2. O texto de erro de nome repetido para tipo desativado usa "desativados" (ajustar o teste que confira
+   esse texto, se houver, e cobrir o novo).
+3. Teste de tela (ou da ação) que garanta: botão e confirmação dizem "Desativar", a seção diz "Tipos
+   desativados" e a palavra "excluído" não aparece mais na tela de tipos.
+
+### Fica de fora
+
+- Os mesmos rótulos em **Veículos**, **Espaços**, **Itens aceitos de um tipo**, **Áreas e serviços**
+  e **Pessoas**: seguem com "Excluir" nesta entrega (sugestão abaixo).
+- Qualquer mudança de regra, de coluna, de prazo ou de permissão. Sem migração, sem ADR.
+- O texto "Tipo excluído" na ficha da requisição (`/requisicoes/[id]`) aparece quando o tipo nem existe
+  mais para ser lido; fica como está.
+
+### Frentes
+
+`telas` (ícone, rótulos e janela) e `regras e dados` (só os textos de mensagem e erro e os testes).
+Entrega única e pequena; sem sub-issues.
+
+### Critérios de pronto (na prévia)
+
+Em `/requisicoes/tipos`: o botão da linha é um interruptor e a dica diz "Desativar …"; a janela pergunta
+"Desativar o tipo …?" e explica que dá para reativar; a seção de baixo chama "Tipos desativados"; ao
+desativar, o tipo some de "Nova requisição" e as requisições antigas seguem abertas; ao reativar, ele
+volta. Em nenhum lugar da tela de tipos aparece "excluir" ou "excluído".
+
+### Sugestão para a Diretoria decidir (não faz parte desta entrega)
+
+Veículos, espaços e itens aceitos têm o mesmo comportamento (só marcam `ativo = FALSE` e podem ser
+reativados) e hoje também dizem "Excluir". Vale padronizar para "Desativar" nas outras telas do módulo
+(e depois nas demais), em outra proposta, para o Elo falar a mesma língua em todo lugar.
