@@ -58,6 +58,7 @@ export function calcularPode(v: Verificador, todos = false) {
     aprovarRequisicao: v.temPermissaoAlgumEscopo('requisicoes.aprovar'),
     atenderRequisicao: v.temPermissaoAlgumEscopo('requisicoes.atender'),
     painelRequisicoes: v.temPermissaoAlgumEscopo('requisicoes.painel'),
+    execucaoOrcamento: v.temPermissaoAlgumEscopo('orcamento.execucao.ver'),
     decidirEspacos: v.temPermissaoAlgumEscopo('requisicoes.espacos.decidir'),
     operarVeiculos: v.temPermissaoAlgumEscopo('requisicoes.veiculos.operar'),
     avaliar: v.temPermissaoAlgumEscopo('avaliacao.avaliar'),
@@ -171,6 +172,31 @@ export function montarAssuntos(ctx: {
               'Se outra pessoa salvou o mesmo registro antes de você, nada é sobrescrito: recarregue a tela e faça a alteração de novo.',
             ]}
           />
+        </>
+      ),
+    },
+    {
+      id: 'tela-inicial',
+      titulo: 'Tela inicial',
+      resumo: 'O que aparece ao entrar: indicadores, agenda da semana, pendências e os seus apps.',
+      atalhos: [{ rotulo: 'Abrir a tela inicial', href: '/' }],
+      conteudo: (
+        <>
+          <p>A tela inicial mostra, de cima para baixo, o que ajuda a decidir ou agir. Cada bloco só aparece para quem pode ver aquilo no app de origem.</p>
+          <Sub>Indicadores</Sub>
+          <Itens
+            itens={[
+              pode.painelRequisicoes && 'Tempo até o atendimento: média, em horas úteis, do envio até a conclusão das requisições dos últimos 3 meses, comparada ao prazo combinado de cada Tipo. Mostra também quantas foram concluídas dentro do prazo. Você só conta as requisições que já vê no Painel de prazos. Clique no cartão para abrir o painel.',
+              pode.execucaoOrcamento && 'Execução orçamentária: quanto da Previsão aprovada do ano já foi executado. A Diretoria e o Financeiro veem despesa e receita; a coordenação vê só a "Despesa dos seus serviços". Sem Previsão aprovada, aparece "—". Clique no cartão para abrir o Painel de execução.',
+              'Quem não tem permissão para nenhum dos dois não vê essa faixa.',
+            ]}
+          />
+          <Sub>Agenda da semana</Sub>
+          <p>Mostra só o que é seu, de hoje até 6 dias à frente: atividades de projeto em que você é a pessoa responsável e publicações agendadas dos pedidos que você fez. O que está atrasado vem primeiro, marcado como “Atrasada”. Clique no item para abri-lo; “Ver agenda completa” abre a agenda com tudo o que você pode ver.</p>
+          <Sub>Precisa da sua atenção</Sub>
+          <p>Uma linha por app, com a quantidade de pendências e a primeira delas. Clique em “Ver tudo” para abrir o app. Se não houver pendência, aparece “Nada pendente por aqui”.</p>
+          <Sub>Seus apps e Administração da plataforma</Sub>
+          <p>Os cartões abrem cada app. A Administração (Acessos, Áreas e Serviços) fica numa seção à parte, só para quem tem essas permissões. No fim da tela, “Em construção” abre a lista dos apps que ainda estão sendo feitos.</p>
         </>
       ),
     },

@@ -10,3 +10,4 @@ export { indicadoresDaPlataforma as indicadoresOrcamento } from './aplicacao/ind
 export { resultadoDoProjeto, type ResultadoDoProjeto } from './aplicacao/projeto-resultado';
 export type { ProjetoParaRealizado } from './aplicacao/realizado';
 export { encerrarReceitaDoProjeto, fontesParaEvento, registrarReceitaDoProjeto, type FonteParaEvento, type PedidoReceitaDoProjeto } from './aplicacao/receita-projeto';
+export { lerPainelExecucao, type PainelExecucao } from './aplicacao/execucao';
