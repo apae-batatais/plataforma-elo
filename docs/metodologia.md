@@ -133,7 +133,7 @@ repositório: habilidades da conta da Diretoria no Claude não vão junto.
 - **Pendências da Diretoria** fora do código (por exemplo, definir o DPO) são issues com a
   etiqueta `pendência da Diretoria`; elas não entram no fluxo.
 - **Ninguém mexe nas etiquetas `etapa: …` à mão**; a automação cuida delas.
-- **Publicação oficial semanal e agendada**: toda sexta-feira às 18h, só se houver mudança desde a
+- **Publicação oficial semanal e agendada**: toda sexta-feira às 17h43 (fora da hora cheia, #435), só se houver mudança desde a
   última. Correção urgente pode ser publicada na hora, se a Diretoria pedir.
 - **Aprovar ou pedir ajuste**: "Approve" no PR faz o merge (e, na especificação, começa a
   construção). "Request changes", com comentários, faz o Claude Code ajustar o próprio PR.
@@ -179,7 +179,7 @@ A partir de 14/11/2026, o DevOps roda como tarefa agendada (a cada 4h, em horár
 > 011, 017 e 019 e a habilidade `.claude/skills/infraestrutura/SKILL.md`. A esteira é: conversa
 > Product Owner → issue "Proposta" → Arquiteto (Claude Code no GitHub) → PR de especificação →
 > "Approve" da Diretoria → Desenvolvedor (Claude Code no GitHub) → PR de entrega com prévia →
-> "Approve" → merge automático → publicação oficial toda sexta às 18h. A etapa de cada proposta
+> "Approve" → merge automático → publicação oficial toda sexta às 17h43. A etapa de cada proposta
 > fica na etiqueta `etapa: …` da issue e é espelhada no quadro "Elo" (GitHub Projects).
 >
 > **Suas responsabilidades:**

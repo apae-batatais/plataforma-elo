@@ -1,6 +1,6 @@
 # Publicação na Netlify feita pelo GitHub (ADR-011).
 #
-# - Versão oficial: AGENDADA toda sexta-feira às 18h (Brasília), só se houver mudança desde a
+# - Versão oficial: AGENDADA toda sexta-feira às 17h43 (Brasília), só se houver mudança desde a
 #   última publicação oficial. À mão (Actions → Publicar → Run workflow) só com o motivo da
 #   correção urgente e a palavra PUBLICAR digitada (trava pedida pela Diretoria em 30/11/2026, #291):
 #   cada publicação oficial gasta cerca de 15 dos 300 créditos mensais da Netlify (ADR-019).
@@ -35,7 +35,8 @@ on:
       - '!tests/**'
       - '.github/workflows/publicar.yml'
   schedule:
-    - cron: '0 21 * * 5' # sexta-feira, 18h em Brasília (21h UTC)
+    # Fora da hora cheia: o GitHub atrasa ou descarta agendamentos no começo de cada hora (#435).
+    - cron: '43 20 * * 5' # sexta-feira, 17h43 em Brasília (20h43 UTC)
 
 permissions:
   contents: read
@@ -65,7 +66,7 @@ jobs:
           CONFIRMACAO: ${{ inputs.confirmacao }}
         run: |
           if [ "$CONFIRMACAO" != "PUBLICAR" ] || [ -z "$(echo "$MOTIVO" | tr -d '[:space:]')" ]; then
-            echo "::error::Publicação fora da agenda recusada: informe o motivo e digite PUBLICAR. A publicação semanal sai na sexta às 18h."
+            echo "::error::Publicação fora da agenda recusada: informe o motivo e digite PUBLICAR. A publicação semanal sai na sexta às 17h43."
             exit 1
           fi
           echo "::notice::Publicação fora da agenda confirmada. Motivo: $MOTIVO"

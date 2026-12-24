@@ -125,7 +125,7 @@ publica: a mudança entra na fila da próxima publicação oficial.
 plano gratuito da Netlify (cerca de 15 de 300 por mês); quando acabam, a Netlify recusa a
 publicação com "Forbidden" até o próximo ciclo. Por isso:
 
-- O workflow Publicar roda sozinho toda sexta-feira às 18h (Brasília) e só publica se houver
+- O workflow Publicar roda sozinho toda sexta-feira às 17h43 (Brasília; fora da hora cheia, #435) e só publica se houver
   mudança desde a última publicação oficial.
 - Publicação fora da agenda só para correção urgente de algo que quebrou no site oficial, se a
   Diretoria pedir. O disparo à mão exige o motivo e a palavra `PUBLICAR`
