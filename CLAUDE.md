@@ -126,7 +126,8 @@ plano gratuito da Netlify (cerca de 15 de 300 por mês); quando acabam, a Netlif
 publicação com "Forbidden" até o próximo ciclo. Por isso:
 
 - O workflow Publicar roda sozinho toda sexta-feira às 17h43 (Brasília; fora da hora cheia, #435) e só publica se houver
-  mudança desde a última publicação oficial.
+  mudança desde a última publicação oficial. No sábado às 10h17 há uma rede de segurança: se a de sexta não
+  disparou, ela publica; se disparou, não faz nada (sem gasto extra).
 - Publicação fora da agenda só para correção urgente de algo que quebrou no site oficial, se a
   Diretoria pedir. O disparo à mão exige o motivo e a palavra `PUBLICAR`
   (`gh workflow run publicar.yml --ref main -f motivo="…" -f confirmacao=PUBLICAR`); sem isso, a

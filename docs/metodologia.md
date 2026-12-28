@@ -133,7 +133,7 @@ repositório: habilidades da conta da Diretoria no Claude não vão junto.
 - **Pendências da Diretoria** fora do código (por exemplo, definir o DPO) são issues com a
   etiqueta `pendência da Diretoria`; elas não entram no fluxo.
 - **Ninguém mexe nas etiquetas `etapa: …` à mão**; a automação cuida delas.
-- **Publicação oficial semanal e agendada**: toda sexta-feira às 17h43 (fora da hora cheia, #435), só se houver mudança desde a
+- **Publicação oficial semanal e agendada**: toda sexta-feira às 17h43 (fora da hora cheia, #435; rede de segurança no sábado às 10h17, que só publica se a de sexta não disparou), só se houver mudança desde a
   última. Correção urgente pode ser publicada na hora, se a Diretoria pedir.
 - **Aprovar ou pedir ajuste**: "Approve" no PR faz o merge (e, na especificação, começa a
   construção). "Request changes", com comentários, faz o Claude Code ajustar o próprio PR.
