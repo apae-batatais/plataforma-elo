@@ -1,7 +1,7 @@
 # Vencimento das chaves (Secrets) do repositório.
 #
-# Toda segunda-feira às 9h (Brasília), abre uma issue "pendência da Diretoria" para cada chave
-# de .github/chaves.json que vence nos próximos 30 dias ou já venceu. Não repete aviso aberto.
+# Toda segunda-feira perto das 9h (Brasília), abre uma issue "pendência da Diretoria" para cada
+# chave de .github/chaves.json que vence nos próximos 30 dias ou já venceu. Não repete aviso aberto.
 # Também pode ser rodado à mão: Actions → Vencimentos → Run workflow.
 #
 # Issues abertas por esta automação não acionam o Arquiteto nem o Fluxo (usam o GITHUB_TOKEN e
@@ -11,7 +11,8 @@ name: Vencimentos
 
 on:
   schedule:
-    - cron: '0 12 * * 1' # segunda-feira, 9h em Brasília (12h UTC)
+    # Fora da hora cheia: o GitHub atrasa ou descarta agendamentos no começo de cada hora (#435).
+    - cron: '47 11 * * 1' # segunda-feira, 8h47 em Brasília (11h47 UTC)
   workflow_dispatch:
 
 permissions:
